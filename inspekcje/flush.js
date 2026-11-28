@@ -57,7 +57,7 @@
   // mapaKranow: stary indeks kranu → nowy indeks albo null (kranu już nie ma na liście); null, gdy szkicu nie da się przenieść.
   // Zdjęcia usuniętych kranów stają się zwykłymi zdjęciami (widoczne i usuwalne w edytorze), nie giną i nie wiszą bez podpisu.
   // nowa lista: wszystko Yes; domyslne (Generator) = wartość wpisana od razu, do poprawy (Grzegorz 21/11/2026)
-  function start(F) { var t = F.taps || []; return { on: false, week: 0, open: {}, names: t.map(String), taps: t.map(function (nm) { return { state: "yes", note: (F.domyslne && F.domyslne[nm]) || "" }; }) }; }
+  function start(F) { var t = F.taps || []; return { on: false, week: 0, names: t.map(String), taps: t.map(function (nm) { return { state: "yes", note: (F.domyslne && F.domyslne[nm]) || "" }; }) }; }
   function mapaKranow(dfl, names) {
     if (!dfl || !dfl.taps || !names) return null;
     var old = dfl.names;
@@ -70,7 +70,7 @@
     var taps = names.map(function () { return { state: "yes", note: "" }; });
     m.forEach(function (n, i) { if (n != null) taps[n] = dfl.taps[i]; });
     var out = {}; Object.keys(dfl).forEach(function (k) { out[k] = dfl[k]; });
-    out.taps = taps; out.names = names.map(String); out.open = {};
+    out.taps = taps; out.names = names.map(String); delete out.open; // rozwinięcie notatki trzyma klocek Pytanie, nie szkic (szkice sprzed 28.11.2026 miały „open”)
     return out;
   }
   var api = { start: start, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };

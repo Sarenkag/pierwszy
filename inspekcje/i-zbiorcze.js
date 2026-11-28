@@ -82,7 +82,7 @@
     var item = {
       qk: cur.type.checks.map(function (c) { return c.key; }),
       states: states.slice(), override: Object.assign({}, override), faultsOn: Object.assign({}, faultsOn),
-      lines: itemLines(), fails: failCount(), rsel: JSON.parse(JSON.stringify(rsel)),
+      lines: itemLines(), fails: failCount(), rsel: JSON.parse(JSON.stringify(rsel)), qNotes: Object.assign({}, qNotes),
       photos: photos.map(savedPhoto).concat(keptSaved),
       t: Date.now()
     };
@@ -117,7 +117,7 @@
   var recLost = 0; // odzyskana: zdjęcia z raportu, których nie da się odtworzyć (nie były w module zdjęć)
   var keptSaved = []; // zapisane zdjęcia, których nie udało się odczytać: nie giną przy ponownym zapisie // restoring = numer trwającego wczytywania (rośnie, żeby stary wynik nie trafił do nowego formularza)
   function restoreItem(it) {
-    override = Object.assign({}, it.override); faultsOn = Object.assign({}, it.faultsOn);
+    override = Object.assign({}, it.override); faultsOn = Object.assign({}, it.faultsOn); qNotes = Object.assign({}, it.qNotes);
     // odpowiedzi wracają po kluczu pytania (lista pytań mogła się zmienić w trakcie zlecenia)
     var qk = it.qk || cur.type.checks.map(function (c) { return c.key; }), old = it.rsel || {};
     rsel = {};
@@ -129,7 +129,7 @@
     renderChecks(); renderFaults();
     var my = restoring = ++restSeq, code = cur.code;
     $("saveItem").disabled = true;
-    Promise.all((it.photos || []).map(function (sp) { return photoFromSaved(sp).catch(function () { return { failed: sp }; }); })).then(function (ps) {
+    Promise.all((it.photos || []).map(function (sp) { return photoFromSaved(sp).then(function (p) { var n = tapPoKluczu(sp.tap, qk); if (n != null) p.tap = n; return p; }).catch(function () { return { failed: sp }; }); })).then(function (ps) {
       var ok = ps.filter(function (p) { return !p.failed; });
       if (my !== restoring || cur.code !== code) { ok.forEach(function (p) { URL.revokeObjectURL(p.url); }); return; }
       keptSaved = ps.filter(function (p) { return p.failed; }).map(function (p) { return p.failed; });
@@ -187,7 +187,9 @@
     // środek „grupy” (Grzegorz 27/11/2026): izolator = punkt z ☑/☒, przy uwagach szara notatka z powodami (te same zdania EN co dotąd)
     var pk = checked.map(function (dv) {
       var it = items[dv.code], pre = "Isolator " + dv.code + ": ", ln = it && it.lines.length ? it.lines.join(" ") : "";
-      return { nazwa: dv.code, stan: it && it.fails ? "no" : "ok", uwaga: ln.indexOf(pre) === 0 ? ln.slice(pre.length) : ln };
+      // notatki przy pytaniach (klocek Pytanie – „tak” Grzegorza 28.11.2026): dopisane do szarej uwagi izolatora
+      var nt = it ? t.checks.map(function (c) { var n = notatkaPytania(c, it.qNotes || {}); return n ? punkt(c) + ": " + n : ""; }) : [];
+      return { nazwa: dv.code, stan: it && it.fails ? "no" : "ok", uwaga: uwagi.apply(null, [ln.indexOf(pre) === 0 ? ln.slice(pre.length) : ln].concat(nt)) };
     });
     var reszta = pts.slice(1).filter(function (x) { return /^(Remaining |No defects found|Not inspected: )/.test(x); }); // zdania podsumowania listy
     Object.assign(d, OESTWzory.grupy([{ nazwa: t.name, punkty: pk }], { stan: d.stan_ogolny, szare: reszta.concat([d.komentarz ? "Comments: " + d.komentarz : "", d.zakres]) }));

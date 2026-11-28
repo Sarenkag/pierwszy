@@ -437,7 +437,8 @@ window.OEST_PPM = {
   P.needsDefault = function (t) {
     var folder = t.form === "folder", pts = !!t.flush, F = pts && P.forms && P.forms.flush ? P.forms.flush[t.flush] : null, noSheet = !!(F && F.sheet === false);
     // noSheet (Spa): lista z apki włączona od razu, zdjęcie formularza niewymagane
-    return { q: (!folder && !t.cfg) || noSheet || !!(F && F.raport), p: true, t: pts, f: folder && !noSheet, sp: false, sm: true, se: false, sg: false, xp: true, xw: true, one: true };
+    // t: zdjęcia przy kranie / punkcie / pytaniu (aparat przy każdym pytaniu – układ pytań, wariant B, „tak” Grzegorza 28.11.2026)
+    return { q: (!folder && !t.cfg) || noSheet || !!(F && F.raport), p: true, t: pts || !folder, f: folder && !noSheet, sp: false, sm: true, se: false, sg: false, xp: true, xw: true, one: true };
   };
   P.needs = function (t) { return Object.assign(P.needsDefault(t), needsAll()[t.id] || {}); };
   P.setNeeds = function (t, patch) {

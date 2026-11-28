@@ -25,7 +25,7 @@
     return {
       v: 1, t: Date.now(), fin: cur.ppm && PPM.closed && PPM.closed(cur.ppm) ? Date.now() : undefined, finPeriod: cur.ppm && PPM.closed && PPM.closed(cur.ppm) ? PPM.stage(cur.ppm).period : undefined, qk: cur.type.checks.map(function (c) { return c.key; }),
       states: states.slice(), override: Object.assign({}, override), faultsOn: Object.assign({}, faultsOn), rsel: JSON.parse(JSON.stringify(rsel)),
-      roomNotes: Object.assign({}, roomNotes), temps: temps.slice(), dateTouched: dateTouched, fields: f,
+      roomNotes: Object.assign({}, roomNotes), qNotes: Object.assign({}, qNotes), temps: temps.slice(), dateTouched: dateTouched, fields: f,
       fl: JSON.parse(JSON.stringify(fl)),
       photos: photos.map(savedPhoto).concat(keptSaved),
       lost: REC && recLost ? recLost : undefined,
@@ -87,7 +87,7 @@
       if (old[j]) rsel[i] = old[j].slice();
       return d.states[j];
     });
-    roomNotes = Object.assign({}, d.roomNotes); dateTouched = !!d.dateTouched;
+    roomNotes = Object.assign({}, d.roomNotes); qNotes = Object.assign({}, d.qNotes); dateTouched = !!d.dateTouched;
     if (d.temps && d.temps.length === temps.length) temps = d.temps.slice();
     var F = cur.type.flush;
     var mfl = F && window.OESTFlush ? OESTFlush.migrujSzkic(d.fl, F.taps) : null; // szkic sprzed zmiany listy kranów (TB bez apartamentów 21/11/2026): odpowiedzi zostają
@@ -100,6 +100,7 @@
     var my = restoring = ++restSeq;
     updateFormHint();
     if (mtap) list = list.map(function (sp) { if (sp.tap == null) return sp; var n = mtap[sp.tap]; return Object.assign({}, sp, { tap: n == null ? undefined : n }); });
+    else if (!F && d.qk) list = list.map(function (sp) { return sp.tap == null ? sp : Object.assign({}, sp, { tap: tapPoKluczu(sp.tap, d.qk) }); }); // zdjęcia przy pytaniu: za kluczem pytania
     Promise.all(list.map(function (sp) { return photoFromSaved(sp).then(function (p) { if (sp.tap != null) p.tap = sp.tap; return p; }, function () { return { failed: sp }; }); })).then(function (ps) {
       var ok = ps.filter(function (p) { return !p.failed; });
       if (my !== restoring || tok !== formSeq) { ok.forEach(function (p) { URL.revokeObjectURL(p.url); }); return; }

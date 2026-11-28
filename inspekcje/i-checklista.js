@@ -46,7 +46,7 @@
     if (cur.type && cur.ppm) setTimeout(function () { ppmTrack(false); }, 0);
     if (!widokChecks) {
       widokChecks = OESTCzesci.montuj($("ck"), "inspekcja/checklista", { kontroler: {
-        dane: checksDane,
+        dane: checksDane, akcja: akcjaChecks,
         na: function (fn) { checksSluchacze.push(fn); return function () { checksSluchacze = checksSluchacze.filter(function (f) { return f !== fn; }); }; }
       } });
     } else {
@@ -57,6 +57,8 @@
   var roomNotes = {};
   function roomFails(room) { return cur.type.checks.filter(function (c, i) { return c.room === room && states[i] === "fail"; }).map(function (c) { return c.cp; }); }
   $("ck").addEventListener("input", function (e) { var el = e.target.closest("ion-input[data-room]"); if (el) roomNotes[el.getAttribute("data-room")] = el.value; });
+  // zdjęcie przy pytaniu idzie za kluczem pytania (lista pytań mogła się zmienić); pytania już nie ma → zdjęcie ogólne (undefined)
+  function tapPoKluczu(tap, qk) { if (tap == null || !qk) return tap; var n = checkIdx(qk[tap]); return n < 0 ? undefined : n; }
   function checkIdx(key) { if (!key) return -1; for (var i = 0; i < cur.type.checks.length; i++) if (cur.type.checks[i].key === key) return i; return -1; }
   function renderFaults() {
     pokazPola("faults", "usterki", faultsDane);
@@ -85,23 +87,26 @@
   function extraFaults(notes) {
     return RD.usterkiDla(cur.type).filter(function (f) { return faultsOn[f.id] && checkIdx(f.key) < 0 && (notes || !f.note); }).map(function (f) { return f.en; });
   }
-  $("ck").addEventListener("change", function (e) {
-    var r = e.target.closest("ion-checkbox[data-r]");
-    if (r) {
-      var ri = +r.getAttribute("data-ri"), id = r.getAttribute("data-r"), arr = rsel[ri] = rsel[ri] || [];
-      if (arr.indexOf(id) >= 0) arr.splice(arr.indexOf(id), 1); else arr.push(id);
+  // klocek Pytanie.vue (przez kontroler): odpowiedź, powód, notatka i zdjęcia przy pytaniu
+  var qNotes = {}; // notatka przy pytaniu (klucz pytania → tekst), w raporcie szara uwaga pod punktem
+  function akcjaChecks(co, i, x, y) {
+    var c = cur.type.checks[i]; if (!c) return;
+    if (co === "zdjecie") { akcjaZdjecia(x, y); return; }
+    if (co === "notatka") { if (String(x || "").trim()) qNotes[c.key] = x; else delete qNotes[c.key]; return; }
+    if (co === "powod") {
+      var arr = rsel[i] = rsel[i] || [];
+      if (arr.indexOf(x) >= 0) arr.splice(arr.indexOf(x), 1); else arr.push(x);
       // jedno kliknięcie w powód = NIE z gotowym zdaniem; odznaczenie ostatniego powodu wraca na TAK
-      if (arr.length) { states[ri] = "fail"; delete susN[ri]; }
-      else if (states[ri] === "fail") states[ri] = "ok";
+      if (arr.length) { states[i] = "fail"; delete susN[i]; }
+      else if (states[i] === "fail") states[i] = "ok";
       renderChecks(); suggestOverall(); updateFormHint(); return;
     }
-    var b = e.target.closest("ion-select[data-i]"); if (!b) return;
-    var i = +b.getAttribute("data-i"), key = cur.type.checks[i].key;
-    states[i] = b.value; delete override[i]; delete susN[i];
+    if (co !== "odpowiedz") return;
+    states[i] = x; delete override[i]; delete susN[i];
     if (states[i] === "ok") delete rsel[i];
-    FAULTS.forEach(function (f) { if (f.key === key) faultsOn[f.id] = false; });
+    FAULTS.forEach(function (f) { if (f.key === c.key) faultsOn[f.id] = false; });
     renderChecks(); renderFaults(); suggestOverall(); updateFormHint();
-  });
+  }
   $("allOk").addEventListener("click", function () {
     states = states.map(function (s) { return s === "na" ? "na" : "ok"; }); override = {}; rsel = {}; susN = {};
     FAULTS.forEach(function (f) { if (checkIdx(f.key) >= 0) faultsOn[f.id] = false; });

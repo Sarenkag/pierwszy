@@ -62,12 +62,10 @@
       <ion-item data-ui="fl-on" hidden><ion-checkbox  id="flOn"> <ion-text id="flOnL" data-en="Electronic form">Formularz elektroniczny</ion-text></ion-checkbox></ion-item>
       <ion-grid data-ui="fl-list off" id="flList"></ion-grid>
       <ion-note data-ui="hint" id="flHint" data-en="“Our report” in ⚙ next to Send off: only photos of the filled paper forms go to the report. On: the filled Word form goes, photos of the forms are an extra.">Wyłączony: do raportu idą tylko zdjęcia wypełnionych kartek. Włączony: idzie wypełniony formularz Word, zdjęcia kartek są dodatkiem.</ion-note>
-      <DodajZdjecie id="flCam" tryb="aparat" :T="T" hidden />
     </ion-card>
 
     <ion-card data-ui="panel isec" data-m="one item">
       <ion-grid data-ui="label" id="ckTitle" data-en="Checklist">Checklista</ion-grid>
-      <ion-grid data-ui="legend" id="legend"><ion-text><ion-text data-ui="o">✓</ion-text> OK</ion-text><ion-text><ion-text data-ui="x">✗</ion-text> <ion-text data-en="not OK">nie OK</ion-text></ion-text><ion-text><ion-text>–</ion-text> <ion-text data-en="skip (not in the report)">pomiń (nie trafi do raportu)</ion-text></ion-text></ion-grid>
       <ion-grid data-ui="ck" id="ck"></ion-grid>
       <ion-grid data-ui="row"><ion-button data-ui="btn" type="button" id="allOk" data-en="All marked → OK">Wszystkie zaznaczone → OK</ion-button></ion-grid>
     </ion-card>

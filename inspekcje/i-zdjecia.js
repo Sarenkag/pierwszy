@@ -30,11 +30,11 @@
     }).catch(function () { $("photoInfo").textContent = window.OESTT("Nie udało się wczytać zdjęcia.", "Could not load the photo."); })
       .then(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } });
   }
-  // Jeden wybór zdjęć w DodajZdjecie.vue; tu wyłącznie kontekst i zapis istniejącą ścieżką.
+  // Jeden wybór zdjęć (czesci/wyborZdjec.js: kafelki DodajZdjecie.vue i aparat przy pytaniu Pytanie.vue z data-punkt); tu wyłącznie kontekst i zapis istniejącą ścieżką.
   document.addEventListener("oest:wybor-zdjec", function (e) {
-    var id = e.target.id;
-    if (["camIn", "galIn", "shCamIn", "flCam"].indexOf(id) < 0) return;
-    var sheet = id === "shCamIn", tap = id === "flCam" ? flTap : null;
+    var id = e.target.id, pt = e.target.getAttribute && e.target.getAttribute("data-punkt");
+    if (["camIn", "galIn", "shCamIn"].indexOf(id) < 0 && pt == null) return;
+    var sheet = id === "shCamIn", tap = pt != null ? +pt : null;
     e.detail.seq = formSeq; e.detail.tap = tap; e.detail.sheet = sheet;
     e.detail.opcje = camOpts(photoKind(tap, sheet));
   });
@@ -47,28 +47,29 @@
     if (e.detail.kontekst.seq !== formSeq) return;
     $(e.detail.kontekst.sheet ? "sheetInfo" : "photoInfo").textContent = e.detail.blad.message;
   });
+  // usuń / popraw jedno zdjęcie (miniatury ogólne, formularza i przy pytaniu / kranie – jedno miejsce)
+  function akcjaZdjecia(nazwa, i) {
+    var p = photos[i]; if (!p) return;
+    if (nazwa === "usun") { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderPhotos(); suggestDate(); return; }
+    if (nazwa === "edytuj") {
+      var tok = formSeq; pendingPh++; updateFormHint(); // zapis wstrzymany, dopóki poprawione zdjęcie nie wróci
+      OESTAparat.edit(p.blob, camOpts()).then(function (nb) {
+        if (!nb) return;
+        var ectx = copyCtx(); ectx.point = p.tap != null ? tapName(p.tap) : ""; ectx.kind = photoKind(p.tap, p.sheet);
+        return storePhoto(nb, p.when, ectx).then(function (np) {
+          var at = photos.indexOf(p);
+          if (tok !== formSeq || at < 0) { URL.revokeObjectURL(np.url); return; } // formularz się zmienił: nie podmieniamy cudzego zdjęcia
+          URL.revokeObjectURL(p.url); np.code = p.code; np.where = p.where; if (p.tap != null) np.tap = p.tap; np.sugs = p.sugs; np.exif = p.exif; photos[at] = np; renderPhotos(); ppmTrack(false, true); // poprawione zdjęcie = zmiana
+        });
+      }).catch(function (e) { say(e.message); }).then(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } });
+    }
+  }
   function renderPhotos() {
     if (cur.type) ppmTrack(false);
-    function akcja(nazwa, i) {
-      var p = photos[i]; if (!p) return;
-      if (nazwa === "usun") { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderPhotos(); suggestDate(); return; }
-      if (nazwa === "edytuj") {
-          var tok = formSeq; pendingPh++; updateFormHint(); // zapis wstrzymany, dopóki poprawione zdjęcie nie wróci
-          OESTAparat.edit(p.blob, camOpts()).then(function (nb) {
-            if (!nb) return;
-            var ectx = copyCtx(); ectx.point = p.tap != null ? tapName(p.tap) : ""; ectx.kind = photoKind(p.tap, p.sheet);
-            return storePhoto(nb, p.when, ectx).then(function (np) {
-              var at = photos.indexOf(p);
-              if (tok !== formSeq || at < 0) { URL.revokeObjectURL(np.url); return; } // formularz się zmienił: nie podmieniamy cudzego zdjęcia
-              URL.revokeObjectURL(p.url); np.code = p.code; np.where = p.where; np.sugs = p.sugs; np.exif = p.exif; photos[at] = np; renderPhotos(); ppmTrack(false, true); // poprawione zdjęcie = zmiana
-            });
-          }).catch(function (e) { say(e.message); }).then(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } });
-      }
-    }
     [false, true].forEach(function (sheet) {
       widokInspekcji(sheet ? "sheetPhotos" : "photos", "fragment", { rodzaj: "zdjecia", edycja: !!(window.OESTAparat && OESTAparat.available()), lista: photos.map(function (p, i) {
         return { i: i, sheet: !!p.sheet, tap: p.tap, url: p.url, sugestie: p.sugs || [], alt: window.OESTT("Zdjęcie ", "Photo ") + (i + 1), usun: window.OESTT("Usuń zdjęcie ", "Delete photo ") + (i + 1), edytuj: window.OESTT("Edytuj zdjęcie ", "Edit photo ") + (i + 1) };
-      }).filter(function (p) { return p.tap == null && p.sheet === sheet; }) }, akcja);
+      }).filter(function (p) { return p.tap == null && p.sheet === sheet; }) }, akcjaZdjecia);
     });
     var shn = sheetPhotos().length, Z = window.OESTZnacznik, nd = typeof needsNow === "function" ? needsNow() : null, req = !!(nd && nd.f);
     var fst = shn ? "ok" : req ? "blad" : "";
@@ -83,6 +84,7 @@
     [[$("galIn"), fp], [$("camIn"), fp], [fb, shn]].forEach(function (k) { if (k[1]) k[0].dataset.ok = ""; else delete k[0].dataset.ok; });
     widokInspekcji("photoCount", "fragment", { rodzaj: "znacznik", html: window.OESTZnacznik ? OESTZnacznik.licznik(fp, "accent inline") : fp ? "(" + fp + ")" : "" });
     if (cur.type && cur.type.flush) renderFlush();
+    else if (cur.type && cur.type.checks && cur.type.checks.length) renderChecks(); // licznik i podgląd zdjęć przy pytaniu
     if ($("sugBox").__inspKontroler && $("sugBox").__inspKontroler.stan.lista.length) renderSugs();
     updateFormHint(); scheduleDraft();
   }

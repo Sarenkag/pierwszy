@@ -18,19 +18,20 @@
   }
   // Widok Vue dostaje tylko gotowe wiersze. Reguły odpowiedzi, raportu i zapisu zostają w i-checklista.js.
   var widokChecks = null, checksSluchacze = [];
+  // grupy = karty klocka GrupaPytan (pomieszczenie plant roomu); lista bez pomieszczeń = jedna grupa bez nazwy (bez karty)
   function checksDane() {
     var pytania = !!cur.type.ask, cks = cur.type.checks;
     var idx = cks.map(function (c, i) { return i; });
     if (pytania) idx.sort(function (a, b) { return (states[b] === "sus") - (states[a] === "sus"); });
-    var last = pytania && histOf(cur.code);
-    return { pytania: pytania, wiersze: idx.map(function (i) {
+    var last = pytania && histOf(cur.code), edycja = !!(window.OESTAparat && OESTAparat.available()), grupy = [];
+    idx.forEach(function (i) {
       var c = cks[i], st = states[i];
       var was = !!(last && (last.q.indexOf(c.key) >= 0 || (c.reasons || []).some(function (r) { return last.r.indexOf(r.id) >= 0; })));
       var rs = pytania && c.reasons && c.reasons.length && (st !== "ok" || was) ? c.reasons : [];
-      return {
-        i: i, stan: st, tekst: pytania ? window.OESTT(c.q, c.qen || c.q) : c.room ? c.cp : st === "fail" ? (override[i] || c.fail) : c.ok,
-        poprzednio: pytania && was, data: was ? last.d : "", sugestia: pytania ? susN[i] : null,
-        etykieta: pytania ? window.OESTT(c.q, c.qen || c.q) : "Punkt " + (i + 1),
+      var nazwa = pytania ? window.OESTT(c.q, c.qen || c.q) : c.room ? c.cp : st === "fail" ? (override[i] || c.fail) : c.ok;
+      var r = {
+        i: i, stan: st, tekst: nazwa, etykieta: pytania ? nazwa : "Punkt " + (i + 1),
+        sugestia: pytania ? susN[i] : null, poprzednio: pytania && was ? "ostatnio NIE (" + last.d + ")" : "",
         przyciski: pytania ? [
           { stan: "ok", klasa: "ok", tekst: "TAK" }, { stan: "fail", klasa: "fail", tekst: "NIE" }
         ] : [
@@ -38,13 +39,19 @@
           { stan: "fail", klasa: "fail", tekst: "✗", etykieta: window.OESTT("Nie OK", "Not OK") },
           { stan: "na", klasa: "na", tekst: "–", etykieta: window.OESTT("Pomiń", "Skip") }
         ],
-        powody: rs.map(function (r) { return { id: r.id, tekst: window.OESTT(r.pl, r.en ? r.en.charAt(0).toUpperCase() + r.en.slice(1) : r.pl), poprzednio: !!(last && last.r.indexOf(r.id) >= 0), wybrany: (rsel[i] || []).indexOf(r.id) >= 0 }; }),
-        pokoj: !pytania && c.room && (!i || cks[i - 1].room !== c.room) ? { nazwa: c.roomName, miejsce: c.roomLoc } : null,
-        uwaga: !pytania && c.room && (i === cks.length - 1 || cks[i + 1].room !== c.room) && roomFails(c.room).length ? {
-          id: c.room, tekst: roomNotes[c.room] || "", podpowiedz: window.OESTT("Co jest nie tak? (trafi do raportu)", "What is wrong? (goes to the report)"), etykieta: window.OESTT("Uwagi: ", "Remarks: ") + c.roomName
-        } : null
+        powody: rs.map(function (r) { return { id: r.id, tekst: window.OESTT(r.pl, r.en ? r.en.charAt(0).toUpperCase() + r.en.slice(1) : r.pl), wybrany: (rsel[i] || []).indexOf(r.id) >= 0 }; }),
+        zdjecia: tapPhotos(i).map(function (p) { var n = photos.indexOf(p); return { i: n, url: p.url, alt: window.OESTT("Zdjęcie ", "Photo ") + (n + 1) }; }), edycja: edycja,
+        notatka: { tekst: qNotes[c.key] || "", podpowiedz: window.OESTT("Notatka (trafi do raportu)", "Note (goes to the report)") }
       };
-    }) };
+      var id = !pytania && c.room ? c.room : "", g = grupy[grupy.length - 1];
+      if (!g || g.id !== id) grupy.push(g = { id: id, nazwa: id ? c.roomName : "", miejsce: id ? c.roomLoc : "", wiersze: [], uwaga: null, rozwinieta: false });
+      g.wiersze.push(r);
+      if (st === "fail" || r.zdjecia.length || r.notatka.tekst) g.rozwinieta = true; // na start rozwinięta tylko karta, w której coś jest
+    });
+    grupy.forEach(function (g) {
+      if (g.id && roomFails(g.id).length) g.uwaga = { id: g.id, tekst: roomNotes[g.id] || "", podpowiedz: window.OESTT("Co jest nie tak? (trafi do raportu)", "What is wrong? (goes to the report)"), etykieta: window.OESTT("Uwagi: ", "Remarks: ") + g.nazwa };
+    });
+    return { grupy: grupy };
   }
   function faultsDane() {
     return { wiersze: RD.usterkiDla(cur.type).map(function (f) {
