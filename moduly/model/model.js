@@ -4,6 +4,7 @@
    AGENCI NA POLA (Grzegorz 26/11/2026): każde pole ma własnego agenta = wspólne zasady (COMMON) + własna instrukcja (AGENTS)
    + słownik pojęć. Jedno wejście: agent(id, tekst albo lista notatek, { context, reference }).
    Agent pracuje tylko na oryginale Grzegorza podanym w wywołaniu – nigdy na wyniku innego agenta ani swoim wcześniejszym.
+   opiszZdjecie(tytuł, zdjęcie base64) – agent „zdjecie”: opis zdjęcia krokami z podsumowaniem (Grzegorz 28/11/2026).
    translate() – wierne tłumaczenie PL → EN w tej samej formie (krótkie pola, np. pomieszczenie) – nie jest agentem pola.
    Wynik zawsze do akceptacji. */
 (function (w) {
@@ -33,6 +34,15 @@
       'Answer technical questions from general engineering knowledge; if you are not sure, say so, and never invent figures, standards, regulations or facts about this building. ' +
       'If the engineer dictates a handover or a list of tasks, organise it into a clear handover in professional British English: group items by building (Tower A, Tower B, Pavilion) when buildings are mentioned, one bullet point per item starting with "- ", keep every fact, number and code exactly and add nothing. ' +
       'Output only your reply, with no preamble.' },
+    // opis zdjęcia (Grzegorz 28/11/2026): zdjęcie + tytuł zlecenia, krokami i podsumowanie na końcu; własne zasady (wejściem jest zdjęcie, nie tekst)
+    zdjecie: { nazwa: ['Opis zdjęcia', 'Photo description'], wlasne: true, zdjecie: true, instrukcja: 'Field: Photo description for a maintenance job. You get one photo and the job title (it may be in Polish). ' +
+      'The title only tells you which item to look at; it is not proof of a fault. Write in clear, professional British English, using correct engineering terminology, in these steps:\n' +
+      '1. Item: find the main item on the photo, using the job title to decide which item it is. If it is not on the photo, say so and stop.\n' +
+      '2. Description: describe the item as an engineer: what it is, its type and finish, and how it is fitted.\n' +
+      '3. Defects on the item: the defects you can see on it. If the fault named in the title is not visible, say so plainly.\n' +
+      '4. Surroundings: defects you can see around the item, such as the wall, floor, seals and fixings; if there are none, write "None visible".\n' +
+      'Summary: one or two sentences that sum up steps 1 to 4.\n' +
+      'Describe only what you can see on the photo; do not add causes, assumptions or new facts, and do not give recommendations. Output only the steps and the summary, with no preamble.' },
     rekomendacja: { nazwa: ['Rekomendacja', 'Recommendation'], instrukcja: 'Field: Recommendation. Write only the recommendations the engineer gives in the text; do not invent other actions or recommendations. If there are two or more, write one per line starting with "- ". If there is one, write one sentence with no bullet points.' }
   };
   // stały prompt + słownik pojęć z Ustawienia → AI (Grzegorz 25/11/2026); słownik daje apka przez configure({ glossary }) (module-adapters.js)
@@ -59,9 +69,11 @@
   // silnik w pamięci od otwarcia OEST do wyjścia z apki (Grzegorz 28/11/2026); brak pliku = nic się nie dzieje
   function wczytaj() { var p = plugin(); if (p && p.preload) p.preload({ name: model().name }).catch(function () {}); }
   function ready() { return status().then(function (s) { return !!(s && s.ready); }, function () { return false; }); }
-  function run(prompt, id) {
+  // obraz = zdjęcie w base64 (tylko agent „zdjecie”)
+  function run(prompt, id, obraz) {
     var p = plugin(); if (!p) return Promise.reject(Error(w.OESTT('Model działa tylko w apce na telefonie.', 'The model works only in the phone app.')));
-    return p.generate({ name: model().name, system: system(id), prompt: prompt, temperature: 0.2 }).then(function (r) { return clean(r && r.text); }, blad);
+    var o = { name: model().name, system: system(id), prompt: prompt, temperature: 0.2 }; if (obraz) o.image = obraz;
+    return p.generate(o).then(function (r) { return clean(r && r.text); }, blad);
   }
   function blad(e) {
     var m = String(e && e.message || e);
@@ -76,7 +88,7 @@
   // Agent pola: id z AGENTS, wejście = oryginał Grzegorza (tekst albo lista notatek w kolejności); o.reference = polski oryginał pomocniczo, o.context = miejsce (tylko słownictwo)
   function agent(id, input, o) {
     o = o || {};
-    if (!AGENTS[id]) return Promise.reject(Error('MODEL_AGENT'));
+    if (!AGENTS[id] || AGENTS[id].zdjecie) return Promise.reject(Error('MODEL_AGENT'));
     var list = (Array.isArray(input) ? input : [input]).map(function (n) { return String(n || '').trim(); }).filter(Boolean);
     if (!list.length) return Promise.reject(Error(w.OESTT('Brak tekstu dla modelu.', 'No text for the model.')));
     var text = list.length > 1 ? list.map(function (n, i) { return (i + 1) + '. ' + n; }).join('\n') : list[0];
@@ -85,6 +97,13 @@
     });
   }
   // Wierne tłumaczenie PL → EN w tej samej formie: krótka nazwa zostaje krótką nazwą, zdanie zdaniem (pola do Vantify)
+  // Opis zdjęcia: tytuł zlecenia + zdjęcie (base64) → tekst krokami z podsumowaniem; agent „zdjecie”
+  function opiszZdjecie(tytul, obraz) {
+    tytul = String(tytul || '').trim();
+    if (!obraz) return Promise.reject(Error(w.OESTT('Dodaj zdjęcie.', 'Add a photo.')));
+    if (!tytul) return Promise.reject(Error(w.OESTT('Wpisz tytuł zlecenia.', 'Type the job title.')));
+    return run('Job title: ' + tytul, 'zdjecie', obraz);
+  }
   function translate(text, context) {
     return run('Translate this Polish text into English. Keep its form and length: a short label or name stays a short label, ' +
       'a sentence stays a sentence. Do not turn it into a report sentence.\n\nText:\n' + String(text || '').trim() + where(context));
@@ -150,5 +169,5 @@
       return (a === 'download' ? download() : a === 'allow' ? allowFiles() : remove()).then(function () { return ''; }, function (e) { return w.OESTBledy ? w.OESTBledy.text(e) : e.message; });
     });
   }
-  w.OESTModel = { MODELS: MODELS, COMMON: COMMON, AGENTS: AGENTS, available: available, wczytaj: wczytaj, status: status, download: download, remove: remove, ready: ready, agent: agent, translate: translate, czat: czat, rozmowa: rozmowa, nowaRozmowa: nowaRozmowa, configure: configure, allowFiles: allowFiles, missingNumbers: missingNumbers, key: key, setKey: setKey, panel: panel, akcja: akcja };
+  w.OESTModel = { MODELS: MODELS, COMMON: COMMON, AGENTS: AGENTS, available: available, wczytaj: wczytaj, status: status, download: download, remove: remove, ready: ready, agent: agent, opiszZdjecie: opiszZdjecie, translate: translate, czat: czat, rozmowa: rozmowa, nowaRozmowa: nowaRozmowa, configure: configure, allowFiles: allowFiles, missingNumbers: missingNumbers, key: key, setKey: setKey, panel: panel, akcja: akcja };
 })(window);

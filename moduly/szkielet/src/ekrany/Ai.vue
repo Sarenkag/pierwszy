@@ -25,6 +25,7 @@
       <ion-button v-if="m.anuluj" expand="block" fill="outline" @click="akcja('remove')">{{ T('Anuluj pobieranie', 'Cancel download') }}</ion-button>
       <ion-button v-if="m.usun" expand="block" fill="outline" @click="akcja('remove')">{{ T('Usuń model z telefonu', 'Remove model from phone') }}</ion-button>
       <ion-button v-if="available" expand="block" @click="czat">{{ T('Czat z Gemmą', 'Chat with Gemma') }}</ion-button>
+      <ion-button v-if="available" expand="block" @click="zdjecie">{{ T('Opis zdjęcia', 'Photo description') }}</ion-button>
       <ion-item v-if="m.prompt" lines="none">
         <ion-label class="ion-text-wrap">
           <h3>{{ T('Wspólne zasady agentów (po angielsku, tylko do podglądu)', 'Common rules for all agents (read only)') }}</h3>
@@ -125,6 +126,7 @@ function odswiez(blad) { if (!M) return; M.panel(blad).then((d) => { if (!zywy) 
 function wybierzModel(k) { if (k === m.value.klucz) return; M.setKey(k); odswiez(); }
 const available = !!(M && M.available());
 function czat() { window.OESTEkrany.go('settings/ai/czat'); }
+function zdjecie() { window.OESTEkrany.go('settings/ai/zdjecie'); }
 async function akcja(a) { odswiez(await M.akcja(a)); }
 function zmien(k, v) { if (f[k] === v) return; f[k] = v; S.zmiany(true); } // niezapisane zmiany: pytanie przy Wstecz (straż ekranu settings)
 function zapisz() { wynik.value = S.zapiszPola({ 'ai.visionModel': String(f.visionModel || '').trim(), 'ai.provider': f.provider, 'ai.cloudModel': String(f.cloudModel || '').trim() }); }

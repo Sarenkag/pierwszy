@@ -49,9 +49,9 @@ const props = defineProps({ T: Function, wersja: Number });
 const M = window.OESTModel, N = window.OESTNarzedzia;
 const lista = ref(M ? M.rozmowa() : []);
 const tekst = ref(''), pisze = ref(false), komunikat = ref(''), gotowy = ref(true), tryb = ref('czat');
-// „Prompt”: czat albo agent pola – ten sam prompt, którego apka używa w polu (lista z OESTModel.AGENTS, czat pierwszy)
+// „Prompt”: czat albo agent pola (bez agenta zdjęcia – ma własny klocek „Opis zdjęcia”) – ten sam prompt, którego apka używa w polu (lista z OESTModel.AGENTS, czat pierwszy)
 const nazwa = id => { const a = M && M.AGENTS[id]; return a ? props.T(a.nazwa[0], a.nazwa[1]) : id; };
-const agenci = M ? ['czat'].concat(Object.keys(M.AGENTS).filter(id => id !== 'czat')).map(id => ({ id, nazwa: nazwa(id) })) : [];
+const agenci = M ? ['czat'].concat(Object.keys(M.AGENTS).filter(id => id !== 'czat' && !M.AGENTS[id].zdjecie)).map(id => ({ id, nazwa: nazwa(id) })) : [];
 let zywy = true;
 const blad = e => (window.OESTBledy ? window.OESTBledy.text(e) : e.message);
 async function wyslij() {

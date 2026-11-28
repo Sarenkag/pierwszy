@@ -13,11 +13,12 @@ Funkcje:
   - `uwaga` – Uwaga w inspekcji: 1–2 zdania albo jeden akapit z kilku notatek;
   - `rekomendacja` – tylko zalecenia, które poda inżynier; punktory przy kilku.
   Agent pracuje **tylko na oryginale Grzegorza** podanym w wywołaniu – nigdy na wyniku innego agenta ani swoim wcześniejszym. `context` (np. nazwa inspekcji) tylko do doboru słownictwa; `reference` – polski oryginał pomocniczo.
+- `OESTModel.opiszZdjecie(tytuł zlecenia, zdjęcie base64)` → **opis zdjęcia (Grzegorz 28/11/2026)**, agent `zdjecie` (rola inżyniera + własna instrukcja + słownik): krokami – 1 przedmiot (wg tytułu), 2 opis, 3 usterki przedmiotu, 4 usterki otoczenia – i na końcu podsumowanie. Tytuł tylko mówi, na co patrzeć; usterka z tytułu, której nie widać, ma być nazwana wprost. Klocek do testu: Ustawienia → AI → „Opis zdjęcia” (`OpisZdjecia.vue`). Wtyczka zmniejsza zdjęcie do 1024 px (z obrotem z EXIF).
 - `OESTModel.translate(tekst, kontekst?)` → wierne tłumaczenie PL → EN w tej samej formie (krótkie pola, np. pomieszczenie); nie jest agentem pola.
 - `OESTModel.missingNumbers(wejście, wynik)` → liczby, których brakuje w wyniku (ostrzeżenie).
 
 Zasady (`COMMON` + instrukcja agenta, podgląd w Ustawienia → AI; doklejany jest **słownik pojęć** z Ustawienia → AI – `ai.glossary` w OESTSettings: termin PL, tłumaczenie EN, znaczenie; dopisuje go Grzegorz): bez nowych faktów, przyczyn i opinii; liczby, jednostki, kody i nazwy bez zmian. Słownik to polecenie dla modelu, nie mechaniczna podmiana; ML Kit (gdy modelu brak) go nie zna. **Wynik to zawsze propozycja** – Grzegorz akceptuje albo poprawia. Bez modelu apka działa jak dotąd.
 
-Android: wtyczka `OESTModel` (`ModelPlugin.kt`): `status/download/remove/allowFiles/generate/unload`. Jedno zadanie naraz, CPU, silnik zwalniany po 3 min bezczynności. Wymaga Androida 12+.
+Android: wtyczka `OESTModel` (`ModelPlugin.kt`): `status/download/remove/allowFiles/generate/chat/chatReset/preload/unload`; `generate` przyjmuje opcjonalne `image` (base64). Jedno zadanie naraz, CPU (tekst i obraz), silnik ładowany przy otwarciu OEST i zwalniany przy wyjściu z apki. Wymaga Androida 12+.
 
 Strona: `<script src="moduly/model/model.js"></script>` (inspekcje: `../moduly/model/model.js`).
