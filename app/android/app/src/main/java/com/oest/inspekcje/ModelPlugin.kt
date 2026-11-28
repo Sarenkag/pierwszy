@@ -5,10 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
-import android.os.Handler
-import android.os.Looper
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -29,28 +26,21 @@ import java.util.concurrent.Executors
 /**
  * Model tekstowy na telefonie (LiteRT-LM, Gemma 4 E2B/E4B). Jeden plik na telefonie (Grzegorz 25/11/2026): najpierw folder
  * „Modele” w pamięci telefonu (czytany na miejscu, bez kopii; wymaga zgody „Dostęp do wszystkich plików”), a gdy go tam nie ma –
- * plik pobrany raz przez Wi-Fi (DownloadManager) do katalogu apki. Potem wszystko offline. Jedno zadanie naraz,
- * silnik zwalniany po 3 min bezczynności.
+ * plik pobrany raz przez Wi-Fi (DownloadManager) do katalogu apki. Potem wszystko offline. Jedno zadanie naraz.
+ * Silnik ładowany przy otwarciu OEST (preload) i zwalniany dopiero przy wyjściu z apki (Grzegorz 28/11/2026).
  */
 @CapacitorPlugin(name = "OESTModel")
 class ModelPlugin : Plugin() {
     private val worker = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
     private var engine: Engine? = null
     private var engineFile: String = ""
     /** Czat z Gemmą (Grzegorz 27/11/2026): jedna trwała rozmowa biblioteki – każda wiadomość to kolejna tura (wzór Google LiteRT-LM). */
     private var chat: Conversation? = null
     private var chatKey: String = ""
-    @Volatile private var destroyed = false
-    private val idle = Runnable { if (!destroyed) try { worker.execute { closeEngine() } } catch (_: Throwable) {} }
 
     private fun dir(): File = File(context.getExternalFilesDir(null) ?: context.filesDir, "models").also { it.mkdirs() }
-    /** Wspólny folder modeli: /sdcard/Modele (inne apki też mogą z niego czytać). */
-    private fun shared(name: String): File = File(Environment.getExternalStorageDirectory(), "Modele/$name")
-    private fun access(): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
-    private fun sharedOk(name: String): Boolean = access() && shared(name).let { it.isFile && it.canRead() && it.length() > 0 }
-    /** Plik, z którego czytamy: folder Modele, a gdy go tam nie ma – kopia pobrana przez apkę. */
-    private fun fileFor(name: String): File = if (sharedOk(name)) shared(name) else File(dir(), name)
+    /** Plik, z którego czytamy: folder Modele (Modele.kt), a gdy go tam nie ma – kopia pobrana przez apkę. */
+    private fun fileFor(name: String): File = if (Modele.ok(name)) Modele.file(name) else File(dir(), name)
     private fun safeName(n: String): String { require(Regex("^[A-Za-z0-9._-]{1,80}\\.litertlm$").matches(n)) { "MODEL_NAME" }; return n }
     private fun prefs() = context.getSharedPreferences("oest-model", Context.MODE_PRIVATE)
     private fun dm() = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -58,11 +48,11 @@ class ModelPlugin : Plugin() {
     @PluginMethod fun status(call: PluginCall) {
         try {
             val name = safeName(call.getString("name", "")!!)
-            val isShared = sharedOk(name)
+            val isShared = Modele.ok(name)
             val file = fileFor(name)
             val out = JSObject()
             out.put("supported", Build.VERSION.SDK_INT >= 31)
-            out.put("access", access())
+            out.put("access", Modele.access())
             out.put("shared", isShared)
             out.put("ready", file.exists() && file.length() > 0 && (isShared || prefs().getLong("dl:$name", -1L) == -1L))
             out.put("bytes", if (file.exists()) file.length() else 0L)
@@ -93,7 +83,7 @@ class ModelPlugin : Plugin() {
             val url = call.getString("url", "")!!
             require(url.startsWith("https://huggingface.co/litert-community/")) { "MODEL_URL" }
             if (prefs().getLong("dl:$name", -1L) >= 0) { call.resolve(); return }
-            if (sharedOk(name)) { call.resolve(); return } // jest już w folderze Modele – druga kopia niepotrzebna
+            if (Modele.ok(name)) { call.resolve(); return } // jest już w folderze Modele – druga kopia niepotrzebna
             val file = File(dir(), name); file.delete()
             val req = DownloadManager.Request(Uri.parse(url))
                 .setTitle("OEST: model tekstowy")
@@ -122,7 +112,7 @@ class ModelPlugin : Plugin() {
 
     /** Otwiera ustawienia Androida „Dostęp do wszystkich plików” dla OEST (odczyt folderu Modele). */
     @PluginMethod fun allowFiles(call: PluginCall) {
-        if (Build.VERSION.SDK_INT < 30 || access()) { call.resolve(); return }
+        if (Build.VERSION.SDK_INT < 30 || Modele.access()) { call.resolve(); return }
         try {
             val i = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + context.packageName))
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -140,7 +130,6 @@ class ModelPlugin : Plugin() {
         if (Build.VERSION.SDK_INT < 31) { call.reject("MODEL_ANDROID_TOO_OLD"); return }
         if (prompt.isBlank() || prompt.length > 20000 || system.length > 8000) { call.reject("MODEL_INPUT"); return }
         val temperature = call.getDouble("temperature") ?: 0.2
-        main.removeCallbacks(idle)
         worker.execute {
             try {
                 val file = fileFor(name)
@@ -155,8 +144,6 @@ class ModelPlugin : Plugin() {
                 val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
             } catch (e: Throwable) {
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
-            } finally {
-                if (!destroyed) main.postDelayed(idle, 180_000)
             }
         }
     }
@@ -176,7 +163,6 @@ class ModelPlugin : Plugin() {
             }
         } catch (e: Throwable) { call.reject("MODEL_INPUT"); return }
         val temperature = call.getDouble("temperature") ?: 0.2
-        main.removeCallbacks(idle)
         worker.execute {
             try {
                 val file = fileFor(name)
@@ -196,8 +182,6 @@ class ModelPlugin : Plugin() {
             } catch (e: Throwable) {
                 closeChat()
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
-            } finally {
-                if (!destroyed) main.postDelayed(idle, 180_000)
             }
         }
     }
@@ -206,6 +190,20 @@ class ModelPlugin : Plugin() {
     @PluginMethod fun chatReset(call: PluginCall) { worker.execute { closeChat(); call.resolve() } }
 
     @PluginMethod fun unload(call: PluginCall) { worker.execute { closeEngine(); call.resolve() } }
+
+    /** {name}: ładuje silnik od razu przy otwarciu OEST, żeby pierwsza notatka nie czekała; brak pliku = nic nie robi. */
+    @PluginMethod fun preload(call: PluginCall) {
+        val name: String
+        try { name = safeName(call.getString("name", "")!!) } catch (e: Throwable) { call.reject("MODEL_NAME"); return }
+        if (Build.VERSION.SDK_INT < 31) { call.resolve(); return }
+        worker.execute {
+            try {
+                val file = fileFor(name)
+                if (file.exists() && !(file.parentFile == dir() && stillDownloading(name))) load(file)
+                call.resolve()
+            } catch (e: Throwable) { call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName)) }
+        }
+    }
 
     private fun load(file: File): Engine {
         engine?.let { if (engineFile == file.path) return it }
@@ -228,5 +226,5 @@ class ModelPlugin : Plugin() {
     private fun closeChat() { try { chat?.close() } catch (_: Throwable) {} ; chat = null; chatKey = "" }
     private fun closeEngine() { closeChat(); try { engine?.close() } catch (_: Throwable) {} ; engine = null; engineFile = "" }
 
-    override fun handleOnDestroy() { destroyed = true; main.removeCallbacks(idle); worker.execute { closeEngine() }; worker.shutdown(); super.handleOnDestroy() }
+    override fun handleOnDestroy() { worker.execute { closeEngine() }; worker.shutdown(); super.handleOnDestroy() }
 }

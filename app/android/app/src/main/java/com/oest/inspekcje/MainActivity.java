@@ -22,6 +22,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         registerPlugin(TranslatePlugin.class);
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(ModelPlugin.class);
+        registerPlugin(MowaPlugin.class); // mowa → tekst: Parakeet z folderu Modele (28/11/2026)
         registerPlugin(VantifyPlugin.class); // Vantify w apce: logowanie na stronie Vantify, pobrany eksport do wczytania (10/11/2026)
         registerPlugin(GoogleTokenPlugin.class); // ciche odnowienie pozwoleń Google (Gmail, Dysk) bez okna
         registerPlugin(LibreOfficePlugin.class); // PDF z Worda przez LibreOfficeKit w telefonie (20/11/2026)

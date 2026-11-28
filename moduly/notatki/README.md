@@ -2,12 +2,12 @@
 
 Jeden moduł zapisu, odczytu i poprawiania notatek głosowych (Grzegorz 08/11/2026). Dwa pliki:
 
-- `glos.js` → `OESTVoice`: nagrywanie (Android: wtyczka `HandoverTools`, przeglądarka: `MediaRecorder`), zamiana nagrania na tekst offline (Android 13+, polski pakiet mowy), przycisk „przytrzymaj i mów” z ekranem nagrywania. Wcześniej `app/www/handover-voice.js` – używają go Hand over, Reactive i inspekcje.
+- `glos.js` → `OESTVoice`: nagrywanie (Android: wtyczka `HandoverTools`, przeglądarka: `MediaRecorder`), zamiana nagrania na tekst offline (model Parakeet TDT 0.6B v3 z folderu Modele, wtyczka `OESTMowa`, od 28/11/2026), przycisk „przytrzymaj i mów” z ekranem nagrywania. Wcześniej `app/www/handover-voice.js` – używają go Hand over, Reactive i inspekcje.
 - `notatki.js` → `OESTNotatki`: notatki jako lista w telefonie (IndexedDB `oest-notatki`), osobno dla każdego miejsca (`scope`, w inspekcji = klucz szkicu), okienko „📝 Notatki”, poprawianie, łączenie.
 
 ## Jak powstaje tekst
 
-1. Nagranie → tekst PL (rozpoznawanie mowy w telefonie, bez internetu).
+1. Nagranie → tekst PL (model Parakeet w telefonie, bez internetu; plik `parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm` w folderze Modele).
 2. Słowa branżowe PL (`WORDS.pl`): np. „54 stopnie” → „54 °C”, „a o w” → „AOV”, „de be” → „DB”.
 3. Tłumaczenie PL → EN (ML Kit `Translate`), potem słowa branżowe EN (`WORDS.en`): „insulator” → „isolator”, „faucet” → „tap”, „elevator” → „lift”.
 4. Gdy model jest pobrany (`moduly/model`): model układa zdanie, z nazwą inspekcji jako kontekstem słownictwa (bez dopisywania faktów).

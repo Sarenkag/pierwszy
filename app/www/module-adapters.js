@@ -3,7 +3,7 @@
   "use strict";
   if (w.OESTRaporty) w.OESTRaporty.configure({ drive: function() { var g = w.OESTGoogle; return { ensureFolder: g.ensureFolder, find: g.findFile, upload: g.uploadFile, update: g.updateFile, list: g.listFiles, download: g.downloadFile }; } });
   // słownik pojęć dla Gemmy (Ustawienia → AI) – moduł modelu nie czyta ustawień sam (ARCH-003)
-  if (w.OESTModel) w.OESTModel.configure({ glossary: function () { return w.OESTSettings.get().ai.glossary; } });
+  if (w.OESTModel) { w.OESTModel.configure({ glossary: function () { return w.OESTSettings.get().ai.glossary; } }); w.OESTModel.wczytaj(); }
   w.OESTBledy.configure({ language: function () { return w.OESTSettings.get().appearance.language; } });
   w.OESTSender.configure({
     google: function () { return w.OESTGoogle; },
