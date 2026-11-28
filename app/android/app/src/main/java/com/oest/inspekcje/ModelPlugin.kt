@@ -3,15 +3,21 @@ package com.oest.inspekcje
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Base64
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -20,6 +26,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
 import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -123,12 +130,14 @@ class ModelPlugin : Plugin() {
         } catch (e: Throwable) { call.reject("MODEL_ACCESS: " + e.message) }
     }
 
-    /** {name, system, prompt, temperature?} → {text} */
+    /** {name, system, prompt, image?, temperature?} → {text}; image = zdjęcie JPEG/PNG w base64 (opis zdjęcia, Grzegorz 28/11/2026) */
     @PluginMethod fun generate(call: PluginCall) {
         val name: String; val system = call.getString("system", "")!!; val prompt = call.getString("prompt", "")!!
         try { name = safeName(call.getString("name", "")!!) } catch (e: Throwable) { call.reject("MODEL_NAME"); return }
         if (Build.VERSION.SDK_INT < 31) { call.reject("MODEL_ANDROID_TOO_OLD"); return }
         if (prompt.isBlank() || prompt.length > 20000 || system.length > 8000) { call.reject("MODEL_INPUT"); return }
+        val image64 = call.getString("image")
+        if (image64 != null && (image64.isBlank() || image64.length > 40_000_000)) { call.reject("MODEL_INPUT"); return }
         val temperature = call.getDouble("temperature") ?: 0.2
         worker.execute {
             try {
@@ -140,7 +149,10 @@ class ModelPlugin : Plugin() {
                     systemInstruction = Contents.of(system),
                     samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = temperature),
                 )
-                val text = eng.createConversation(cfg).use { conv -> runBlocking { conv.sendMessage(prompt) }.toString() }
+                val image = image64?.let { jpeg(Base64.decode(it, Base64.DEFAULT)) }
+                val text = eng.createConversation(cfg).use { conv ->
+                    runBlocking { if (image != null) conv.sendMessage(Contents.of(Content.ImageBytes(image), Content.Text(prompt))) else conv.sendMessage(prompt) }.toString()
+                }
                 val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
             } catch (e: Throwable) {
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
@@ -208,10 +220,32 @@ class ModelPlugin : Plugin() {
     private fun load(file: File): Engine {
         engine?.let { if (engineFile == file.path) return it }
         closeEngine()
-        val e = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), cacheDir = context.cacheDir.path))
+        // visionBackend: Gemma 4 E2B/E4B widzi zdjęcia (opis zdjęcia, Grzegorz 28/11/2026)
+        val e = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path))
         runBlocking { e.initialize() }
         engine = e; engineFile = file.path
         return e
+    }
+
+    /** Zdjęcie dla modelu: dłuższy bok najwyżej 1024 px, JPEG – mniej pamięci niż oryginał z aparatu. */
+    private fun jpeg(bytes: ByteArray): ByteArray {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) throw IllegalArgumentException("MODEL_IMAGE")
+        var sample = 1
+        while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= MAX_IMAGE) sample *= 2
+        val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: throw IllegalArgumentException("MODEL_IMAGE")
+        // obrót z EXIF (zdjęcie z galerii bywa zapisane bokiem) i skala do MAX_IMAGE w jednym kroku
+        val deg = try {
+            when (ExifInterface(bytes.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f; ExifInterface.ORIENTATION_ROTATE_180 -> 180f; ExifInterface.ORIENTATION_ROTATE_270 -> 270f; else -> 0f
+            }
+        } catch (_: Throwable) { 0f }
+        val k = minOf(1f, MAX_IMAGE.toFloat() / maxOf(raw.width, raw.height))
+        val m = Matrix().apply { postScale(k, k); postRotate(deg) }
+        val bmp = if (k < 1f || deg != 0f) Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true) else raw
+        return ByteArrayOutputStream().use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 90, out); out.toByteArray() }
     }
 
     /** Pobieranie w toku? Zakończone pobieranie czyści znacznik. */
@@ -225,6 +259,8 @@ class ModelPlugin : Plugin() {
 
     private fun closeChat() { try { chat?.close() } catch (_: Throwable) {} ; chat = null; chatKey = "" }
     private fun closeEngine() { closeChat(); try { engine?.close() } catch (_: Throwable) {} ; engine = null; engineFile = "" }
+
+    private companion object { const val MAX_IMAGE = 1024 }
 
     override fun handleOnDestroy() { worker.execute { closeEngine() }; worker.shutdown(); super.handleOnDestroy() }
 }
