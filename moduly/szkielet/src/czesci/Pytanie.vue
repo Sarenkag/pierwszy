@@ -1,7 +1,8 @@
 <!-- Jedno pytanie = jeden wiersz (układ pytań, wariant B – Grzegorz 25.11.2026, „tak” 28.11.2026). Checklisty i Flushing.
      Z lewej nazwa (ma pierwszeństwo – nigdy nie ściśnięta do litery); z prawej przełącznik ✓ ✗ – (ikonki jak na obrazku B, Grzegorz 28/11/2026:
      Yes/TAK = ✓, No/NIE = ✗, N/A = –; słowa z rodzaju inspekcji zostają w etykiecie i w raporcie), aparat z licznikiem zdjęć i notatka
-     jako kwadraciki (data-ui="kwadrat" – ten sam wygląd co ⚙ ⋮ i kalendarz w karcie inspekcji).
+     jako kwadraciki (data-ui="kwadrat" – ten sam wygląd co ⚙ ⋮ i kalendarz w karcie inspekcji; zawsze wprost w ion-item ze slot="end",
+     nie w ion-buttons – ion-buttons zmienia wygląd przycisku i kwadraciki wyglądały różnie, Grzegorz 28/11/2026).
      Aparat: wspólne okienko wyboru (OESTOkna.wybor) – Z galerii / Zrób zdjęcie / Przejrzyj dodane (N). Zdjęcie idzie wspólnym wyborem zdjęć
      (wyborZdjec.js) z data-punkt = numer pytania; zapis i podpis w raporcie robi strona inspekcji.
      p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
@@ -18,14 +19,12 @@
         <ion-button v-for="b in p.przyciski" :key="b.stan" size="small" :fill="p.stan === b.stan ? 'solid' : 'clear'" :color="p.stan === b.stan ? KOLOR_ODPOWIEDZI[b.klasa] : 'medium'"
           :aria-label="b.etykieta || b.tekst" :aria-pressed="p.stan === b.stan" @click="emit('odpowiedz', b.stan)"><ion-icon slot="icon-only" :icon="IKONA_ODPOWIEDZI[b.klasa]" aria-hidden="true"></ion-icon></ion-button>
       </ion-buttons>
-      <ion-buttons slot="end">
-        <ion-button ref="aparat" data-ui="kwadrat" fill="outline" :data-punkt="p.i" :disabled="zajety" :aria-label="T('Zdjęcie: ', 'Photo: ') + p.tekst" @click="okno">
-          <ion-icon :slot="p.zdjecia.length ? 'start' : 'icon-only'" :icon="camera" aria-hidden="true"></ion-icon>{{ p.zdjecia.length || '' }}
-        </ion-button>
-        <ion-button data-ui="kwadrat" fill="outline" :color="widacNotatke ? 'primary' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
-          <ion-icon slot="icon-only" :icon="documentText" aria-hidden="true"></ion-icon>
-        </ion-button>
-      </ion-buttons>
+      <ion-button slot="end" ref="aparat" data-ui="kwadrat" fill="outline" :data-punkt="p.i" :disabled="zajety" :aria-label="T('Zdjęcie: ', 'Photo: ') + p.tekst" @click="okno">
+        <ion-icon :slot="p.zdjecia.length ? 'start' : 'icon-only'" :icon="camera" aria-hidden="true"></ion-icon>{{ p.zdjecia.length || '' }}
+      </ion-button>
+      <ion-button slot="end" data-ui="kwadrat" fill="outline" :color="widacNotatke ? 'primary' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
+        <ion-icon slot="icon-only" :icon="documentText" aria-hidden="true"></ion-icon>
+      </ion-button>
     </ion-item>
     <ion-item v-for="r in p.powody" :key="r.id" lines="none"><ion-checkbox :checked="r.wybrany" @ionChange="emit('powod', r.id)">{{ r.tekst }}</ion-checkbox></ion-item>
     <ion-item v-if="widacNotatke">
