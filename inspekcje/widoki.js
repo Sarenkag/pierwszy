@@ -40,7 +40,7 @@
           { stan: "na", klasa: "na", tekst: "–", etykieta: window.OESTT("Pomiń", "Skip") }
         ],
         powody: rs.map(function (r) { return { id: r.id, tekst: window.OESTT(r.pl, r.en ? r.en.charAt(0).toUpperCase() + r.en.slice(1) : r.pl), wybrany: (rsel[i] || []).indexOf(r.id) >= 0 }; }),
-        zdjecia: tapPhotos(i).map(function (p) { var n = photos.indexOf(p); return { i: n, url: p.url, alt: window.OESTT("Zdjęcie ", "Photo ") + (n + 1) }; }), edycja: edycja,
+        zdjecia: zdjeciaPytania(i), edycja: edycja,
         notatka: { tekst: qNotes[c.key] || "", podpowiedz: window.OESTT("Notatka (trafi do raportu)", "Note (goes to the report)") }
       };
       var id = !pytania && c.room ? c.room : "", g = grupy[grupy.length - 1];

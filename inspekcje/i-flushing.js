@@ -33,7 +33,7 @@
       var t = fl.taps[i], odczyt = (F.odczyty || []).indexOf(name) >= 0, tekst = F.etykieta ? name.replace(new RegExp(F.etykieta), "") : name;
       if (heads[i] != null || !grupy.length) grupy.push({ nazwa: heads[i] || "", wiersze: [], rozwinieta: false });
       var g = grupy[grupy.length - 1], r = { i: i, stan: t.state, tekst: tekst, etykieta: name, przyciski: przyciski, powody: [], edycja: edycja,
-        zdjecia: tapPhotos(i).map(function (p) { var n = photos.indexOf(p); return { i: n, url: p.url, alt: window.OESTT("Zdjęcie ", "Photo ") + (n + 1) }; }),
+        zdjecia: zdjeciaPytania(i),
         notatka: { tekst: t.note, zawsze: odczyt, odczyt: odczyt, podpowiedz: odczyt ? window.OESTT("Odczyt", "Reading") : window.OESTT("Notatka (trafi do kolumny NOTES)", "Note (goes to the NOTES column)") } };
       g.wiersze.push(r);
       if (t.state === "no" || r.zdjecia.length || t.note) g.rozwinieta = true; // na start rozwinięta tylko karta, w której coś jest

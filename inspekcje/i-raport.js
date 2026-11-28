@@ -46,9 +46,6 @@
   }
   // nazwa punktu w raporcie: krótki tekst zatwierdzony przez Grzegorza (27/11/2026, pole short), inaczej hasło z ekranu
   function punkt(c) { return c.short || c.cp || c.qen || c.ok || ""; }
-  // notatka przy pytaniu (klocek Pytanie, układ pytań wariant B – „tak” Grzegorza 28.11.2026): szara uwaga pod tym punktem raportu
-  function notatkaPytania(c, notatki) { return String((notatki || qNotes)[c.key] || "").trim(); }
-  function uwagi() { return Array.prototype.filter.call(arguments, Boolean).join(" \u2013 "); }
   // pytanie z powodami (izolatory): wybrane powody po angielsku, inaczej ogólne zdanie pytania
   function powody(c, i) { var rs = (c.reasons || []).filter(function (r) { return (rsel[i] || []).indexOf(r.id) >= 0; }); return rs.length ? rs.map(function (r) { return r.en; }).join("; ") : c.en || ""; }
 
