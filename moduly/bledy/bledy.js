@@ -29,16 +29,11 @@
     SHARE_SIZE_LIMIT: ['Pliki są za duże do udostępnienia.', 'Files are too large to share.'],
     SHARE_ATTACHMENTS_UNAVAILABLE: ['Ten telefon nie udostępnia załączników z apki.', 'This phone cannot share attachments from the app.'],
     MAILTO_TOO_LONG: ['Wiadomość jest za długa dla aplikacji poczty.', 'Message is too long for the mail app.'],
-    // mowa → tekst (notatki głosowe, moduly/notatki/glos.js)
-    SPEECH_PL_DOWNLOAD: ['Telefon nie ma jeszcze polskiego pakietu mowy offline. Poprosiłem system o pobranie — po kilku minutach stuknij „Na tekst” jeszcze raz. Jeśli nic się nie pobiera: Ustawienia → Google → Rozpoznawanie mowy offline → polski.', 'The phone does not have the offline Polish speech pack yet. I asked the system to download it — tap “To text” again in a few minutes. If nothing downloads: Settings → Google → Offline speech recognition → Polish.'],
+    // mowa → tekst (notatki głosowe, moduly/notatki/glos.js): model Parakeet z folderu Modele (Grzegorz 28/11/2026)
+    SPEECH_MODEL_MISSING: ['Brak modelu mowy w folderze Modele (parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm). Tekst możesz wpisać w „Popraw”.', 'The speech model is missing from the Modele folder (parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm). You can type the text in “Edit”.'],
+    SPEECH_FILES_ACCESS: ['OEST nie ma zgody „Dostęp do wszystkich plików”, więc nie widzi modelu mowy w folderze Modele. Ustawienia → AI.', 'OEST has no “All files access”, so it cannot see the speech model in the Modele folder. Settings → AI.'],
     SPEECH_EMPTY: ['Nie rozpoznano słów w tym nagraniu. Odsłuchaj je — jeśli mowa jest słyszalna, nagraj jeszcze raz, mówiąc bliżej telefonu.', 'No words recognised in this recording. Listen to it — if speech is audible, record again closer to the phone.'],
-    SPEECH_ERROR_7: ['Nie rozpoznano słów w tym nagraniu. Odsłuchaj je — jeśli mowa jest słyszalna, nagraj jeszcze raz, mówiąc bliżej telefonu.', 'No words recognised in this recording. Listen to it — if speech is audible, record again closer to the phone.'],
     AUDIO_SILENT: ['To nagranie jest puste albo prawie ciche — mikrofon nic nie złapał. Nagraj jeszcze raz.', 'This recording is empty or almost silent — the microphone caught nothing. Record again.'],
-    SPEECH_ERROR_6: ['W nagraniu nie było słychać mowy.', 'No speech could be heard in the recording.'],
-    SPEECH_BUSY: ['Poprzednie nagranie jest jeszcze zamieniane na tekst.', 'The previous recording is still being turned into text.'],
-    SPEECH_TIMEOUT: ['Zamiana na tekst trwała za długo. Spróbuj krótszego nagrania.', 'Turning it into text took too long. Try a shorter recording.'],
-    ON_DEVICE_POLISH_SPEECH_UNAVAILABLE: ['Ten telefon nie ma rozpoznawania mowy offline.', 'This phone has no offline speech recognition.'],
-    RECORDED_SPEECH_REQUIRES_ANDROID_13: ['Zamiana nagrania na tekst wymaga Androida 13.', 'Turning a recording into text needs Android 13.'],
     MICROPHONE_DENIED: ['Brak zgody na mikrofon.', 'No permission for the microphone.'],
     // zapis w telefonie
     STORAGE_WRITE: ['Brak miejsca albo odmowa zapisu. Zmiany NIE zostały zapisane.', 'Storage full or denied. Changes were NOT saved.'],
@@ -130,7 +125,7 @@
     [/^QUESTIONS_/, ['Pytania: nie udało się – sprawdź pola.', 'Questions: failed – check the fields.']],
     [/^CALENDAR_/, ['Kalendarz: nie udało się – sprawdź ustawienia.', 'Calendar: failed – check settings.']],
     [/^SHARE_/, ['Nie udało się udostępnić.', 'Sharing failed.']],
-    [/^SPEECH_|^ON_DEVICE_POLISH_SPEECH|^RECORDED_SPEECH/, ['Nie udało się zamienić nagrania na tekst.', 'Could not transcribe the recording.']]
+    [/^SPEECH_/, ['Nie udało się zamienić nagrania na tekst.', 'Could not transcribe the recording.']]
   ];
   var force = null; // wJezyku: na chwilę drugi język (np. pomiar miejsca pod PL i EN), bez zapisu ustawień
   function wJezyku(l, fn) { var k = force; force = l; try { return fn(); } finally { force = k; } }

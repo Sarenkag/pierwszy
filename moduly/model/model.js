@@ -48,7 +48,7 @@
   function plugin() { var C = w.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && (C.Plugins && C.Plugins.OESTModel) || null; }
   // wybór modelu wspólny dla apki i inspekcji (ta sama domena) – własny klucz, niezależny od konta
   function key() { try { var k = w.localStorage.getItem('oest.model.text'); return MODELS[k] ? k : 'E4B'; } catch (e) { return 'E4B'; } }
-  function setKey(k) { if (!MODELS[k]) throw Error('MODEL_KEY'); try { w.localStorage.setItem('oest.model.text', k); } catch (e) {} }
+  function setKey(k) { if (!MODELS[k]) throw Error('MODEL_KEY'); try { w.localStorage.setItem('oest.model.text', k); } catch (e) {} wczytaj(); }
   function model() { return MODELS[key()]; }
   function available() { return !!plugin(); }
   function status() { var p = plugin(); if (!p) return Promise.resolve({ supported: false }); var m = model(); return p.status({ name: m.name }).then(function (s) { s.model = key(); s.size = m.size; return s; }); }
@@ -56,6 +56,8 @@
   // zgoda Androida „Dostęp do wszystkich plików” – bez niej apka nie widzi pliku w folderze Modele
   function allowFiles() { return plugin().allowFiles(); }
   function remove() { return plugin().remove({ name: model().name }); }
+  // silnik w pamięci od otwarcia OEST do wyjścia z apki (Grzegorz 28/11/2026); brak pliku = nic się nie dzieje
+  function wczytaj() { var p = plugin(); if (p && p.preload) p.preload({ name: model().name }).catch(function () {}); }
   function ready() { return status().then(function (s) { return !!(s && s.ready); }, function () { return false; }); }
   function run(prompt, id) {
     var p = plugin(); if (!p) return Promise.reject(Error(w.OESTT('Model działa tylko w apce na telefonie.', 'The model works only in the phone app.')));
@@ -148,5 +150,5 @@
       return (a === 'download' ? download() : a === 'allow' ? allowFiles() : remove()).then(function () { return ''; }, function (e) { return w.OESTBledy ? w.OESTBledy.text(e) : e.message; });
     });
   }
-  w.OESTModel = { MODELS: MODELS, COMMON: COMMON, AGENTS: AGENTS, available: available, status: status, download: download, remove: remove, ready: ready, agent: agent, translate: translate, czat: czat, rozmowa: rozmowa, nowaRozmowa: nowaRozmowa, configure: configure, allowFiles: allowFiles, missingNumbers: missingNumbers, key: key, setKey: setKey, panel: panel, akcja: akcja };
+  w.OESTModel = { MODELS: MODELS, COMMON: COMMON, AGENTS: AGENTS, available: available, wczytaj: wczytaj, status: status, download: download, remove: remove, ready: ready, agent: agent, translate: translate, czat: czat, rozmowa: rozmowa, nowaRozmowa: nowaRozmowa, configure: configure, allowFiles: allowFiles, missingNumbers: missingNumbers, key: key, setKey: setKey, panel: panel, akcja: akcja };
 })(window);
