@@ -1,15 +1,15 @@
 <!-- Pole daty albo godziny – JEDEN klocek w całej apce (Grzegorz 25.11.2026: inspekcja, Reactive, Mój profil): ion-item, wybór w ion-modal z ion-datetime.
        <PoleDaty :T="T" id="od" :label="T('Obowiązuje od','Effective from')" value="2026-10-01" @zmiana="v => …" />
        <PoleDaty :T="T" id="godz" label="…" value="08:00" rodzaj="godzina" @zmiana="…" />
-       <PoleDaty :T="T" id="dzien"><ion-checkbox slot="start" …>Data</ion-checkbox></PoleDaty>   własna etykieta (np. znacznik) – data jako przycisk obok
+       <PoleDaty :T="T" id="dzien"><ion-checkbox slot="start" …>Data</ion-checkbox></PoleDaty>   własna etykieta (np. znacznik) – data z prawej i obok kwadracik kalendarza (data-ui="kwadrat", Grzegorz 28/11/2026)
      Wartość: 'RRRR-MM-DD' (rodzaj „data”, domyślny) albo 'GG:MM' (rodzaj „godzina”). Zdarzenie „zmiana” dostaje ten sam format.
      Pokazana wartość = wartość ion-datetime (także ustawiona z kodu, np. i-*.js inspekcji) – zdarzenie ionValueChange.
      Przycisk daty przy własnej etykiecie ma id „<id>-przycisk” (kod strony może go wyłączyć, np. odznaczona „Data” w inspekcji). -->
 <template>
   <ion-item :button="!wlasna" :detail="!wlasna" :disabled="!wlasna && disabled" lines="none" @click="!wlasna && otworz()">
     <slot><ion-label>{{ label }}</ion-label></slot>
-    <ion-button v-if="wlasna" :id="id + '-przycisk'" fill="outline" :disabled="disabled" @click.stop="otworz">{{ tekst }}<ion-icon slot="end" :icon="calendarOutline" aria-hidden="true"></ion-icon></ion-button>
-    <ion-note v-else slot="end">{{ tekst }}</ion-note>
+    <ion-note slot="end">{{ tekst }}</ion-note>
+    <ion-button v-if="wlasna" slot="end" data-ui="kwadrat" :id="id + '-przycisk'" fill="outline" :disabled="disabled" :aria-label="T('Wybierz datę: ', 'Pick date: ') + tekst" @click.stop="otworz"><ion-icon slot="icon-only" :icon="calendarOutline" aria-hidden="true"></ion-icon></ion-button>
     <ion-modal ref="okno" :keep-contents-mounted="true">
       <ion-datetime ref="kal" :id="id" :disabled="disabled" :presentation="rodzaj === 'godzina' ? 'time' : 'date'" :value="wartosc" :locale="T('pl-PL', 'en-GB')" :first-day-of-week="1" :show-default-buttons="true" :done-text="T('Gotowe', 'Done')" :cancel-text="T('Anuluj', 'Cancel')" @ionChange="zmien($event.detail.value)" @ionCancel="zamknij"></ion-datetime>
     </ion-modal>

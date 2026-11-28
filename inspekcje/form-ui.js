@@ -63,6 +63,7 @@
     $("iCntBox").hidden = !rows.length || $("ck").closest("[data-ui~=panel]").hidden; // pytania wyłączone w tej inspekcji: bez licznika
     var b = bar && bar.querySelector("[data-termin]");
     $("iEnds").textContent = b ? b.textContent : "";
+    $("iEnds").closest("ion-chip").hidden = !$("iEnds").textContent; // bez terminu: bez pustej pigułki
     if (b && b.dataset.alt && window.OESTPodmien) OESTPodmien.miejsce($("iEnds"), b.dataset.alt); // termin PL/EN w tym samym miejscu: etap obok nie skacze
     $("nameTx").textContent = $("nameOn").checked ? (pd.value || window.OESTT("Imię", "Name")) : window.OESTT("Imię", "Name");
   }

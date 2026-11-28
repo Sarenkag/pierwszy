@@ -689,11 +689,16 @@
     },
     {
       "co": [
-        "css:ion-card[data-ui~=grupa]",
+        "css:ion-card[data-ui~=karta]",
+        "css:ion-item[data-ui~=naglowek] ion-thumbnail",
+        "css:ion-item[data-ui~=naglowek] ion-label h2",
+        "css:ion-button[data-ui~=kwadrat]",
+        "css:ion-item[data-ui~=pytanie] ion-label",
+        "css:ion-buttons[data-ui~=odpowiedzi]",
         "css:ion-buttons[data-ui~=odpowiedzi] ion-button"
       ],
-      "powod": "Układ pytań, wariant B (czesci/GrupaPytan.vue, czesci/Pytanie.vue): karta grupy pytań bez bocznego marginesu w panelu inspekcji, przyciski odpowiedzi (✓ ✗ – / TAK NIE / Yes No N/A) tej samej szerokości.",
-      "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHTSQQMPX9YgCUuhhUCbEUhKe"
+      "powod": "Ekran inspekcji jednolicie (propozycja v2, 28/11/2026): góra, grupy pytań i Wysyłka to ta sama karta (ramka, zaokrąglenie, cień) z jednym nagłówkiem (czesci/NaglowekKarty.vue – ikonka w kolorowym kwadracie, pogrubiona nazwa); jeden wygląd kwadracików (⚙ ⋮ kalendarz aparat notatka); w wierszu pytania nazwa nie jest ściskana, przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B.",
+      "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHTEDp4M8EZr5ef4pXDYCN55P"
     }
   ]
 }

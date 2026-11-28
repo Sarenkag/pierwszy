@@ -610,10 +610,7 @@ ion-toolbar ion-buttons .oest-jezyk ion-button.in-buttons { --border-radius: 9px
 ion-toolbar ion-buttons .oest-jezyk ion-button.in-buttons[fill=solid] { --background: var(--grad); --color: #fff; --ion-toolbar-color: var(--grad); --ion-toolbar-background: #fff; /* Ionic md: pełny przycisk w pasku bierze tło z --ion-toolbar-color, napis z --ion-toolbar-background */ --box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(124,132,255,.5); }
 /* tło pod przyciskami nawigacji telefonu (czesci/TloNawigacji.vue): pusty pasek w stopce = tylko odstęp safe-area dołu od Ionic, kolor tła apki */
 ion-footer ion-toolbar:empty { --min-height: 0; --padding-top: 0; --padding-bottom: 0; --background: var(--bg); }
-/* rząd statusu inspekcji (ekrany/inspekcja/Formularz.vue, Grzegorz 25.11.2026): 11 kolumn – ⋮ 3 | status 5 | termin 3; pigułka zawsze ta sama szerokość */
-ion-grid[data-ui~=iright] { --ion-grid-columns: 11; --ion-grid-padding: 0; } /* bez pustego pasa nad statusem (Grzegorz 27/11/2026) */
-/* Imię / Data – niższe wiersze, mniejszy odstęp (Grzegorz 25.11.2026) */
-ion-list[data-ui~=ileft] ion-item { --min-height: 34px; }
+/* Imię / Data – wiersze karty inspekcji bez własnego odstępu listy (Grzegorz 27/11/2026) */
 ion-list[data-ui~=ileft] { padding: 0; } /* bez pustego pasa pod „Data” (Grzegorz 27/11/2026) */
 /* klocek StatusInspekcji: węższe boki pigułki */
 ion-button[data-ui~=status] { --padding-start: 10px; --padding-end: 10px; }
@@ -625,13 +622,23 @@ ion-grid[data-ui~=photos]:empty, ion-grid[data-ui~=photo-head]:has(> ion-text:em
 /* rząd przycisków ekranu w treści (czesci/AkcjeEkranu.vue, Grzegorz 25.11.2026): bez własnego tła paska – tło ekranu prześwituje, jak na main */
 ion-content ion-toolbar { --background: transparent; --border-width: 0; --min-height: 40px; } /* rząd ⋮ nad treścią niższy (Grzegorz 25.11.2026) */
 /* kafelki zdjęć inspekcji (czesci/KafelZdjecia.vue, Grzegorz 25.11.2026): jak na main – jasny napis, zaokrąglone rogi, wąskie boki; kolor obwódki z koloru Ionic */
-ion-button[data-ui~=kafel-zdjecia] { --color: var(--ink); --border-color: var(--line); --border-width: 1px; --border-radius: 12px; --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; --ionicon-stroke-width: 1.8px; }
+ion-button[data-ui~=kafel-zdjecia] { --color: var(--ink); --border-color: var(--oest-ramka-mocna); --border-width: 1.5px; --border-radius: 14px; --background: var(--oest-tlo-kafla); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; --ionicon-stroke-width: 1.8px; }
 /* napis zmniejsza się z szerokością kafelka, żeby najdłuższe słowo („Formularz”) weszło całe (Grzegorz 27/11/2026: „Formularz” ucięty) */
-ion-button[data-ui~=kafel-zdjecia] ion-label.ion-text-wrap { font-size: min(13px, 16cqi); }
+ion-button[data-ui~=kafel-zdjecia] ion-label.ion-text-wrap { font-size: min(13px, 15cqi); font-weight: 600; }
 ion-button[data-ui~=kafel-zdjecia] ion-icon { font-size: var(--oest-ikona-przycisk); }
 ion-button[data-ui~=kafel-zdjecia][data-ok] { --border-color: var(--ion-color-success); }
 ion-button[data-ui~=kafel-zdjecia][data-alarm] { --border-color: var(--ion-color-danger); }
 
-/* układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): karta grupy na pełną szerokość panelu, przyciski odpowiedzi w pytaniu równe */
-ion-card[data-ui~=grupa] { margin-inline: 0; }
-ion-buttons[data-ui~=odpowiedzi] ion-button { min-width: 44px; }
+/* Ekran inspekcji jednolicie (Grzegorz 28/11/2026, propozycja v2 „profesjonalnie”): góra, grupy pytań i Wysyłka to ta sama karta z tym samym nagłówkiem
+   (czesci/NaglowekKarty.vue); kwadraciki (⚙ ⋮ kalendarz aparat notatka) i kafelki – jeden wygląd, mocniejsza ramka i kreski między wierszami. */
+:root { --oest-ramka-mocna: rgba(160, 168, 255, .75); --oest-tlo-kafla: linear-gradient(180deg, rgba(124, 132, 255, .26), rgba(124, 132, 255, .12)); --oest-cien-kafla: 0 3px 8px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .18); }
+ion-card[data-ui~=karta] { margin-inline: 0; border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+ion-card[data-ui~=karta] ion-item { --border-color: rgba(255, 255, 255, .18); }
+ion-item[data-ui~=naglowek] { --background: rgba(110, 110, 255, .12); --min-height: 60px; }
+ion-item[data-ui~=naglowek] ion-thumbnail { --size: 38px; --border-radius: 11px; border-radius: 11px; background: linear-gradient(135deg, #6a7dff, #a35bff); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; }
+ion-item[data-ui~=naglowek] ion-label h2 { font-weight: 700; }
+ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --border-color: var(--oest-ramka-mocna); --border-radius: 10px; --background: rgba(124, 132, 255, .18); --color: var(--ink); --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 36px; height: 36px; margin: 0 0 0 6px; }
+/* wiersz pytania (czesci/Pytanie.vue): nazwa ma pierwszeństwo, przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
+ion-item[data-ui~=pytanie] ion-label { min-width: 40%; }
+ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
+ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 32px; height: 30px; margin: 0; }
