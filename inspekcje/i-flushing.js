@@ -11,7 +11,7 @@
   function recipientsFor(n) { return window.OESTSender && OESTSender.recipients ? OESTSender.recipients(n) : { list: cfg.email ? [cfg.email] : [], me: cfg.email }; }
   function renderFlush() {
     var F = cur.type && cur.type.flush;
-    if (!F) { widokInspekcji("flList", "fragment", { rodzaj: "flush", lista: [] }); return; }
+    if (!F) { widokInspekcji("flList", "fragment", { rodzaj: "flush", grupy: [] }); return; }
     if (fl.taps.length !== F.taps.length) fl = OESTFlush.start(F);
     $("flOn").checked = fl.on; $("flList").inert = !fl.on;
     // lista punktów (AOV): bez tygodnia, nagłówki grup (klapy), inne podpowiedzi
@@ -26,25 +26,25 @@
     }
     var heads = {}, at = 0; (F.groups || []).forEach(function (g) { heads[at] = g.name; at += g.n; });
     $("flWeek").value = fl.week;
-    widokInspekcji("flList", "fragment", { rodzaj: "flush", opcje: [["yes", "Yes", "ok"], ["no", "No", "fail"], ["na", "N/A", "na"]], lista: F.taps.map(function (name, i) {
-      var t = fl.taps[i], pics = tapPhotos(i), odczyt = (F.odczyty || []).indexOf(name) >= 0;
-      return { i: i, grupa: heads[i], stan: t.state, tekst: F.etykieta ? name.replace(new RegExp(F.etykieta), "") : name,
-        aparat: window.OESTT("Zdjęcie: ", "Photo: ") + name, notatka: window.OESTT("Notatka: ", "Note: ") + name,
-        otwarty: !!(fl.open[i] || t.note || odczyt), uwaga: t.note, odczyt: odczyt,
-        placeholder: odczyt ? window.OESTT("Odczyt", "Reading") : window.OESTT("Notatka (trafi do kolumny NOTES)", "Note (goes to the NOTES column)"),
-        zdjecia: pics.map(function (p) { return { i: photos.indexOf(p), url: p.url }; }) };
-    }) });
+    // układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): kran / punkt = klocek Pytanie, grupa = karta GrupaPytan
+    var przyciski = [{ stan: "yes", tekst: "Yes", klasa: "ok" }, { stan: "no", tekst: "No", klasa: "fail" }, { stan: "na", tekst: "N/A", klasa: "na" }];
+    var edycja = !!(window.OESTAparat && OESTAparat.available()), grupy = [];
+    F.taps.forEach(function (name, i) {
+      var t = fl.taps[i], odczyt = (F.odczyty || []).indexOf(name) >= 0, tekst = F.etykieta ? name.replace(new RegExp(F.etykieta), "") : name;
+      if (heads[i] != null || !grupy.length) grupy.push({ nazwa: heads[i] || "", wiersze: [], rozwinieta: false });
+      var g = grupy[grupy.length - 1], r = { i: i, stan: t.state, tekst: tekst, etykieta: name, przyciski: przyciski, powody: [], edycja: edycja,
+        zdjecia: zdjeciaPytania(i),
+        notatka: { tekst: t.note, zawsze: odczyt, odczyt: odczyt, podpowiedz: odczyt ? window.OESTT("Odczyt", "Reading") : window.OESTT("Notatka (trafi do kolumny NOTES)", "Note (goes to the NOTES column)") } };
+      g.wiersze.push(r);
+      if (t.state === "no" || r.zdjecia.length || t.note) g.rozwinieta = true; // na start rozwinięta tylko karta, w której coś jest
+    });
+    widokInspekcji("flList", "fragment", { rodzaj: "flush", grupy: grupy }, function (co, i, x, y) {
+      var t = fl.taps[i]; if (!t) return;
+      if (co === "zdjecie") akcjaZdjecia(x, y);
+      else if (co === "notatka") t.note = x; // bez odświeżania widoku (wpisywanie), szkic zapisuje się sam
+      else if (co === "odpowiedz") { t.state = x; renderFlush(); updateFormHint(); }
+    });
   }
-  var flTap = null;
-  $("flushBox").addEventListener("click", function (e) {
-    var b = e.target.closest("ion-button"); if (!b) return;
-    if (b.hasAttribute("data-w")) { var w = +b.getAttribute("data-w"); fl.week = fl.week === w ? 0 : w; renderFlush(); updateFormHint(); return; }
-    if (b.hasAttribute("data-fl")) { fl.taps[+b.getAttribute("data-fl")].state = b.getAttribute("data-s"); renderFlush(); updateFormHint(); return; }
-    if (b.hasAttribute("data-flnote")) { var n = +b.getAttribute("data-flnote"); fl.open[n] = true; renderFlush(); queueMicrotask(function () { var el = $("flList").querySelector('[data-fln="' + n + '"]'); if (el) el.setFocus(); }); return; }
-    if (b.hasAttribute("data-fldel")) { var at = +b.getAttribute("data-fldel"), p = photos[at]; if (p) { URL.revokeObjectURL(p.url); photos.splice(at, 1); renderPhotos(); } return; }
-    if (b.hasAttribute("data-flcam")) { flTap = +b.getAttribute("data-flcam"); $("flCam").click(); }
-  });
-  $("flushBox").addEventListener("input", function (e) { var el = e.target.closest("ion-input[data-fln]"); if (el) fl.taps[+el.getAttribute("data-fln")].note = el.value; });
   $("flOn").addEventListener("change", function () { fl.on = this.checked; renderFlush(); updateFormHint(); });
   function flushReport(w) {
     var F = cur.type.flush;
@@ -53,4 +53,3 @@
   }
 
   $("flWeek").addEventListener("change", function () { fl.week = +this.value; renderFlush(); updateFormHint(); });
-  $("flList").addEventListener("change", function (e) { var el = e.target.closest("ion-select[data-fl]"); if (el) { fl.taps[+el.dataset.fl].state = el.value; renderFlush(); updateFormHint(); } });

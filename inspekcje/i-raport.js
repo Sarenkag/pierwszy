@@ -37,8 +37,8 @@
     // środek „grupy” (Grzegorz 27/11/2026): krótki punkt przy ☑/☒, przy ☒ szara uwaga = pełne zdanie usterki; N/A pominięte jak dotąd
     var pk = [], nNo = 0, extra = extraFaults(true);
     cur.type.checks.forEach(function (c, i) {
-      if (states[i] === "ok") pk.push({ nazwa: punkt(c), stan: "ok" });
-      else if (states[i] === "fail") { nNo++; pk.push({ nazwa: punkt(c), stan: "no", uwaga: override[i] || c.fail || powody(c, i) }); }
+      if (states[i] === "ok") pk.push({ nazwa: punkt(c), stan: "ok", uwaga: notatkaPytania(c) });
+      else if (states[i] === "fail") { nNo++; pk.push({ nazwa: punkt(c), stan: "no", uwaga: uwagi(override[i] || c.fail || powody(c, i), notatkaPytania(c)) }); }
     });
     Object.assign(d, OESTWzory.grupy([{ nazwa: head || cur.code || cur.type.name, punkty: pk, jednaKolumna: cur.type.jednaKolumna }], { stan: d.stan_ogolny, szare: extra.map(function (s) { return "Fault: " + s; }).concat(
       [pk.length || extra.length ? summaryLine(nNo + extra.length) : "Visual inspection carried out.", d.komentarz ? "Comments: " + d.komentarz : "", d.zakres]) }));
@@ -63,7 +63,7 @@
       var fails = roomFails(c.room), note = (roomNotes[c.room] || "").trim().replace(/\.?$/, ".");
       fails.forEach(function (f) { issues.push(c.roomName + " (" + c.roomLoc + "): " + f + " check failed \u2013 " + (note.length > 1 ? note : "requires attention.")); }); // każde odznaczenie osobnym zdaniem
       var pk = [];
-      cur.type.checks.forEach(function (x, i) { if (x.room !== c.room) return; if (states[i] === "ok") pk.push({ nazwa: punkt(x), stan: "ok" }); else if (states[i] === "fail") pk.push({ nazwa: punkt(x), stan: "no", uwaga: note.length > 1 ? note : "requires attention." }); });
+      cur.type.checks.forEach(function (x, i) { if (x.room !== c.room) return; if (states[i] === "ok") pk.push({ nazwa: punkt(x), stan: "ok", uwaga: notatkaPytania(x) }); else if (states[i] === "fail") pk.push({ nazwa: punkt(x), stan: "no", uwaga: uwagi(note.length > 1 ? note : "requires attention.", notatkaPytania(x)) }); });
       rooms.push({ name: c.roomName, loc: c.roomLoc, cells: cells, punkty: pk });
     });
     var end = issues.length ? ["Issues found:"].concat(issues.map(function (t) { return "\u2022 " + t; })) : [];
@@ -173,7 +173,8 @@
           if (rs[j]) rsel[i] = rs[j]; if (sn[j] != null) susN[i] = sn[j];
           return st[j];
         });
-        renderChecks(); updateFormHint();
+        photos.forEach(function (p) { if (p.tap != null) p.tap = tapPoKluczu(p.tap, ok); }); // zdjęcia przy pytaniu za kluczem pytania
+        renderPhotos(); updateFormHint(); // renderPhotos odświeża też pytania (renderChecks)
       }
     });
   }

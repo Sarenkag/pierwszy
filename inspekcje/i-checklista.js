@@ -46,7 +46,7 @@
     if (cur.type && cur.ppm) setTimeout(function () { ppmTrack(false); }, 0);
     if (!widokChecks) {
       widokChecks = OESTCzesci.montuj($("ck"), "inspekcja/checklista", { kontroler: {
-        dane: checksDane,
+        dane: checksDane, akcja: akcjaChecks,
         na: function (fn) { checksSluchacze.push(fn); return function () { checksSluchacze = checksSluchacze.filter(function (f) { return f !== fn; }); }; }
       } });
     } else {
@@ -85,23 +85,6 @@
   function extraFaults(notes) {
     return RD.usterkiDla(cur.type).filter(function (f) { return faultsOn[f.id] && checkIdx(f.key) < 0 && (notes || !f.note); }).map(function (f) { return f.en; });
   }
-  $("ck").addEventListener("change", function (e) {
-    var r = e.target.closest("ion-checkbox[data-r]");
-    if (r) {
-      var ri = +r.getAttribute("data-ri"), id = r.getAttribute("data-r"), arr = rsel[ri] = rsel[ri] || [];
-      if (arr.indexOf(id) >= 0) arr.splice(arr.indexOf(id), 1); else arr.push(id);
-      // jedno kliknięcie w powód = NIE z gotowym zdaniem; odznaczenie ostatniego powodu wraca na TAK
-      if (arr.length) { states[ri] = "fail"; delete susN[ri]; }
-      else if (states[ri] === "fail") states[ri] = "ok";
-      renderChecks(); suggestOverall(); updateFormHint(); return;
-    }
-    var b = e.target.closest("ion-select[data-i]"); if (!b) return;
-    var i = +b.getAttribute("data-i"), key = cur.type.checks[i].key;
-    states[i] = b.value; delete override[i]; delete susN[i];
-    if (states[i] === "ok") delete rsel[i];
-    FAULTS.forEach(function (f) { if (f.key === key) faultsOn[f.id] = false; });
-    renderChecks(); renderFaults(); suggestOverall(); updateFormHint();
-  });
   $("allOk").addEventListener("click", function () {
     states = states.map(function (s) { return s === "na" ? "na" : "ok"; }); override = {}; rsel = {}; susN = {};
     FAULTS.forEach(function (f) { if (checkIdx(f.key) >= 0) faultsOn[f.id] = false; });

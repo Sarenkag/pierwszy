@@ -58,7 +58,7 @@
     if (rp) { // z raportu w kolejce: odpowiedzi, tydzień, notatki i zdjęcia przy tych samych kranach co w raporcie
       fl.on = true; if (PPM.setNeeds && cur.ppm) PPM.setNeeds(cur.ppm, { q: true, t: true }); applyNeeds(); if (rp.week && !fl.week) fl.week = rp.week; // wybrany już tydzień zostaje
       // odpowiedź z raportu tylko tam, gdzie w inspekcji jest jeszcze domyślne Yes bez notatki (nic, co już wpisane, się nie nadpisuje)
-      rp.taps.forEach(function (x, i) { var c = fl.taps[i]; if (c && c.state === "yes" && !c.note) { c.state = x.state; c.note = x.note; if (x.note) fl.open[i] = true; } });
+      rp.taps.forEach(function (x, i) { var c = fl.taps[i]; if (c && c.state === "yes" && !c.note) { c.state = x.state; c.note = x.note; } });
       renderFlush(); updateFormHint();
       // zdjęcia: te same zdjęcia z modułu zdjęć (po id), bez drugiego zapisu
       Promise.all(rp.photos.map(function (sp) { return photoFromSaved(sp).then(function (p) { if (sp.tap != null) p.tap = sp.tap; return p; }, function () { return null; }); })).then(function (ps) {

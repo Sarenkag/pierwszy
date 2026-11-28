@@ -686,6 +686,14 @@
       ],
       "powod": "Ekran inspekcji: bez pustych pasów – pusty licznik i miejsce na miniatury się chowają, lista Imię/Data bez własnego odstępu (27/11/2026).",
       "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHT8XuRmBDW4ij3tpkYZLYjuw"
+    },
+    {
+      "co": [
+        "css:ion-card[data-ui~=grupa]",
+        "css:ion-buttons[data-ui~=odpowiedzi] ion-button"
+      ],
+      "powod": "Układ pytań, wariant B (czesci/GrupaPytan.vue, czesci/Pytanie.vue): karta grupy pytań bez bocznego marginesu w panelu inspekcji, przyciski odpowiedzi (✓ ✗ – / TAK NIE / Yes No N/A) tej samej szerokości.",
+      "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHTSQQMPX9YgCUuhhUCbEUhKe"
     }
   ]
 }

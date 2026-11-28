@@ -22,7 +22,13 @@
     if (tap != null || (cur.type && cur.type.batch)) return "dowod";
     return "ogolne";
   }
-  function tapName(tap) { var F = cur.type && cur.type.flush, x = F && F.taps[tap]; return x ? (x.name != null ? x.name : String(x)) : ""; }
+  // nazwa punktu zdjęcia (folder OEST i podpis pod zdjęciem w raporcie): kran / punkt Flushingu albo pytanie checklisty
+  // (nazwa punktu jak w raporcie, w plant roomie z pomieszczeniem – układ pytań, wariant B, „tak” Grzegorza 28.11.2026)
+  function tapName(tap) {
+    var t = cur.type, F = t && t.flush, x = tap == null || !t ? null : F ? F.taps[tap] : t.checks[tap];
+    if (!x) return "";
+    return F ? (x.name != null ? x.name : String(x)) : (x.roomName ? x.roomName + " – " : "") + punkt(x);
+  }
   function savedPhoto(p) { return { zid: p.zid || undefined, blob: p.zid ? undefined : p.blob, width: p.width, height: p.height, when: p.when, exif: p.exif, tap: p.tap, sheet: p.sheet || undefined }; }
   function bitmap(blob) { return Zd.wczytaj(blob); } // wczytanie zdjęcia: jedno miejsce w apce (moduly/zdjecia)
   // miniatury po kolei (jedno duże zdjęcie naraz w pamięci); przy błędzie podgląd z samego pliku

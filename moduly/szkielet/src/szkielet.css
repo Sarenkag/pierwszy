@@ -631,3 +631,7 @@ ion-button[data-ui~=kafel-zdjecia] ion-label.ion-text-wrap { font-size: min(13px
 ion-button[data-ui~=kafel-zdjecia] ion-icon { font-size: var(--oest-ikona-przycisk); }
 ion-button[data-ui~=kafel-zdjecia][data-ok] { --border-color: var(--ion-color-success); }
 ion-button[data-ui~=kafel-zdjecia][data-alarm] { --border-color: var(--ion-color-danger); }
+
+/* układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): karta grupy na pełną szerokość panelu, przyciski odpowiedzi w pytaniu równe */
+ion-card[data-ui~=grupa] { margin-inline: 0; }
+ion-buttons[data-ui~=odpowiedzi] ion-button { min-width: 44px; }

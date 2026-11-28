@@ -1,25 +1,19 @@
-<!-- Tylko widok: kolejność, treść i stan pochodzą z i-checklista.js.
-     Zachowane elementy i klasy są kontraktem insp.css, form-ui.js i delegacji zdarzeń. -->
+<!-- Tylko widok: kolejność, treść i stan pochodzą z i-checklista.js (checksDane w widoki.js); akcje idą do kontroler.akcja.
+     Układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): pomieszczenie = karta GrupaPytan z licznikiem, pytanie = klocek Pytanie.
+     data-ui="ck-row" + data-state na pytaniu to kontrakt form-ui.js (licznik w nagłówku sekcji); uwaga pomieszczenia: ion-input[data-room] (i-checklista.js). -->
 <template>
-  <template v-for="r in d.wiersze" :key="r.i">
-    <ion-grid v-if="r.pokoj" data-ui="room-h"><ion-text>{{ r.pokoj.nazwa }}</ion-text><ion-text>{{ r.pokoj.miejsce }}</ion-text></ion-grid>
-    <ion-grid data-ui="ck-row" :data-state="r.stan">
-      <ion-grid>
-        <ion-text v-if="r.sugestia" data-ui="mkn">{{ r.sugestia }}</ion-text>{{ r.tekst }}<ion-note v-if="r.poprzednio" data-ui="was">ostatnio NIE ({{ r.data }})</ion-note>
-      </ion-grid>
-      <WyborInspekcji :data-i="r.i" :value="r.stan" :aria-label="r.etykieta"><ion-select-option v-for="b in r.przyciski" :key="b.stan" :value="b.stan">{{ b.etykieta || b.tekst }}</ion-select-option></WyborInspekcji>
-      <ion-grid v-if="r.powody.length" data-ui="chips rs">
-        <ion-item v-for="p in r.powody" :key="p.id"><ion-checkbox :data-ri="r.i" :data-r="p.id" :checked="p.wybrany">{{ p.tekst }}</ion-checkbox></ion-item>
-      </ion-grid>
-    </ion-grid>
-    <ion-item v-if="r.uwaga"><ion-input data-ui="room-note" type="text" :data-room="r.uwaga.id" :value="r.uwaga.tekst" :placeholder="r.uwaga.podpowiedz" :aria-label="r.uwaga.etykieta"></ion-input></ion-item>
-  </template>
+  <GrupaPytan v-for="g in d.grupy" :key="g.id || '-'" :T="T" :nazwa="g.nazwa" :miejsce="g.miejsce" :pytania="g.wiersze" :rozwinieta="g.rozwinieta">
+    <Pytanie v-for="r in g.wiersze" :key="r.i" data-ui="ck-row" :data-state="r.stan" :T="T" :p="r"
+      @odpowiedz="s => kontroler.akcja('odpowiedz', r.i, s)" @powod="id => kontroler.akcja('powod', r.i, id)"
+      @notatka="t => kontroler.akcja('notatka', r.i, t)" @zdjecie="(co, n) => kontroler.akcja('zdjecie', r.i, co, n)" />
+    <ion-item v-if="g.uwaga"><ion-input data-ui="room-note" type="text" :data-room="g.uwaga.id" :value="g.uwaga.tekst" :placeholder="g.uwaga.podpowiedz" :aria-label="g.uwaga.etykieta"></ion-input></ion-item>
+  </GrupaPytan>
 </template>
 
 <script setup>
-import { IonGrid, IonText, IonNote, IonSelectOption, IonItem, IonCheckbox, IonInput } from '@ionic/vue';
-import WyborInspekcji from '../../czesci/WyborInspekcji.vue';
-
+import { IonItem, IonInput } from '@ionic/vue';
+import GrupaPytan from '../../czesci/GrupaPytan.vue';
+import Pytanie from '../../czesci/Pytanie.vue';
 import { uzyjKontrolera } from '../../czesci/kontroler.js';
 const props = defineProps({ kontroler: Object, T: Function });
 const d = uzyjKontrolera(props.kontroler);

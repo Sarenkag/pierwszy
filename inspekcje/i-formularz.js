@@ -35,7 +35,7 @@
   // odcisk całej treści inspekcji (to samo, co idzie do szkicu: pola raportu, odpowiedzi, powody, notatki, krany, pomiary, zdjęcia),
   // bez znaczników czasu; służy tylko do sprawdzenia, czy dotknięcie Grzegorza coś w inspekcji zmieniło
   function ppmSig() {
-    try { var d = draftSnap(); delete d.t; delete d.fin; delete d.finPeriod; if (d.fl) delete d.fl.open; /* rozwinięcie notatki to nie zmiana */ var j = JSON.stringify(d); return j.length + ":" + NZ.skrot(j); } catch (e) { return ""; }
+    try { var d = draftSnap(); delete d.t; delete d.fin; delete d.finPeriod; var j = JSON.stringify(d); return j.length + ":" + NZ.skrot(j); } catch (e) { return ""; }
   }
   // user = zmiana zrobiona przez Grzegorza (dotknięcie/wpis w formularzu, poprawione zdjęcie), a nie wczytanie zapisanej inspekcji
   function ppmTrack(open, user) {
@@ -67,7 +67,6 @@
     if (ask || quick) $("faults").closest("[data-ui~=panel]").hidden = true;
      // kolejność daje Formularz.vue: Imię/Data → zdjęcia → pytania (tak samo w każdej inspekcji)
     $("allOk").textContent = ask ? window.OESTT("Wszystko TAK", "All YES") : window.OESTT("Wszystkie zaznaczone → OK", "All marked → OK");
-    $("legend").hidden = !!cur.type.ask;
     // formularz pomiarów (024): tylko temperatury, data i podpis
     var temp = !!cur.type.temp;
     $("tempBox").hidden = !temp || m === "sum";
@@ -104,7 +103,7 @@
   // „Zapisz jako domyślne” = zapamiętane dla tej inspekcji; Wyślij wysyła jednym stuknięciem wg zapisanych ustawień.
   function sendParts() { // co ta inspekcja w ogóle ma do wysłania (reszta w okienku wyszarzona)
     var F = cur.type && cur.type.flush;
-    return { q: RD.pytaniaMozliwe(cur.type) || !!F, t: !!F, qLabel: F ? (F.points ? window.OESTT("Nasz raport (lista punktów)", "Our report (point list)") : window.OESTT("Nasz raport (formularz elektroniczny)", "Our report (electronic form)")) : window.OESTT("Pytania w raporcie", "Questions in the report") };
+    return { q: RD.pytaniaMozliwe(cur.type) || !!F, t: !!F || RD.pytaniaMozliwe(cur.type), qLabel: F ? (F.points ? window.OESTT("Nasz raport (lista punktów)", "Our report (point list)") : window.OESTT("Nasz raport (formularz elektroniczny)", "Our report (electronic form)")) : window.OESTT("Pytania w raporcie", "Questions in the report") };
   }
   function hasWord() { var F = cur.type && cur.type.flush; return !!cur.type && !cur.type.temp ? true : !!(cur.type && cur.type.temp); } // czy ta inspekcja ma raport w Wordzie
   function syncSendHint() {
@@ -150,7 +149,7 @@
   function resetForm() {
     if (draftT && cur.type && cur.formType === cur.type.id) saveDraftNow(); // zmiana sprzed chwili (przed upływem 300 ms) idzie do szkicu poprzedniego formularza, zanim go wyczyścimy
     draftOn = false; clearTimeout(draftT); draftT = 0;
-    roomNotes = {};
+    roomNotes = {}; qNotes = {};
     restoring = 0; formSeq++; cur.sumDevs = null; pendingPh = 0; keptSaved = []; recLost = 0; built = null; trOriginal = null; override = {}; faultsOn = {}; dateTouched = false; susN = {}; rsel = {};
     photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); photos = []; renderPhotos(); $("sugBox").hidden = true;
     states = cur.type.checks.map(function (c) { return c.def; }); renderChecks(); renderFaults();

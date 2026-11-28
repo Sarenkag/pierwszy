@@ -13,13 +13,10 @@
     <ion-text>{{ d.tekst }}</ion-text><ion-button v-for="b in d.przyciski" :key="b.dzien" data-ui="btn" type="button" :data-day="b.dzien">{{ b.tekst }}</ion-button>
   </template>
   <template v-else-if="d.rodzaj === 'flush'">
-    <template v-for="r in d.lista" :key="r.i">
-      <ion-grid v-if="r.grupa" data-ui="fl-grp">{{ r.grupa }}</ion-grid>
-      <ion-grid><ion-grid data-ui="fl-line"><ion-grid data-ui="txt">{{ r.tekst }}</ion-grid><WyborInspekcji :data-fl="r.i" :value="r.stan"><ion-select-option v-for="o in d.opcje" :key="o[0]" :value="o[0]">{{ o[1] }}</ion-select-option></WyborInspekcji><ion-button type="button" data-ui="fl-ic" :data-flcam="r.i" :aria-label="r.aparat">📷<ion-text v-if="r.zdjecia.length">{{ r.zdjecia.length }}</ion-text></ion-button><ion-button type="button" data-ui="fl-ic" :data-flnote="r.i" :aria-label="r.notatka">📝</ion-button></ion-grid>
-        <ion-item v-if="r.otwarty"><ion-input data-ui="fl-note" type="text" :data-fln="r.i" :value="r.uwaga" :placeholder="r.placeholder" :inputmode="r.odczyt ? 'decimal' : undefined"></ion-input></ion-item>
-        <ion-grid v-if="r.zdjecia.length" data-ui="fl-pics"><ion-text v-for="p in r.zdjecia" :key="p.i"><ion-img alt="" :src="p.url" /><ion-button type="button" :data-fldel="p.i" :aria-label="T('Usuń zdjęcie', 'Delete photo')">×</ion-button></ion-text></ion-grid>
-      </ion-grid>
-    </template>
+    <GrupaPytan v-for="(g, n) in d.grupy" :key="n + g.nazwa" :T="T" :nazwa="g.nazwa" :pytania="g.wiersze" :rozwinieta="g.rozwinieta">
+      <Pytanie v-for="r in g.wiersze" :key="r.i" :T="T" :p="r" @odpowiedz="s => kontroler.akcja('odpowiedz', r.i, s)"
+        @notatka="t => kontroler.akcja('notatka', r.i, t)" @zdjecie="(co, z) => kontroler.akcja('zdjecie', r.i, co, z)" />
+    </GrupaPytan>
   </template>
   <template v-else-if="d.rodzaj === 'sum'">
     <ion-grid data-ui="label">{{ T('Podsumowanie (trafi do raportu)', 'Summary (goes into the report)') }}</ion-grid><ion-list data-ui="sumlist"><ion-item v-for="(p, i) in d.punkty" :key="i">{{ p }}</ion-item></ion-list><ion-note data-ui="hint">{{ T('Zdjęcia z zapisanych urządzeń dochodzą same. Możesz dodać ogólne.', 'Photos from saved devices are added automatically. You can add general ones.') }}</ion-note>
@@ -43,8 +40,9 @@
 import MiniaturaInspekcji from '../../czesci/MiniaturaInspekcji.vue';
 import { useId } from 'vue';
 const terminId = useId();
-import { IonGrid, IonImg, IonText, IonButton, IonSelectOption, IonItem, IonInput, IonList, IonNote, IonTitle, IonIcon } from '@ionic/vue';
-import WyborInspekcji from '../../czesci/WyborInspekcji.vue';
+import { IonGrid, IonText, IonButton, IonItem, IonList, IonNote, IonTitle, IonIcon } from '@ionic/vue';
+import GrupaPytan from '../../czesci/GrupaPytan.vue';
+import Pytanie from '../../czesci/Pytanie.vue';
 import PoleDaty from '../../czesci/PoleDaty.vue';
 import StatusInspekcji from '../../czesci/StatusInspekcji.vue';
 

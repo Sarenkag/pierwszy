@@ -55,9 +55,7 @@
       f.taps.forEach(function (t, i) { if (heads[i] != null || !gr.length) gr.push({ nazwa: heads[i] || dd.title, punkty: [] }); gr[gr.length - 1].punkty.push({ nazwa: t.name, stan: st[t.state], uwaga: t.note }); });
       Object.assign(dd, OESTWzory.grupy(gr, { podtytul: f.podtytul, szare: [sum + "."] }));
     }
-    var ph = pics.filter(function (p) { return p.sheet; }).concat(pics.filter(function (p) { return !p.sheet; })).map(function (p) {
-      return p.tap != null && f.taps[p.tap] ? Object.assign({}, p, { caption: f.taps[p.tap].name }) : p;
-    });
+    var ph = pics.filter(function (p) { return p.sheet; }).concat(pics.filter(function (p) { return !p.sheet; })); // podpis zdjęcia przy kranie: fin() w buildAllWordy
     return { d: dd, pics: ph };
   }
   function pointsSummary(f) {
@@ -107,11 +105,9 @@
     function file(suffix, bytes) { return { name: name + suffix + ".docx", mime: OESTNarzedzia.DOCX, bytes: bytes }; }
     function pdfZ(suffix, docs) { return { name: name + suffix + ".pdf", mime: "application/pdf", z: docs }; }
     function pick(pics) { return pics.filter(function (p) { return p.sheet ? n.f : p.tap != null ? n.t : n.p; }); }
-    // Word samych zdjęć: przy kranach / punktach podpisane ich nazwą; formularz (kartka) pierwszy
+    // Word samych zdjęć: przy kranach / punktach / pytaniach podpisane ich nazwą (fin); formularz (kartka) pierwszy
     function zdjecia(pics) {
-      var F = d.flush || cur.type.flush, ph = pics.filter(function (p) { return p.sheet; }).concat(pics.filter(function (p) { return !p.sheet; }));
-      if (F) ph = ph.map(function (p) { var t = p.tap != null && F.taps[p.tap]; return t ? Object.assign({}, p, { caption: t.name != null ? t.name : String(t) }) : p; });
-      return OESTWord.zdjeciaKartki(ph, small);
+      return OESTWord.zdjeciaKartki(pics.filter(function (p) { return p.sheet; }).concat(pics.filter(function (p) { return !p.sheet; })), small);
     }
     function done(r, form) { // form: { docs: fn(pics) → Wordy raportu z tymi zdjęciami (z nich PDF), docx: Word firmy | pusty, basic: fn(pics) | brak }
       var sel = pick(r.pics), files = [], sh = sel.filter(function (p) { return p.sheet; }), rest = sel.filter(function (p) { return !p.sheet; });
@@ -133,7 +129,7 @@
       }
       r.files = files; return r;
     }
-    function fin(ph) { return finalPhoto(small && ph.tap == null && !ph.sheet ? Object.assign({}, ph, { small: true }) : ph, d).then(function (f) { f.tap = ph.tap; f.sheet = ph.sheet; if (ph.code && ph.tap == null && !ph.sheet) f.caption = ph.code + (ph.where ? " · " + ph.where : ""); return f; }); }
+    function fin(ph) { return finalPhoto(small && ph.tap == null && !ph.sheet ? Object.assign({}, ph, { small: true }) : ph, d).then(function (f) { f.tap = ph.tap; f.sheet = ph.sheet; if (ph.tap != null && tapName(ph.tap)) f.caption = tapName(ph.tap); if (ph.code && ph.tap == null && !ph.sheet) f.caption = ph.code + (ph.where ? " · " + ph.where : ""); return f; }); }
     if (cur.type.temp) return Promise.resolve().then(function () {
       // ramka basic + środek „grupy” (Grzegorz 27/11/2026, zamiast formularza firmy QHS-031): Word, PDF z niego
       var docx = OESTWord.wypelnij(templateBytes(), d, []);
