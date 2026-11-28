@@ -15,7 +15,7 @@
     var d = devOf(code);
     cur.loc = d.loc; cur.where = where(d);
     tytulFormularza = code;
-    $("formSub").textContent = cur.where + " · " + cur.type.name;
+    $("formTyt").textContent = cur.type.name; $("formSub").textContent = cur.where; // nagłówek karty inspekcji: nazwa i miejsce (Grzegorz 28/11/2026)
     $("ckTitle").textContent = cur.type.title;
     if (fresh && mode === "item" && batch.items[code]) restoreItem(batch.items[code]); // ten sam formularz: zdjęcia już są, nie dublować
     formMode(); renderChecks(); renderFaults(); show("form"); updateFormHint();

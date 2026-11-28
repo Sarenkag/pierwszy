@@ -1,6 +1,5 @@
 <!-- Tylko widok. Identyfikatory, klasy i kolejność zachowują kontrakt istniejących i-*.js i form-ui.css. -->
 <template>
-    <ion-note id="formSub"></ion-note>
       <ion-grid data-ui="kmenu" hidden><ion-grid data-ui="kupd"><ion-grid data-ui="ppmbar" hidden></ion-grid></ion-grid>
         <ion-button type="button" data-k="def" data-en="Restore defaults (all OK)">Przywróć domyślne (wszystko OK)</ion-button>
         <ion-button type="button" data-k="more" data-en="Overall / Quote">Ocena ogólna / wycena</ion-button>
@@ -9,30 +8,45 @@
       </ion-grid>
 
 
-    <!-- Imię i Data (27.11.2026: lista bez własnego odstępu – pod „Data” bez pustego pasa; Grzegorz 25.11.2026: jak na main – znaczniki na całą szerokość, data jako przycisk obok „Data”; pole daty = klocek PoleDaty) -->
-    <div data-ui="ihead"><ion-grid data-ui="iright"><ion-row class="ion-align-items-center"><ion-col size="3"><ion-button data-ui="kebab" fill="clear" color="medium" :aria-label="T('Opcje inspekcji', 'Inspection options')"><ion-icon slot="icon-only" :icon="ellipsisVertical"></ion-icon></ion-button></ion-col><ion-col size="5"><div id="ppmStage" aria-label="Etap inspekcji" hidden></div><ion-text id="recPill" hidden></ion-text></ion-col><ion-col size="3" class="ion-text-end"><ion-text color="tertiary" data-termin><strong id="iEnds"></strong></ion-text> <ion-text id="iCntBox" title="OK / pytania"><ion-text id="iCnt"></ion-text> OK</ion-text></ion-col></ion-row></ion-grid>
-    <ion-grid class="ion-no-padding"><ion-row class="ion-align-items-center"><ion-col>
-    <ion-list lines="none" data-ui="ileft">
-        <ion-item><ion-checkbox id="nameOn" justify="start" label-placement="end" :checked="true"><ion-text id="nameTx">{{ T('Imię', 'Name') }}</ion-text></ion-checkbox></ion-item>
-        <PoleDaty :T="T" id="dzien"><ion-checkbox slot="start" id="dateOn" justify="start" label-placement="end" :checked="true"><ion-text data-en="Date">Data</ion-text></ion-checkbox></PoleDaty>
-        <ion-item id="updBox" hidden><ion-checkbox id="updOn" justify="start" label-placement="end"><ion-text>Updated</ion-text></ion-checkbox></ion-item>
-      </ion-list>
-    </ion-col><ion-col size="auto"><KafelZdjecia type="button" id="sendCfg" data-m="one" aria-label="Ustawienia wysyłki" data-en-aria-label="Sending settings" :ikona="'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20aria-hidden%3D%22true%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20class%3D%22ionicon-fill-none%20ionicon-stroke-width%22%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3Cpath%20class%3D%22ionicon-fill-none%20ionicon-stroke-width%22%20d%3D%22M19.4%2015a1.7%201.7%200%200%200%20.3%201.8l.1.1a2%202%200%201%201-2.8%202.8l-.1-.1a1.7%201.7%200%200%200-1.8-.3%201.7%201.7%200%200%200-1%201.5V21a2%202%200%201%201-4%200v-.1a1.7%201.7%200%200%200-1.1-1.5%201.7%201.7%200%200%200-1.8.3l-.1.1a2%202%200%201%201-2.8-2.8l.1-.1a1.7%201.7%200%200%200%20.3-1.8%201.7%201.7%200%200%200-1.5-1H3a2%202%200%201%201%200-4h.1a1.7%201.7%200%200%200%201.5-1.1%201.7%201.7%200%200%200-.3-1.8l-.1-.1a2%202%200%201%201%202.8-2.8l.1.1a1.7%201.7%200%200%200%201.8.3H9a1.7%201.7%200%200%200%201-1.5V3a2%202%200%201%201%204%200v.1a1.7%201.7%200%200%200%201%201.5%201.7%201.7%200%200%200%201.8-.3l.1-.1a2%202%200%201%201%202.8%202.8l-.1.1a1.7%201.7%200%200%200-.3%201.8V9a1.7%201.7%200%200%200%201.5%201H21a2%202%200%201%201%200%204h-.1a1.7%201.7%200%200%200-1.5%201z%22%2F%3E%3C%2Fsvg%3E'"></KafelZdjecia></ion-col></ion-row></ion-grid></div>
     <!-- ↺ Przywróć inspekcję (jak na main, przywrócone 25.11.2026): pokazuje i obsługuje i-szkic.js (offerRestore) -->
     <ion-button id="restoreIns" expand="block" hidden data-en="↺ Restore inspection">↺ Przywróć inspekcję</ion-button>
-    <ion-card data-ui="panel iphotos">
-      <!-- 4 kafelki jak na main, bez napisu „Zdjęcia” (Grzegorz 25.11.2026); licznik i rozmiar zdjęć zostają dla i-zdjecia.js -->
-      <ion-grid data-ui="photo-head"><ion-text id="photoCount"></ion-text><ion-text id="photoSize"></ion-text></ion-grid>
-      <!-- 4 kafelki równe (jedna reguła .oest-rowne, Grzegorz 27/11/2026) -->
-      <ion-grid class="oest-rowne"><ion-row>
-        <ion-col size="3"><DodajZdjecie id="galIn" tryb="galeria" :T="T">{{ T('Z galerii', 'From gallery') }}</DodajZdjecie></ion-col>
-        <ion-col size="3"><DodajZdjecie id="camIn" tryb="aparat" :T="T">{{ T('Zrób zdjęcie', 'Take photo') }}</DodajZdjecie></ion-col>
-        <ion-col size="3"><DodajZdjecie formularz id="shCamIn" tryb="aparat" :T="T">{{ T('Formularz', 'Form') }}</DodajZdjecie></ion-col>
-        <ion-col size="3"><KafelZdjecia type="button" data-form-note :ikona="'data:image/svg+xml,%3Csvg%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20aria-hidden%3D%22true%22%3E%3Cpath%20class%3D%22ionicon-fill-none%20ionicon-stroke-width%22%20d%3D%22M6%203h9l4%204v14H6z%22%2F%3E%3Cpath%20class%3D%22ionicon-fill-none%20ionicon-stroke-width%22%20d%3D%22M9%2011h7M9%2015h7%22%2F%3E%3C%2Fsvg%3E'"><ion-text data-en="Note">Notatka</ion-text></KafelZdjecia></ion-col>
-      </ion-row></ion-grid>
-      <ion-grid data-ui="photos" id="photos"></ion-grid>
-      <ion-grid id="sugBox" hidden></ion-grid>
-      <ion-note data-ui="hint" id="photoInfo" data-en="Photos are reduced straight after adding. Each goes on a separate page of the report.">Zdjęcia są zmniejszane od razu po dodaniu. Każde idzie na osobną stronę raportu.</ion-note>
+    <!-- Karta inspekcji (góra) – ten sam wygląd co karta grupy pytań i karta Wysyłka (Grzegorz 28/11/2026, propozycja v2: „jednolicie”):
+         nagłówek NaglowekKarty (nazwa, miejsce, etap z prawej), wiersz termin · licznik · ⚙ · ⋮, wiersze Imię / Data, rozmiar zdjęć i 4 równe kafelki.
+         Kwadraciki (⚙, ⋮, kalendarz, aparat, notatka) = data-ui="kwadrat", jeden wygląd w szkielet.css. -->
+    <ion-card data-ui="karta">
+      <div data-ui="ihead">
+        <NaglowekKarty :ikona="clipboardOutline"><h2 id="formTyt"></h2><p id="formSub"></p>
+          <template #end><div slot="end" id="ppmStage" aria-label="Etap inspekcji" hidden></div><ion-text slot="end" id="recPill" hidden></ion-text></template>
+        </NaglowekKarty>
+        <ion-item data-ui="iright" lines="full">
+          <ion-chip outline color="tertiary" data-termin><strong id="iEnds"></strong></ion-chip>
+          <ion-chip outline color="success" id="iCntBox" title="OK / pytania"><ion-text id="iCnt"></ion-text>&nbsp;OK</ion-chip>
+          <ion-buttons slot="end">
+            <ion-button data-ui="kwadrat" fill="outline" type="button" id="sendCfg" data-m="one" aria-label="Ustawienia wysyłki" data-en-aria-label="Sending settings"><ion-icon slot="icon-only" :icon="settingsOutline" aria-hidden="true"></ion-icon></ion-button>
+            <ion-button data-ui="kebab kwadrat" fill="outline" :aria-label="T('Opcje inspekcji', 'Inspection options')"><ion-icon slot="icon-only" :icon="ellipsisVertical" aria-hidden="true"></ion-icon></ion-button>
+          </ion-buttons>
+        </ion-item>
+        <!-- Imię i Data: znaczniki na całą szerokość, data z prawej z kwadracikiem kalendarza (pole daty = klocek PoleDaty) -->
+        <ion-list lines="full" data-ui="ileft">
+          <ion-item><ion-checkbox id="nameOn" justify="start" label-placement="end" :checked="true"><ion-text id="nameTx">{{ T('Imię', 'Name') }}</ion-text></ion-checkbox></ion-item>
+          <PoleDaty :T="T" id="dzien"><ion-checkbox slot="start" id="dateOn" justify="start" label-placement="end" :checked="true"><ion-text data-en="Date">Data</ion-text></ion-checkbox></PoleDaty>
+          <ion-item id="updBox" hidden><ion-checkbox id="updOn" justify="start" label-placement="end"><ion-text>Updated</ion-text></ion-checkbox></ion-item>
+        </ion-list>
+      </div>
+      <!-- część zdjęć: data-ui="panel" (tryby inspekcji chowają tę część, nie całą kartę); licznik i rozmiar zdjęć zostają dla i-zdjecia.js -->
+      <div data-ui="panel iphotos">
+        <ion-grid data-ui="photo-head"><ion-text id="photoCount"></ion-text><ion-text id="photoSize"></ion-text></ion-grid>
+        <!-- 4 kafelki równe (jedna reguła .oest-rowne, Grzegorz 27/11/2026) -->
+        <ion-grid class="oest-rowne"><ion-row>
+          <ion-col size="3"><DodajZdjecie id="galIn" tryb="galeria" :T="T">{{ T('Z galerii', 'From gallery') }}</DodajZdjecie></ion-col>
+          <ion-col size="3"><DodajZdjecie id="camIn" tryb="aparat" :T="T">{{ T('Zrób zdjęcie', 'Take photo') }}</DodajZdjecie></ion-col>
+          <ion-col size="3"><DodajZdjecie formularz id="shCamIn" tryb="aparat" :T="T">{{ T('Formularz', 'Form') }}</DodajZdjecie></ion-col>
+          <ion-col size="3"><KafelZdjecia type="button" data-form-note :ikona="'data:image/svg+xml,%3Csvg%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20aria-hidden%3D%22true%22%3E%3Cpath%20class%3D%22ionicon-fill-none%20ionicon-stroke-width%22%20d%3D%22M6%203h9l4%204v14H6z%22%2F%3E%3Cpath%20class%3D%22ionicon-fill-none%20ionicon-stroke-width%22%20d%3D%22M9%2011h7M9%2015h7%22%2F%3E%3C%2Fsvg%3E'"><ion-text data-en="Note">Notatka</ion-text></KafelZdjecia></ion-col>
+        </ion-row></ion-grid>
+        <ion-grid data-ui="photos" id="photos"></ion-grid>
+        <ion-grid id="sugBox" hidden></ion-grid>
+        <ion-note data-ui="hint" id="photoInfo" data-en="Photos are reduced straight after adding. Each goes on a separate page of the report.">Zdjęcia są zmniejszane od razu po dodaniu. Każde idzie na osobną stronę raportu.</ion-note>
+      </div>
     </ion-card>
 
     <ion-card data-ui="panel isheet fold" data-m="one" id="sheetBox">
@@ -96,20 +110,28 @@
         <ion-grid data-ui="row"><ion-button data-ui="btn" type="button" id="mdUse" data-en="✓ Insert into comment">✓ Wstaw do komentarza</ion-button><ion-button data-ui="btn" type="button" id="mdDrop" data-en="Discard">Odrzuć</ion-button></ion-grid></ion-grid>
     </ion-card>
 
-    <ion-grid data-ui="sendrow" data-m="one sum"><ion-button data-ui="go" type="button" id="toQueue" data-en="Send">Wyślij</ion-button><ion-button data-ui="go" type="button" id="recUpdate" hidden>Update</ion-button></ion-grid>
-    <ion-note data-ui="hint" id="sendHint" data-m="one"></ion-note>
-    <ion-button data-ui="btn wide" type="button" id="vtBtn" data-akcja="vantify" hidden></ion-button><!-- „Open Vantify” z klocka (vantify: true w ppm.js) -->
-    <ion-note data-ui="hint" id="vtHint" hidden></ion-note>
-    <ion-button data-ui="btn wide" type="button" id="finishIns" data-m="one sum" data-en="✓ Finish inspection">✓ Zakończ inspekcję</ion-button>
-    <ion-button data-ui="btn wide" type="button" id="toPreview" data-m="one sum" data-en="Report preview">Podgląd raportu</ion-button>
+    <!-- Karta Wysyłka (dół) – ten sam wygląd co karta inspekcji i karta grupy pytań (Grzegorz 28/11/2026, propozycja v2): nagłówek, wiersz „PDF + Word → adres”,
+         Wyślij i Zakończ inspekcję na całą szerokość. -->
+    <ion-card data-ui="karta" data-m="one sum">
+      <NaglowekKarty :ikona="mailOutline"><h2>{{ T('Wysyłka', 'Sending') }}</h2></NaglowekKarty>
+      <ion-item lines="full" data-m="one"><ion-label class="ion-text-wrap"><ion-note id="sendHint"></ion-note></ion-label></ion-item>
+      <ion-card-content>
+        <ion-grid data-ui="sendrow" class="ion-no-padding"><ion-button data-ui="go" expand="block" type="button" id="toQueue" data-en="Send">Wyślij</ion-button><ion-button data-ui="go" expand="block" type="button" id="recUpdate" hidden>Update</ion-button></ion-grid>
+        <ion-button data-ui="btn wide" expand="block" type="button" id="vtBtn" data-akcja="vantify" hidden></ion-button><!-- „Open Vantify” z klocka (vantify: true w ppm.js) -->
+        <ion-note data-ui="hint" id="vtHint" hidden></ion-note>
+        <ion-button data-ui="btn wide" expand="block" fill="outline" color="success" type="button" id="finishIns" data-en="✓ Finish inspection">✓ Zakończ inspekcję</ion-button>
+        <ion-button data-ui="btn wide" type="button" id="toPreview" data-en="Report preview">Podgląd raportu</ion-button>
+      </ion-card-content>
+    </ion-card>
     <ion-button data-ui="go" type="button" id="saveItem" data-m="item" data-en="Save">Zapisz</ion-button>
     <ion-note data-ui="hint" id="formHint"></ion-note>
 </template>
 
 <script setup>
-import { IonCard } from '@ionic/vue';
-import { ellipsisVertical } from 'ionicons/icons';
+import { IonCard, IonCardContent, IonChip, IonButtons } from '@ionic/vue';
+import { ellipsisVertical, settingsOutline, clipboardOutline, mailOutline } from 'ionicons/icons';
 import { IonGrid, IonRow, IonCol, IonButton, IonIcon, IonTitle, IonLabel, IonList, IonItem, IonCheckbox, IonText, IonNote, IonSelectOption, IonInput, IonTextarea } from '@ionic/vue';
+import NaglowekKarty from '../../czesci/NaglowekKarty.vue';
 import WyborInspekcji from '../../czesci/WyborInspekcji.vue';
 import KafelZdjecia from '../../czesci/KafelZdjecia.vue';
 import DodajZdjecie from '../../czesci/DodajZdjecie.vue';

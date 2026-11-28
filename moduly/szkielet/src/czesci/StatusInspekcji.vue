@@ -1,9 +1,9 @@
 <!-- Klocek: status inspekcji – pigułka etapu, dotknięcie = wybór w okienku Ionic (alertController). Jeden klocek dla wszystkich inspekcji.
-     Pełna szerokość miejsca, w którym stoi (Grzegorz 25.11.2026: zawsze na środku rzędu, zawsze tej samej wielkości).
+     Stoi z prawej w nagłówku karty inspekcji (NaglowekKarty), zawsze w jednej linii (Grzegorz 28/11/2026: „W TRAKCIE” nie łamie się na 2 linie).
      Kolor = kolor Ionic ze stanu: '' nie rozpoczęta (medium), prog w trakcie (warning), hold wstrzymana (secondary), done/sent zakończona (success), queued w kolejce (primary).
      <StatusInspekcji :T="T" stan="prog" :opcje="[['','○ Nie rozpoczęta'],['prog','◐ W trakcie'],…]" @zmien="v => …" /> -->
 <template>
-  <ion-button data-ui="status" expand="block" fill="outline" shape="round" :color="kolor" @click="wybierz">{{ etykieta }}<ion-icon slot="end" :icon="caretDown" aria-hidden="true"></ion-icon></ion-button>
+  <ion-button data-ui="status" class="ion-text-nowrap" size="small" fill="outline" shape="round" :color="kolor" @click="wybierz">{{ etykieta }}<ion-icon slot="end" :icon="caretDown" aria-hidden="true"></ion-icon></ion-button>
 </template>
 
 <script setup>

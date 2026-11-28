@@ -135,7 +135,7 @@
     var f = $("finishIns"), q = $("toQueue"); if (!f || !q) return;
     var st = cur.ppm && PPM && PPM.stage ? PPM.stage(cur.ppm) : null;
     var ready = !!(st && (st.s === "queued" || st.s === "sent" || st.s === "done"));
-    f.color = ready ? "success" : "primary"; f.disabled = false; // Gotowa: dotknięcie zdejmuje znacznik (Grzegorz 05/11)
+    f.color = "success"; f.fill = ready ? "solid" : "outline"; f.disabled = false; // Gotowa: dotknięcie zdejmuje znacznik (Grzegorz 05/11)
     f.title = ready ? window.OESTT("Dotknij, aby zdjąć znacznik Gotowa", "Tap to remove the Ready flag") : "";
     if (ready) { f.textContent = window.OESTT("✓ GOTOWA ", "✓ READY ") + NZ.data(new Date(st.at || Date.now())); return; }
     f.textContent = window.OESTT("✓ Zakończ inspekcję", "✓ Finish inspection");

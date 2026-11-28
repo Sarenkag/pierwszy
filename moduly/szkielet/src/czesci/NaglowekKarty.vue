@@ -1,0 +1,16 @@
+<!-- Nagłówek karty – JEDEN w całej inspekcji (Grzegorz 28/11/2026, propozycja v2: góra, środek i dół „jednolicie”).
+     Ikonka w kolorowym kwadracie, nazwa i druga linia (slot), z prawej pigułka/licznik/strzałka (slot end – elementy ze slot="end").
+     Ten sam w karcie inspekcji (góra), w karcie grupy pytań (środek) i w karcie Wysyłka (dół). przycisk = cały nagłówek do stuknięcia (zwijanie grupy).
+     <NaglowekKarty :ikona="layersOutline" przycisk @click="…"><h2>Nazwa</h2><p>Tower A · L1</p><template #end><ion-chip slot="end">4/4 OK</ion-chip></template></NaglowekKarty> -->
+<template>
+  <ion-item data-ui="naglowek" :button="przycisk" :detail="false" lines="full">
+    <ion-thumbnail slot="start"><ion-icon :icon="ikona" aria-hidden="true"></ion-icon></ion-thumbnail>
+    <ion-label class="ion-text-wrap"><slot /></ion-label>
+    <slot name="end" />
+  </ion-item>
+</template>
+
+<script setup>
+import { IonItem, IonThumbnail, IonIcon, IonLabel } from '@ionic/vue';
+defineProps({ ikona: String, przycisk: Boolean });
+</script>
