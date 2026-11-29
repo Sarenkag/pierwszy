@@ -26,11 +26,12 @@
     b.disabled = nowe && s.blokada; // jak „Wyślij”: bez zdjęcia kartki i w trakcie zdjęć nie zakłada
     b.textContent = nowe ? 'Open Vantify' : V.photosMissing(draft) ? '⚠ Vantify #' + v.id + ' · ' + o.T('pliki ', 'files ') + (v.photos.seen || []).length + '/' + v.photos.hrefs.length : '✓ Vantify #' + v.id;
   }
-  // Description = to samo co raport: generator, punkty z odczytami, zdanie z szarej tabelki (po angielsku jak raport)
+  // Description = to samo co raport: Generator details, punkty z odczytami, zdanie z szarej tabelki (po angielsku jak raport)
   function opis(f) {
     var st = f.statement || ['', ''], all = f.taps.every(function (t) { return t.state === 'yes'; });
     var lines = f.taps.map(function (t) { return t.name + ': ' + (t.state === 'yes' ? 'Yes' : t.state === 'no' ? 'No' : 'N/A') + (t.note ? ' – ' + t.note : ''); });
-    return [f.podtytul].concat(lines, [all ? st[0] : st[1]]).filter(Boolean).join('\n');
+    var dane = f.dane ? [f.dane.naglowek + ':'].concat(f.dane.pary.map(function (p) { return p[0] + ': ' + p[1]; }), ['']) : []; // stałe parametry (Generator details)
+    return dane.concat(lines, [all ? st[0] : st[1]]).filter(Boolean).join('\n');
   }
   // pliki w kolejności z prośby: zdjęcie kartki, nasz Basic form (PDF), zdjęcia; raport budowany od nowa z bieżącego formularza
   function plik(j) {
