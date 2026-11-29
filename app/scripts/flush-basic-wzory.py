@@ -19,10 +19,17 @@ def ppm():
 def build(f, out):
     d, dodaj = srodek()  # plik SAMEGO środka (wzory_styl.srodek)
     taps = f["taps"]
-    if f.get("podtytul"):  # jedna linia nad grupami (np. który generator) – tak samo w PDF (OESTFlush.rysujStrefy)
-        p = d.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(4); p.paragraph_format.space_after = Pt(0); run(p, f["podtytul"], 11, True)
-        dodaj(p._p)
+    if f.get("dane"):  # stałe parametry nad grupami (Generator details, Grzegorz 29/11/2026): pasek + pary po 2 w wierszu „nazwa – wartość”, jak Device details w Reactive
+        dodaj(spacer())
+        pary = f["dane"]["pary"]; t = d.add_table(rows=(len(pary) + 1) // 2 + 1, cols=2); borders(t, 4, LINE)
+        h = t.rows[0].cells[0].merge(t.rows[0].cells[1]); shade(h, TEAL)
+        r = run(par(h), f["dane"]["naglowek"], 10.5, True, "FFFFFF"); r.font.all_caps = True
+        for j, (l, w) in enumerate(pary):
+            p = par(t.rows[j // 2 + 1].cells[j % 2]); run(p, l, 11); run(p, " \u2013 " + w, 9.5, color="595959")
+        t.autofit = False
+        for col in t.columns: col.width = Cm(7.76)
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        dodaj(t._tbl)
     for k, (name, lst) in enumerate(f["strefy"], 1):
         dodaj(spacer())
         t = d.add_table(rows=(len(lst) + 1) // 2 + 1, cols=4); borders(t, 4, LINE)

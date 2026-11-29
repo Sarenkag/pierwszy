@@ -100,7 +100,8 @@ window.OEST_PPM = {
         // powrót do AUTO i test off-load to nie kratki, tylko stałe zdanie w szarej tabelce pod kratkami: wszystko ogarnięte, sprzątnięte, działa sprawnie, przywrócony do AUTO – nie „gotowy do startu w AUTO” (Grzegorz 17:22)
         statement: ["All checks acceptable, generator running smoothly. Everything secured and area left clean. Generator returned to AUTO.",
           "Everything secured and area left clean. Generator returned to AUTO. Faults / failures identified must be recorded on the Generator Fault & Remedial Actions Log with details of follow up actions taken to rectify."],
-        podtytul: "Generator – Serial 667449 · Make / Model 5KJDD585ASB", // jeden generator, linia nad częściami (Grzegorz 17:19–17:21)
+        // stałe parametry generatora (Grzegorz 29/11/2026, z tabliczek; serial zostaje 667449) – tabelka „Generator details” nad częściami w basic form i na górze opisu w Vantify
+        dane: { naglowek: "Generator details", pary: [["Serial", "667449"], ["Make / Model", "BL650BASE"], ["Engine", "Doosan DP158LD, 1500 rpm, 510 kW stand-by"], ["Alternator", "LISITE LYG354CC, 619 kVA / 495 kW, 400 V, 50 Hz"], ["Controller", "DSE 7320 MKII"], ["Fuel tank", "750 L"], ["Batteries", "2 × ESAN, 24 V"]] },
         groups: [{ name: "Visual check", n: 6 }, { name: "Off-load test", n: 6 }],
         // środek basic form w stylu Flushing (Grzegorz 21/11/2026: „w tym samym stylu co najnowszy Flushing”): grupa na generator, 2 punkty w wierszu
         // dwie grupy (Grzegorz 17:18: „rozdziel Visual Check od rozruchu”); w Start-up test L1, L2, L3 pod sobą w lewej kolumnie (17:17), obok rozruch, Hz, RPM

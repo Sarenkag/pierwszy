@@ -53,7 +53,7 @@
     else {
       var gr = [], st = { yes: "ok", no: "no", na: "na" };
       f.taps.forEach(function (t, i) { if (heads[i] != null || !gr.length) gr.push({ nazwa: heads[i] || dd.title, punkty: [] }); gr[gr.length - 1].punkty.push({ nazwa: t.name, stan: st[t.state], uwaga: t.note }); });
-      Object.assign(dd, OESTWzory.grupy(gr, { podtytul: f.podtytul, szare: [sum + "."] }));
+      Object.assign(dd, OESTWzory.grupy(gr, { szare: [sum + "."] }));
     }
     var ph = pics.filter(function (p) { return p.sheet; }).concat(pics.filter(function (p) { return !p.sheet; })); // podpis zdjęcia przy kranie: fin() w buildAllWordy
     return { d: dd, pics: ph };
