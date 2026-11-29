@@ -643,3 +643,8 @@ ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --b
 ion-item[data-ui~=pytanie] ion-label { min-width: 40%; }
 ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 32px; height: 30px; margin: 0; }
+/* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;
+   4 zakładki Reactive bez szerokich odstępów Ionic, żeby „ZAMKNIĘCIE” mieściło się w swojej ćwiartce. */
+ion-header.oest-glowny ion-toolbar > ion-label { display: block; min-width: 0; overflow: hidden; }
+ion-header.oest-glowny ion-toolbar > ion-label h2 { overflow: hidden; text-overflow: ellipsis; }
+ion-grid[data-ui~=zakladki] ion-button { --padding-start: 2px; --padding-end: 2px; letter-spacing: 0; }
