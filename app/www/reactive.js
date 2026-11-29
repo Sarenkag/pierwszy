@@ -189,7 +189,7 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
         ikony:[{rodzaj:'zdjecia',n:Math.min(fotoAll,99)/* razem przed i po, jak na liście */},{rodzaj:'notatki',n:pelne},...RX_IKONY_PIGULKA((draft.reportMediaIds||[]).length||draft.vantify?.sheetTitle?'ok':'brak')],akcja:L('Stan, części, kosztorys','Condition, parts, quote')},
       zablokowane:zab(S.zlecenie),
       nazwa:{etykieta:L('Nazwa zadania','Job name'),wartosc:draft.title||'',en:draft.vantify?.summary||nazwaEnTxt?'Vantify: '+(draft.vantify?.summary||nazwaEnTxt):'',podpowiedz:L('np. Zepsuty zamek w kuchni','e.g. Broken lock in the kitchen')},
-      data:{etykieta:L('Data zlecenia','Order date'),wartosc:draft.orderDate||''},
+      data:{etykieta:L('Data','Date'),wartosc:draft.orderDate||''},
       typ:szab?null:{etykieta:L('Typ','Type'),tekst:typeTxt,wartosc:type,opcje:K.TYPES.map(x=>({id:x,nazwa:lang()==='en'?x:x+' · '+K.TYPE_PL[x],on:x===type}))},
       kto:{etykieta:L('Kto zlecił','By who'),tekst:whoTxt,wartosc:rb,grupy:whoItems.map(([g,l])=>({nazwa:g,opcje:l.map(([v,n])=>({id:v,nazwa:n,on:v===rb}))})),dodaj:L('＋ dodaj osobę lub dział','＋ add a person or department')},
       gdzie:{etykieta:L('Gdzie','Where'),tekst:whereTxt,budynki:C.BUILDINGS.map(x=>({id:x,nazwa:x,on:draft.building===x})),pietra:levels.length?levels:null,etPietro:L('Piętro','Floor'),level:draft.level||'',

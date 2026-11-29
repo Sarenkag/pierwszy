@@ -699,6 +699,15 @@
       ],
       "powod": "Ekran inspekcji jednolicie (propozycja v2, 28/11/2026): góra, grupy pytań i Wysyłka to ta sama karta (ramka, zaokrąglenie, cień) z jednym nagłówkiem (czesci/NaglowekKarty.vue – ikonka w kolorowym kwadracie, pogrubiona nazwa); jeden wygląd kwadracików (⚙ ⋮ kalendarz aparat notatka); w wierszu pytania nazwa nie jest ściskana, przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B.",
       "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHTEDp4M8EZr5ef4pXDYCN55P"
+    },
+    {
+      "co": [
+        "css:ion-header.oest-glowny ion-toolbar > ion-label",
+        "css:ion-header.oest-glowny ion-toolbar > ion-label h2",
+        "css:ion-grid[data-ui~=zakladki] ion-button"
+      ],
+      "powod": "Duża czcionka w telefonie: długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN; zakładki Reactive bez szerokich odstępów, żeby „ZAMKNIĘCIE” się mieściło.",
+      "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHT8Trhx6ZGhBy4RwD29R5mep"
     }
   ]
 }
