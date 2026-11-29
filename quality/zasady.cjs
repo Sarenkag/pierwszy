@@ -24,7 +24,8 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { kodWykonywalny } = require('./kod.cjs');
 
-// Skrypty, które apka wstrzykuje do stron Vantify (działają na vantify.com, nie w apce) i pliki danych (wzory raportów, biblioteki).
+// Skrypty, które apka wstrzykuje do stron Vantify (działają na vantify.com; vantify-akcje.js także w apce – same zapytania, bez interfejsu)
+// i pliki danych (wzory raportów, biblioteki).
 const OBCA_STRONA = new Set(['vantify-sync.js', 'vantify-rejestr.js', 'vantify-akcje.js']);
 const DANE = f => /(^|\/)lib\//.test(f) || /\.min\.js$/.test(f) || /(^|\/)tpl-[^/]*\.js$/.test(f) || f === 'teksty.js' || f === 'wersja.js';
 const STRONY = ['index.html', 'inspekcje/index.html'];

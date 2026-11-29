@@ -49,8 +49,7 @@
   function why(r, L) {
     const c = r?.code || r?.status || '';
     if (r?.status === 'login' || c === 'login') return L('Logowanie do Vantify wygasło. Zaloguj się w Ustawienia → Vantify i spróbuj jeszcze raz.', 'Your Vantify sign-in has expired. Sign in in Settings → Vantify and try again.');
-    if (c === 'VANTIFY_BUSY') return L('Vantify jest teraz zajęty innym sprawdzaniem. Spróbuj za chwilę.', 'Vantify is busy with another check. Try again in a moment.');
-    if (c === 'timeout' || c === 'net' || c === 'repeat') return L('Brak odpowiedzi z Vantify. Sprawdź w Vantify, czy zlecenie nie zmieniło się, zanim spróbujesz znowu.', 'No answer from Vantify. Check in Vantify whether the job changed before you try again.');
+    if (c === 'net') return L('Brak odpowiedzi z Vantify. Sprawdź w Vantify, czy zlecenie nie zmieniło się, zanim spróbujesz znowu.', 'No answer from Vantify. Check in Vantify whether the job changed before you try again.');
     return L('Vantify nie przyjął: ', 'Vantify did not accept it: ') + (r?.msg || c) + (r?.step ? ' (' + r.step + ')' : '');
   }
   /* wynik zakładania w okienku Ionic, które zostaje do zamknięcia (Grzegorz 21/11/2026: „nie ma jak w apce sprawdzić, czy poszło”);
@@ -59,10 +58,12 @@
   const wynik = (tytul, tresc) => Array.isArray(tresc) && w.OESTCzesci?.okno ? w.OESTCzesci.okno('WynikVantify', { dane: () => ({ wiersze: tresc }) }, { tytul, ok: 'OK', anuluj: false }).catch(() => {}) : Array.isArray(tresc) ? wynik(tytul, tresc.map(r => r.etykieta + ': ' + r.tekst).join('\n')) : w.OESTOkna?.komunikat ? w.OESTOkna.komunikat({ tytul, tresc, przyciski: [{ text: 'OK', role: 'ok' }] }).catch(() => {}) : Promise.resolve();
   /* kółko „łączę z Vantify” na czas każdego zapytania wywołanego stuknięciem (Grzegorz 27/11/2026: „długo trwało, wyglądało jak zwis”) –
      jedno kółko apki (moduly/ladowanie, ion-loading); odczyt w tle (odswiez) bez kółka */
+  /* zadanie wprost do serwera Vantify (Grzegorz 29/11/2026 „Tak”: bez strony Vantify w tle): przebieg w vantify-akcje.js (OESTVantifyAkcje.run),
+     każde zapytanie przez telefon (VantifyPlugin.request – logowanie i klucz tylko w telefonie) */
   async function act(P, a, tlo) {
     const K = !tlo && w.OESTLadowanie;
     if (K) K.show(w.OESTT ? w.OESTT('Łączę z Vantify…', 'Connecting to Vantify…') : 'Vantify…');
-    try { return await P.action({ action: { site: SITE, nonce: (w.crypto?.randomUUID?.() || String(Date.now())), ...a } }); } catch (e) { return { status: 'error', code: e?.code || e?.message || 'error' }; } finally { if (K) K.hide(); }
+    try { return await w.OESTVantifyAkcje.run({ site: SITE, ...a }, await wzory(P), (method, url, body, form) => P.request({ method, url, ...(body ? { body } : {}), ...(form ? { form } : {}) })); } catch (e) { return { status: 'error', code: e?.code || e?.message || 'error' }; } finally { if (K) K.hide(); }
   }
   async function wzory(P) { try { return await P.wzory(); } catch (e) { return {}; } }
 
@@ -135,8 +136,8 @@
     }
     /* błąd przy wysyłce zdjęć (przed zakładaniem) = zlecenie na pewno nie powstało */
     if (r.step === 'upload') { delete x.draft.vantify; await x.persist(); x.render(); }
-    /* pewne „nie założono”: brak wzoru, wygasłe logowanie, zajęte okno albo odmowa Vantify (HTTP 4xx) – wtedy karta wraca do „Open Vantify” */
-    const sure = r.step === 'upload' || r.status === 'nowzor' || r.status === 'login' || r.code === 'VANTIFY_BUSY' || /^http4\d\d$/.test(r.code || '');
+    /* pewne „nie założono”: brak wzoru, wygasłe logowanie albo odmowa Vantify (HTTP 4xx) – wtedy karta wraca do „Open Vantify” */
+    const sure = r.step === 'upload' || r.status === 'nowzor' || r.status === 'login' || /^http4\d\d$/.test(r.code || '');
     if (sure) { delete x.draft.vantify; await x.persist(); x.render(); }
     x.message(why(r, L));
     /* pewne „nie założono” = NIE założone; brak odpowiedzi = nie wiadomo (zasada: nigdy nie udawać wysyłki) */
