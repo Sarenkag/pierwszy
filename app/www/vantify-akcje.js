@@ -186,7 +186,7 @@
     function rejected(e) { return e && /^http4\d\d$/.test(e.code || "") && e.code !== "http401"; }
     // plik do Vantify jak strona: POST /files (opis) → formularz do Google Storage z polityką z odpowiedzi; wynik: adres pliku i linki
     function upload(f) {
-      var size = Math.floor(String(f.b64 || "").replace(/[^A-Za-z0-9+/]/g, "").length * 3 / 4) - (/==$/.test(f.b64) ? 2 : /=$/.test(f.b64) ? 1 : 0);
+      var size = Math.floor(String(f.b64 || "").replace(/[^A-Za-z0-9+/]/g, "").length * 3 / 4); // bez znaków „=”: dokładna liczba bajtów
       return req("POST", "/files", { title: f.title, filename: f.name, type: f.type, size: size }).then(function (r) {
         var href = r && r._links && r._links.file && r._links.file.href, remote = r && r._links && r._links.remote && r._links.remote.href, pol = r && r.policy;
         if (!href || !remote || !pol) throw { code: "upload-shape" };
