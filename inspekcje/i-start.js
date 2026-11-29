@@ -156,24 +156,25 @@
     if (recMissing()) return;
     saveDraftNow();
     queueing = true;
-    var btn = window.OESTPrzycisk ? OESTPrzycisk.start(b, { busy: window.OESTT("Zapisuję raport", "Saving the report"), keep: false }) : null, msg = "";
-    if (!btn) b.disabled = true;
+    var k = window.OESTLadowanie.kroki("Update"), msg = ""; b.disabled = true; // lista kroków (Grzegorz 29/11/2026)
     var from = { type: cur.type, mode: cur.mode, ppm: cur.ppm, day: NZ.dzienIso(reportDate()) };
     freeBuilt();
     var buildWord = function () { return buildAll({ word: true }); };
-    buildWord().then(function (r) { return fitReport(r, buildWord); }).then(function (r) {
+    k.krok(window.OESTT("Tworzę raport (Word i PDF)…", "Building the report (Word and PDF)…"), buildWord)
+      .then(function (r) { return k.krok(window.OESTT("Sprawdzam rozmiar raportu…", "Checking the report size…"), function () { return fitReport(r, buildWord); }); }).then(function (r) {
       var it = queueItem(r, from); it.at = Date.now(); it.sentAt = (REC.meta || {}).sentAt || 0; // kiedy wysłany – bez zmian
+      k.start(window.OESTT("Zapisuję w telefonie i na Dysku…", "Saving on the phone and on Drive…"));
       return OESTSender.update(it).then(function () { return window.OESTRaporty.get(REC.id); }).then(function (now) {
         if (now) REC = now;
         var onDrive = now && now.driveId && !now.dirty;
         msg = onDrive ? window.OESTT("✓ Zapisano w telefonie i na Dysku (Word nadpisany). Mail nie poszedł.", "✓ Saved on the phone and on Drive (Word overwritten). No email sent.")
           : window.OESTT("✓ Zapisano w telefonie. Na Dysk pójdzie, gdy będzie połączenie z Dyskiem. Mail nie poszedł.", "✓ Saved on the phone. It goes to Drive once Drive is connected. No email sent.");
-        return btn ? btn.ok(window.OESTT("Zapisano", "Saved")) : null;
+        if (onDrive) k.gotowe(msg); else { k.uwaga(window.OESTT("Dysk niedostępny – zapis na Dysk później.", "Drive unavailable – Drive save later.")); k.gotowe(msg); }
       });
     }).catch(function (e) {
-      msg = window.OESTT("Nie zapisano: ", "Not saved: ") + (window.OESTBledy ? OESTBledy.text(e) : buildErr(e));
+      msg = window.OESTT("Nie zapisano: ", "Not saved: ") + (window.OESTBledy ? OESTBledy.text(e) : buildErr(e)); k.blad(msg);
     }).then(function () {
-      queueing = false; if (btn) btn.restore(); b.disabled = false; updateFormHint();
+      queueing = false; b.disabled = false; updateFormHint();
       $("formHint").textContent = msg;
     });
   });

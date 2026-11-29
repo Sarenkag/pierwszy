@@ -6,7 +6,7 @@
       <ion-list-header class="oest-tytul">{{ d.telefon.tytul }}</ion-list-header>
       <ion-progress-bar id="zdPhoneBar" class="oest-licznik" :class="{ 'oest-pelny': d.telefon.pelny }" :value="d.telefon.procent / 100"></ion-progress-bar>
       <ion-note class="oest-opis">{{ d.telefon.tekst }}</ion-note>
-      <Akcja id="zdSync" class="oest-duzy" :T="T" expand="block" :fn="Z.wyslij" :busy="T('Sprawdzam połączenie', 'Checking connection')" :wylaczony="d.zajety" :gotowe-tekst="gotowe" @wynik="v => (gotowe = v)">{{ d.zajety ? T('Wysyłam…', 'Uploading…') : T('Wyślij teraz na Dysk', 'Upload to Drive now') }}</Akcja>
+      <ion-button id="zdSync" class="oest-duzy" expand="block" :disabled="d.zajety" @click="Z.wyslij().catch(() => {})">{{ d.zajety ? T('Wysyłam…', 'Uploading…') : T('Wyślij teraz na Dysk', 'Upload to Drive now') }}</ion-button><!-- kroki w okienku (OESTZdjeciaUI.wyslij, 29/11/2026) -->
       <ion-note id="zdMsg" class="oest-opis" role="status" aria-live="polite">{{ d.komunikat }}</ion-note>
     </ion-card>
     <ion-card class="oest-panel">
@@ -60,11 +60,10 @@
 <script setup>
 import { ref, reactive, watch, onMounted, onUnmounted } from 'vue';
 import { IonCard, IonItem, IonNote, IonProgressBar, IonListHeader, IonSelect, IonSelectOption, IonInput, IonCheckbox, IonButton, IonImg } from '@ionic/vue';
-import Akcja from '../czesci/Akcja.vue';
 import ZdjeciePodglad from './ZdjeciePodglad.vue';
 const props = defineProps({ T: Function, wersja: Number });
 const Z = window.OESTZdjeciaUI;
-const d = ref(null), u = reactive({}), mini = reactive({}), gotowe = ref('');
+const d = ref(null), u = reactive({}), mini = reactive({});
 let seq = 0, pierwszy = true;
 async function odswiez() {
   const my = ++seq, x = await Z.dane();

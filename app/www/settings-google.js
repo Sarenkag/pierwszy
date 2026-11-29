@@ -31,6 +31,12 @@
       get:function(){try{return JSON.parse(root.sessionStorage.getItem('oest.gsess')||'{}');}catch(_){return {};}},
       set:function(v){try{root.sessionStorage.setItem('oest.gsess',JSON.stringify(v));}catch(_){}}
     }});
+    // sprawdzenia dostępu na liście kroków wysyłki (moduly/ladowanie, Grzegorz 29/11/2026): cichy token, bez okna logowania
+    var Ld=root.OESTLadowanie;
+    if(Ld&&Ld.sprawdzenie)[['gmail','Gmaila','Gmail','Gmaila'],['drive','Dysku Google','Google Drive','Dysku Google'],['calendar','Kalendarza Google','Google Calendar','Kalendarza Google']].forEach(function(x){
+      Ld.sprawdzenie('google:'+x[0],function(){return root.OESTT('Sprawdzam dostęp do '+x[1],'Checking access to '+x[2]);},function(){
+        return root.OESTGoogle.ready(x[0]).then(function(ok){if(!ok)throw Error(root.OESTT('Brak dostępu do '+x[3]+' – połącz konto w Ustawienia → Konto i spróbuj jeszcze raz.','No access to '+x[2]+' – connect the account in Settings → Account and try again.'));});});
+    });
   }
 })(typeof window!=='undefined'?window:globalThis,function(){
   'use strict';

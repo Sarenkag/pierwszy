@@ -39,7 +39,7 @@ Moduł ekranu (`app/www/*.js`) daje zwykłe dane; część je pokazuje. Brakuje 
 | `Kafelki.vue` | `moduly/kafelek` | `[{ id, trasa, ikona, tytul, podpis, licznik }]`; bez `trasa` → zdarzenie `wybierz` |
 | `PasekDni.vue` | `moduly/pasek-dni` (HTML) | `[{ k, nazwa, numer, pogoda, licznik, dzis, minal, praca, wybrany }]`; zdarzenie `dzien` |
 | `Filtr.vue` | rzędy przycisków-filtrów (chipy) | `opcje [{id,nazwa}]`, `wybrane`, `wiele`, `pusty`; zdarzenie `zmiana` |
-| `Akcja.vue` | `OESTPrzycisk.start/run` | `<Akcja :T="T" :fn="async etap => …" busy="Wysyłam">Wyślij</Akcja>` |
+| `Kroki.vue` | `OESTLadowanie.kroki(tytuł)` (lista kroków dłuższej pracy, 29/11/2026) | `k.sprawdz([...], { kolejka })`, `k.krok(tekst, fn)`, `k.start`, `k.uwaga`, `k.gotowe`, `k.blad`, `k.zamknij` – okienko otwiera się samo przy pierwszym kroku |
 | `Lampka.vue` | `OESTZnacznik.lampka` | `stan` on/mid/off/na + `tekst` |
 | `Polaczenie.vue` | – | połączenie z Google (`rodzaj`) |
 | `Okno.vue` | `OESTPrzycisk.ask({ node })` | przez `OESTOkna.okno(...)`; `wyglad: '<nazwa>'` = małe okienko na środku z dwoma równymi przyciskami (wspólne moduły) |

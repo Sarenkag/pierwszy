@@ -17,6 +17,8 @@
   const jobHash = (id, tail) => '#/user/sites/list/details/' + encodeURIComponent(w.btoa('/sites/' + SITE)) + '/jobs/' + encodeURIComponent(w.btoa('/sites/' + SITE + '/jobs/' + id)) + '/' + tail;
   const plugin = () => { const C = w.Capacitor; if (!C?.isNativePlatform?.()) return null; return C.registerPlugin ? C.registerPlugin('Vantify') : C.Plugins?.Vantify || null; };
   const ask = o => w.OESTPrzycisk?.ask ? w.OESTPrzycisk.ask(o) : Promise.resolve(false);
+  /* wynik „udało się” osobno od zwykłego komunikatu: w liście kroków (OESTCzesci.kroki, Grzegorz 29/11/2026) = zielone „Gotowe”, reszta = czerwony powód */
+  const ok = (x, t) => (x.ok || x.message)(t);
   function state(d) {
     const v = d?.vantify;
     if (!v?.id) return v?.pending ? 'pending' : 'none';
@@ -181,7 +183,7 @@
     files.forEach((f, k) => { if (sent[k]) { ids.push(f.id); hrefs.push(sent[k]); at[f.id] = now; } });
     x.draft.vantify = { ...x.draft.vantify, photos: { ...p, ids, hrefs, at, seen: Array.isArray(r.seenHrefs) ? r.seenHrefs : p.seen || [] } }; await x.persist(); x.render();
     if (r.status !== 'ok') return x.message(why(r, L) + (sent.filter(Boolean).length ? L(' Wysłane: ', ' Sent: ') + sent.filter(Boolean).length + '/' + files.length : ''));
-    x.message(photosMissing(x.draft) ? L('Wysłane, ale Vantify nie pokazuje wszystkich zdjęć. Stuknij „⚠ Vantify” w zakładce Zlecenie, żeby sprawdzić.', 'Sent, but Vantify does not show all photos. Tap “⚠ Vantify” on the Job tab to check.') : L('✓ Zdjęcia w Vantify #', '✓ Photos on Vantify #') + v.id + ': ' + sent.filter(Boolean).length + '.');
+    (photosMissing(x.draft) ? x.message : t => ok(x, t))(photosMissing(x.draft) ? L('Wysłane, ale Vantify nie pokazuje wszystkich zdjęć. Stuknij „⚠ Vantify” w zakładce Zlecenie, żeby sprawdzić.', 'Sent, but Vantify does not show all photos. Tap “⚠ Vantify” on the Job tab to check.') : L('✓ Zdjęcia w Vantify #', '✓ Photos on Vantify #') + v.id + ': ' + sent.filter(Boolean).length + '.');
   }
   /* Update w zakładce Notatki: Co zrobione, Rekomendacja i Dodatkowe informacje (gdy wpisane) i na końcu zawsze prośba o zatwierdzenie – osobne wiadomości.
      Każda zapisana na karcie PRZED wysyłką (sentAt); zgubiona odpowiedź = następny Update najpierw sprawdza, czy jest przy zleceniu. */
@@ -227,7 +229,7 @@
       if (r.status !== 'ok') return x.message(why(r, L) + L(' Stuknij Update, żeby sprawdzić, czy doszło.', ' Tap Update to check whether it arrived.'));
       await save(m.id, { text, sentAt: new Date().toISOString(), at: new Date().toISOString(), seen: r.seen === true });
     }
-    x.message(L('✓ Notatki w Vantify #', '✓ Notes on Vantify #') + v.id + '.');
+    ok(x, L('✓ Notatki w Vantify #', '✓ Notes on Vantify #') + v.id + '.');
   }
   /* lista priorytetów z Vantify raz na sesję apki; błąd = bez wyboru (zostaje priorytet ze wzoru), z krótką informacją */
   let prioCache = null;
@@ -258,7 +260,7 @@
     x.draft.vantify = { ...v, at: new Date().toISOString() };
     await x.persist(); x.render();
     if (x.draft.botOff && !await botZnacznik(x.draft)) x.message(x.L('Nie udało się zapisać na Dysku, że bot ma nie zamykać #', 'Could not save on Drive that the bot must not close #') + v.id + x.L(' – przełącz bota jeszcze raz.', ' – switch the bot again.'));
-    x.message(x.L('Założone w Vantify #', 'Created in Vantify #') + v.id + x.L('. Czeka na zatwierdzenie.', '. Awaiting approval.'));
+    ok(x, x.L('Założone w Vantify #', 'Created in Vantify #') + v.id + x.L('. Czeka na zatwierdzenie.', '. Awaiting approval.'));
   }
   /* sprawdź status teraz (stuknięcie w „Czeka na zatwierdzenie” albo w „✓ Vantify #nr”) */
   async function check(x) {
@@ -273,13 +275,13 @@
     /* lista plików nieodczytana = nie wiadomo, co jest – bez dosyłania (żeby nie dublować zdjęć), poprzedni stan zostaje */
     if (miss && !Array.isArray(j.seenHrefs)) return x.message('Vantify #' + v.id + ': ' + label(j, L) + L('. Nie udało się odczytać plików przy zleceniu – spróbuj później. Nic nie wysłałem.', '. Could not read the files on the job – try later. Nothing was sent.'));
     if (miss) return photosAgain(x, P, j);
-    x.message('Vantify #' + v.id + ': ' + label(j, L) + (nofile ? (j.fileSeen ? L(', Job Sheet jest przy zleceniu.', ', the Job Sheet is on the job.') : L(', ale nadal nie widzę Job Sheet przy zleceniu – dodaj go w Vantify.', ', but I still do not see the Job Sheet on the job – add it in Vantify.')) : ''));
+    ok(x, 'Vantify #' + v.id + ': ' + label(j, L) + (nofile ? (j.fileSeen ? L(', Job Sheet jest przy zleceniu.', ', the Job Sheet is on the job.') : L(', ale nadal nie widzę Job Sheet przy zleceniu – dodaj go w Vantify.', ', but I still do not see the Job Sheet on the job – add it in Vantify.')) : ''));
   }
   /* zdjęcia przed po ponownym sprawdzeniu: wszystkie są – koniec; brakuje – pytanie i dosłanie brakujących do tego samego numeru.
      Pierwszy raz (brak wzoru): okno Vantify na Files → Add z brakującym zdjęciem przy Upload; apka uczy się i kolejne dosyła sama. */
   async function photosAgain(x, P, j) {
     const { L } = x, v = x.draft.vantify, p = v.photos, left = photosMissing(x.draft), head = 'Vantify #' + v.id + ': ' + label(j, L);
-    if (!left) return x.message(head + L(', wszystkie zdjęcia przed i po są przy zleceniu.', ', all before and after photos are on the job.'));
+    if (!left) return ok(x, head + L(', wszystkie zdjęcia przed i po są przy zleceniu.', ', all before and after photos are on the job.'));
     if (!await ask({ title: 'Vantify #' + v.id, text: L('Przy zleceniu widzę ', 'On the job I see ') + (p.seen || []).length + L(' z ', ' of ') + p.hrefs.length + L(' zdjęć przed i po. Dosłać brakujące (', ' before and after photos. Send the missing ones (') + left + L(')?', ')?'), ok: L('Dołącz zdjęcia', 'Attach photos'), cancel: L('Wróć', 'Back') })) return x.message(head);
     const all = x.photos ? [...await x.photos('before'), ...await x.photos('after')] : [];
     /* brakujące zdjęcie = to samo zdjęcie z karty (po identyfikatorze), adres zastępowany na swojej pozycji (przegląd Codex #167);
@@ -291,7 +293,7 @@
     if (lost) x.message(L('Brakujących zdjęć nie ma już na karcie: ', 'Missing photos no longer on the card: ') + lost + L('. Dosyłam pozostałe.', '. Sending the rest.'));
     /* zapis na karcie: nowe adresy na pozycjach wysłanych zdjęć, widoczne = to, co Vantify pokazał w odczycie */
     const keep = async (sent, seen) => { sent.forEach((h, k) => { if (h) hrefs[idx[k]] = h; }); x.draft.vantify = { ...x.draft.vantify, photos: { ...p, hrefs, seen } }; await x.persist(); x.render(); };
-    const done = () => x.message(photosMissing(x.draft) ? L('Vantify nadal nie pokazuje wszystkich zdjęć przed i po (', 'Vantify still does not show all before and after photos (') + x.draft.vantify.photos.seen.length + '/' + hrefs.length + L('). Stuknij „⚠ Vantify”, żeby spróbować znowu.', '). Tap “⚠ Vantify” to try again.') : L('✓ Wszystkie zdjęcia przed i po są przy zleceniu.', '✓ All before and after photos are on the job.'));
+    const done = () => (photosMissing(x.draft) ? x.message : t => ok(x, t))(photosMissing(x.draft) ? L('Vantify nadal nie pokazuje wszystkich zdjęć przed i po (', 'Vantify still does not show all before and after photos (') + x.draft.vantify.photos.seen.length + '/' + hrefs.length + L('). Stuknij „⚠ Vantify”, żeby spróbować znowu.', '). Tap “⚠ Vantify” to try again.') : L('✓ Wszystkie zdjęcia przed i po są przy zleceniu.', '✓ All before and after photos are on the job.'));
     /* okno Vantify tylko wtedy, gdy Vantify odrzucił dodanie pliku wzorem wbudowanym z zapisu 18/11 (Grzegorz 20/11/2026: bez nauki w oknie) */
     const inWindow = async r0 => {
       await ask({ title: 'Vantify #' + v.id, text: L('Vantify nie przyjął zdjęcia wysłanego z apki (', 'Vantify did not accept the photo sent from the app (') + (r0.msg || r0.code || '') + L('). Dodaj je w oknie Vantify (Files → Add) – przy Upload apka poda brakujące zdjęcie. Apka zapamięta, jak to zrobiłeś.', '). Add it in the Vantify window (Files → Add) – at Upload the app offers the missing photo. The app remembers how you did it.'), alert: true });
@@ -348,8 +350,7 @@
     if (state(d) !== 'approval') return check(x);
     if (!P) return x.message(L('Vantify działa w aplikacji na telefonie.', 'Vantify works in the phone app.'));
     if (!await ask({ title: L('Job Sheet do Vantify #', 'Job Sheet to Vantify #') + d.vantify.id, text: L('Wyślę Job Sheet (PDF) do plików zlecenia w Vantify. Zlecenie czeka na zatwierdzenie: gdy Vantify je zatwierdzi, bot sam je zamknie z tym Job Sheetem i przyśle maila. Do tego czasu apka sprawdza stan w Vantify, a napis przycisku się zmienia.', 'I will send the Job Sheet (PDF) to the job files in Vantify. The job is awaiting approval: once Vantify approves it, the bot closes it with this Job Sheet and emails you. Until then the app checks the state in Vantify and the button label changes.'), ok: L('Tak, wyślij', 'Yes, send'), cancel: L('Wróć', 'Back') })) return x.message('');
-    if (x.review && !await x.review()) return x.message('');
-    x.message(L('Tworzę Job Sheet (PDF)…', 'Creating the Job Sheet (PDF)…'));
+    x.message(L('Biorę Job Sheet (PDF) z podglądu…', 'Taking the Job Sheet (PDF) from the preview…'));
     const js = await x.jobSheet(), b64 = await w.OESTVoice.base64(new Blob([js.pdf], { type: 'application/pdf' }));
     x.message(L('Wysyłam Job Sheet do Vantify…', 'Sending the Job Sheet to Vantify…'));
     const r = await act(P, { op: 'sheet', id: d.vantify.id, summary: d.vantify.summary || '', file: { b64, name: js.name, title: js.title, type: 'application/pdf' } });
@@ -357,7 +358,7 @@
     if (r.status === 'nowzor') return x.message(L('Vantify nie przyjął pliku z apki (', 'Vantify did not accept the file from the app (') + (r.code || '') + L('). Dodaj Job Sheet w Vantify ręcznie albo zamknij po zatwierdzeniu.', '). Add the Job Sheet in Vantify by hand or close after approval.'));
     if (r.status !== 'ok') return x.message(why(r, L));
     await update(x, r.job || { status: d.vantify.status }, { sheet: { title: js.title, href: r.href, at: new Date().toISOString(), seen: !!r.fileSeen } });
-    x.message(r.fileSeen ? L('✓ Job Sheet w Vantify. Bot zamknie zlecenie po zatwierdzeniu.', '✓ Job Sheet in Vantify. The bot closes the job after approval.') : L('Job Sheet wysłany, ale nie widzę go jeszcze przy zleceniu – sprawdź w Vantify.', 'Job Sheet sent, but I do not see it on the job yet – check in Vantify.'));
+    (r.fileSeen ? t => ok(x, t) : x.message)(r.fileSeen ? L('✓ Job Sheet w Vantify. Bot zamknie zlecenie po zatwierdzeniu.', '✓ Job Sheet in Vantify. The bot closes the job after approval.') : L('Job Sheet wysłany, ale nie widzę go jeszcze przy zleceniu – sprawdź w Vantify.', 'Job Sheet sent, but I do not see it on the job yet – check in Vantify.'));
   }
   /* bot na tym zleceniu (Grzegorz 27/11/2026: „zlecenia, których nie chcę, żeby automat zamykał”): wyłączony = plik „BOT STOP <nr>” w OEST Raporty
      na Dysku; bot (tools/bot-vantify) przy takim pliku nic nie robi. Włączenie usuwa plik. Bez numeru zlecenia plik powstaje przy zakładaniu. */
@@ -395,9 +396,7 @@
     await update(x, j);
     if (j.final || j.status === 'approval_pending') return x.message('Vantify #' + d.vantify.id + ': ' + label(j, L));
     if (d.vantify.summary && j.summary.trim() !== d.vantify.summary.trim()) return x.message(L('W Vantify zlecenie ma inną nazwę: „', 'In Vantify the job has a different name: “') + j.summary + L('”. Nic nie wysłałem.', '”. Nothing was sent.'));
-    /* okno podsumowania przed zamknięciem (PROD-039): „Popraw” wraca do karty, nic nie wysyła */
-    if (x.review && !await x.review()) return x.message('');
-    x.message(L('Tworzę Job Sheet (PDF)…', 'Creating the Job Sheet (PDF)…'));
+    x.message(L('Biorę Job Sheet (PDF) z podglądu…', 'Taking the Job Sheet (PDF) from the preview…'));
     const sheet = await x.jobSheet(), day = sheet.date.toLocaleDateString('en-GB');
     const jest = d.vantify.sheet?.href ? d.vantify.sheet : null; // Job Sheet już w Files zlecenia (przycisk „Wyślij Job Sheet do Vantify”) – bez drugiego pliku
     if (!await ask({ title: 'Close Vantify #' + d.vantify.id, text: L('Wyślę do Vantify: Commence (jeśli trzeba) i Complete z datą ', 'I will send to Vantify: Commence (if needed) and Complete dated ') + day + (jest ? L('. Job Sheet ', '. The Job Sheet ') + jest.title + L(' jest już przy zleceniu – bez drugiego pliku.', ' is already on the job – no second file.') : L(' oraz plik ', ' with the file ') + sheet.name + '.'), ok: L('Tak, zamknij', 'Yes, close'), cancel: L('Wróć', 'Back') })) return x.message('');
@@ -419,7 +418,7 @@
     /* plik zapamiętany na karcie: bez potwierdzenia pliku karta pokazuje „⚠ Brak pliku”, stuknięcie sprawdza znowu (przegląd Codex #146) */
     await update(x, r.job || { status: d.vantify.status }, { fileSeen: !!r.fileSeen, sheetTitle: jest ? jest.title : sheet.title });
     if (!r.closed) return x.message(L('Vantify nie potwierdził zamknięcia. Sprawdź zlecenie w Vantify.', 'Vantify did not confirm the job is closed. Check the job in Vantify.'));
-    x.message(r.fileSeen ? L('✓ Zamknięte w Vantify z Job Sheet.', '✓ Closed in Vantify with the Job Sheet.') : L('✓ Zamknięte w Vantify, ale nie widzę pliku przy zleceniu – sprawdź w Vantify.', '✓ Closed in Vantify, but I do not see the file on the job – check in Vantify.'));
+    ok(x, r.fileSeen ? L('✓ Zamknięte w Vantify z Job Sheet.', '✓ Closed in Vantify with the Job Sheet.') : L('✓ Zamknięte w Vantify, ale nie widzę pliku przy zleceniu – sprawdź w Vantify.', '✓ Closed in Vantify, but I do not see the file on the job – check in Vantify.'));
   }
   /* daty do Vantify: start = pierwsze zdjęcie przed, koniec = ostatnie zdjęcie po (jak Job Sheet); nie wcześniej niż założenie, nie w przyszłości */
   function clampDay(d, from) { const now = new Date(), f = from ? new Date(from) : null; if (!(d instanceof Date) || isNaN(d) || d > now) d = now; if (f && !isNaN(f) && d < f) d = new Date(Math.min(now, +f + 60000)); return d; }

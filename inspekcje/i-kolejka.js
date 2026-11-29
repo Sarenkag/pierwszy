@@ -6,17 +6,19 @@
   function freeBuilt() { if (built) { built.pics.forEach(function (p) { URL.revokeObjectURL(p.url); }); if (built.logoUrl) URL.revokeObjectURL(built.logoUrl); built = null; } }
   $("toPreview").addEventListener("click", function () {
     if (queueing) return;
-    var b = this; b.disabled = true; b.textContent = window.OESTT("Przygotowuję…", "Preparing…"); queueing = true;
+    var b = this; b.disabled = true; queueing = true;
     var from = { type: cur.type, mode: cur.mode, ppm: cur.ppm, day: NZ.dzienIso(reportDate()) };
+    var k = window.OESTLadowanie.kroki(window.OESTT("Podgląd raportu", "Report preview")); // lista kroków (Grzegorz 29/11/2026)
     freeBuilt();
-    buildAll().then(function (r) {
+    k.krok(window.OESTT("Tworzę raport (Word i PDF)…", "Building the report (Word and PDF)…"), buildAll).then(function (r) {
       r.from = from; built = r; renderPreview();
       // PDF nie powstał (brak silnika LibreOffice): pokazujemy wprost, co naprawdę pójdzie – nic nie udajemy
-
       show("preview");
+      k.gotowe(window.OESTT("Podgląd gotowy.", "Preview ready.")); setTimeout(k.zamknij, 1200);
     }).catch(function (e) {
-      $("formHint").textContent = window.OESTT("Nie udało się przygotować raportu: ", "Could not prepare the report: ") + buildErr(e);
-    }).then(function () { queueing = false; b.disabled = false; b.textContent = window.OESTT("Podgląd raportu", "Report preview"); });
+      var t = window.OESTT("Nie udało się przygotować raportu: ", "Could not prepare the report: ") + buildErr(e);
+      $("formHint").textContent = t; k.blad(t);
+    }).then(function () { queueing = false; b.disabled = false; });
   });
   // „Open Vantify” z klocka (inspekcje/vantify-klocek.js): stan strony podany jednym odczytem, raport budowany tym samym buildAll co wysyłka
   OESTVantifyKlocek.init({ $: $, T: window.OESTT, zbuduj: buildAll, dzien: NZ.dzienIso, blad: buildErr, stan: function () {
@@ -101,20 +103,20 @@
     var d = r.data;
     if (Array.isArray(r.files) && !r.files.length) return Promise.reject(new Error(window.OESTT("w ⚙ obok Wyślij nic nie jest zaznaczone do wysłania (albo zaznaczone części są puste)", "nothing to send is ticked in ⚙ next to Send (or the ticked parts are empty)")));
     var it = queueItem(r, from);
-    if (sendBtn && sendBtn.step) sendBtn.step(window.OESTT("Dodaję do kolejki…", "Adding to the queue…"));
+    if (K) K.start(window.OESTT("Zapisuję raport w kolejce telefonu…", "Saving the report to the phone queue…"));
     return bazaJest().then(function (jest) {
       // bez pamięci telefonu raport nie trafia do kolejki ani nie „wychodzi od razu”: jawny błąd, formularz zostaje (D11)
       if (!jest) throw Error("STORAGE_WRITE");
       return qPut(it);
     }).then(function () {
-      queue.push(it); lastQueued = it.code;
+      queue.push(it); lastQueued = it.code; lastIt = it;
       if (!from.finish) {
         // „Wyślij” (Grzegorz 03/11 12:12, 04/11): raport idzie do kolejki, a inspekcja ZOSTAJE otwarta — szkic, zdjęcia, zlecenie
         // i termin bez zmian; można poprawić i wysłać jeszcze raz. Kończy dopiero „Zakończ inspekcję”.
         if (from.ppm && PPM.setStage) { if (!from.fix) ppmTrack(true); var r0 = PPM.stage(from.ppm); PPM.setStage(from.ppm, { s: r0 && r0.s !== "prog" ? (r0.s === "sent" || r0.s === "queued" || r0.s === "done" ? (it.status === "sent" ? "sent" : "queued") : r0.s) : "prog", mail: it.status === "sent" ? "sent" : "queued", mailId: it.id, mailAt: Date.now(), mailSig: from.sig || "", mailDate: d.data || "" }); }
         OESTSender.run({ login: true }); // jedna droga wysyłki: Gmail z konta (moduly/wysylka)
         lastMailHint = mailHint(it);
-        return Promise.resolve(saveDraftNow()).then(function () { return sendBtn ? sendBtn.ok(mailState(it)) : null; }).then(function () { show("form"); renderPpmBar(); });
+        return Promise.resolve(saveDraftNow()).then(function () { show("form"); renderPpmBar(); });
       }
       markDone(from.type, it.code);
       if (from.ppm && (!from.ppm.open || from.mode === "sum" || from.ppm.dev)) {
@@ -135,17 +137,20 @@
       // izolatory: zlecenie musi się wyczyścić, żeby następne zaczęło się od zera
       if (from.type.ask) saveHist(from.type, d.data);
       done = clearBatch(from.type).catch(function (e) { say(window.OESTT("Raport jest w kolejce, ale zlecenie nie wyczyściło się (", "The report is queued, but the job did not clear (") + gErr(e) + window.OESTT("). Usuń je przyciskiem „Zacznij od nowa”.", "). Remove it with the “Start again” button.")); });
-      return done.then(function () { return sendBtn ? sendBtn.ok(window.OESTT("Zakończona", "Finished")) : null; }).then(function () { freeBuilt(); resetForm(); cur.code = ""; show("list"); });
+      koniecTxt = window.OESTT("Inspekcja zakończona. ", "Inspection finished. ");
+      return done.then(function () { freeBuilt(); resetForm(); cur.code = ""; show("list"); });
     }
     if (from.ppm && from.draft) {
       var snap = null; try { snap = draftSnap(); snap.fin = Date.now(); } catch (e) {}
       if (snap) done = kvSet(from.draft, snap).catch(function () {});
-      return done.then(function () { return sendBtn ? sendBtn.ok(window.OESTT("Zakończona", "Finished")) : null; }).then(function () {
+      koniecTxt = window.OESTT("Inspekcja zakończona. ", "Inspection finished. ");
+      return done.then(function () {
         show("form"); renderPpmBar(); lastMailHint = finHint();
       });
     }
     if (from.draft) done = done.then(function () { return dropDraft(from.draft); }); // bez karty PPM: nie ma gdzie pokazać „Zakończona”
-    return done.then(function () { return sendBtn ? sendBtn.ok(window.OESTT("Zakończona", "Finished")) : null; }).then(function () { freeBuilt(); resetForm(); cur.code = ""; show("list"); });
+    koniecTxt = window.OESTT("Inspekcja zakończona. ", "Inspection finished. ");
+      return done.then(function () { freeBuilt(); resetForm(); cur.code = ""; show("list"); });
   }
   function finHint() {
     var st = cur.ppm && PPM.stage ? PPM.stage(cur.ppm) : null; if (!st) return "";
@@ -178,8 +183,19 @@
     return st.mailSig === formSig();
   }
   var lastMailHint = "";
-  var sendBtn = null; // wspólny przycisk akcji (moduly/przycisk): kręciołek → ✓ Gotowe, zanim formularz zniknie
-  function sendOk() { return sendBtn ? sendBtn.ok() : null; }
+  // lista kroków wysyłki (OESTLadowanie.kroki, Grzegorz 29/11/2026: „tabelka… kręci kółeczko… zielony tik… sukces”): sprawdzenie sieci i dostępu,
+  // raport, kolejka, potem prawdziwa wysyłka z modułu wysyłki (stan raportu w kolejce – nic nie udajemy)
+  var K = null, lastIt = null, koniecTxt = "";
+  function sledz(it) {
+    if (!it) return;
+    var jedzie = it.status !== "sent" && online();
+    if (jedzie) K.start(window.OESTT("Wysyłam raport (Gmail, kopia na Dysk)…", "Sending the report (Gmail, copy to Drive)…"));
+    return Promise.resolve(jedzie ? OESTSender.run({ login: true }) : null).then(function () {
+      if (it.status === "sent") return K.gotowe(koniecTxt + window.OESTT("Raport wysłany.", "Report sent."));
+      if (it.status === "err") return K.blad(window.OESTT("Nie wysłano: ", "Not sent: ") + (it.err || "") + window.OESTT(" Raport jest w kolejce – Ponów na pasku na dole.", " The report is in the queue – Retry on the bar at the bottom."));
+      K.uwaga(mailState(it)); K.gotowe(koniecTxt + window.OESTT("Raport w kolejce – wyjdzie sam.", "Report queued – it goes out by itself."));
+    });
+  }
   // odzyskana bez części zdjęć (nie ma ich już w telefonie): Wyślij / Update nadpisałyby pełny raport niepełnym – nie pozwalamy
   function recMissing() {
     var miss = keptSaved.length + recLost;
@@ -197,15 +213,20 @@
     // ta inspekcja jest już wysłana / zakończona w tym okresie: ponowne wysłanie tylko jako poprawka, termin się nie przesuwa
     var fix = !!(cur.ppm && PPM.closed && PPM.closed(cur.ppm));
     // „Gotowa” to tylko znacznik Grzegorza (04/11): ponowne Wyślij bez pytań; termin się nie przesuwa (fix)
-    queueing = true; sendBtn = window.OESTPrzycisk ? OESTPrzycisk.start(b, { busy: window.OESTT("Przygotowuję raport", "Preparing the report"), keep: false }) : null;
-    if (!sendBtn) { b.disabled = true; b.textContent = window.OESTT("Przygotowuję…", "Preparing…"); }
+    queueing = true; b.disabled = true; lastIt = null; koniecTxt = "";
+    K = window.OESTLadowanie.kroki(finish ? window.OESTT("Wyślij i zakończ", "Send and finish") : window.OESTT("Wyślij raport", "Send report"));
     var from = fromPreview && built ? built.from : { type: cur.type, mode: cur.mode, ppm: cur.ppm, day: NZ.dzienIso(reportDate()) }, fail = "";
     from = Object.assign({}, from, { fix: fix, finish: !!finish, sig: formSig(), draft: from.draft || (cur.mode === "one" ? draftKey() : "") });
-    (fromPreview && built ? Promise.resolve(built) : (freeBuilt(), buildAll())).then(function (r) { return fitReport(r, buildAll); }).then(function (r) { return enqueue(r, from); }).catch(function (e) {
-      fail = window.OESTT("Nie udało się przygotować raportu: ", "Could not prepare the report: ") + buildErr(e);
+    K.sprawdz(["internet", "google:gmail", "google:drive"], { kolejka: true }).then(function () {
+      return fromPreview && built ? built : (freeBuilt(), K.krok(window.OESTT("Tworzę raport (Word i PDF)…", "Building the report (Word and PDF)…"), buildAll));
+    }).then(function (r) { return K.krok(window.OESTT("Sprawdzam rozmiar raportu…", "Checking the report size…"), function () { return fitReport(r, buildAll); }); })
+      .then(function (r) { return enqueue(r, from); }).then(function () { return sledz(lastIt); }).catch(function (e) {
+      fail = window.OESTT("Nie udało się wysłać raportu: ", "Could not send the report: ") + buildErr(e);
       if (fromPreview) show("form");
+      K.blad(fail);
     }).then(function () {
-      queueing = false; if (sendBtn) sendBtn.restore(); sendBtn = null; b.disabled = false; b.textContent = "Do kolejki"; updateFormHint();
+      if (!K.zakonczone()) K.zamknij(); // nic do zrobienia (np. anulowane pytanie o rozmiar): okienko znika
+      queueing = false; K = null; b.disabled = false; updateFormHint();
       if (fail) $("formHint").textContent = fail; // błąd ma zostać widoczny, nie nadpisany zwykłą podpowiedzią
       else if (lastMailHint) $("formHint").textContent = lastMailHint; // po „Wyślij”: prawdziwy stan raportu (kolejka / Wi‑Fi / wysłany)
     });

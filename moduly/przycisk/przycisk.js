@@ -1,27 +1,16 @@
 // Moduł przycisku akcji (moduly/przycisk) – jedno zachowanie wszędzie (Grzegorz 02/11/2026):
-// naciśnięcie → kręciołek → „✓ Gotowe” na chwilę → dalej (albo powrót do zwykłego napisu przy błędzie).
-// Wygląd przycisku zostaje z ekranu; moduł zmienia tylko to, co dzieje się w środku w trakcie akcji.
+// ask / confirm / alert / leave. Lista kroków dłuższej pracy: moduly/ladowanie (OESTLadowanie.kroki, 29/11/2026).
+// Wygląd przycisków zostaje z ekranu.
 (function (w) {
   "use strict";
-  // kółko ze smugą (ten sam wzór co „Zapisuję…” na środku ekranu, Grzegorz 03/11) + tekst etapu obok
-  var CSS = ".oest-busy{opacity:1!important;transform:scale(.97);transition:transform .2s}" +
-    ".oest-busy .oest-step{display:inline-flex;align-items:center;justify-content:center;gap:.55em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-    // napis etapu dłuższy niż przycisk: wielokropek zamiast rozpychania przycisku (rozmiar trzyma start(), 09/11/2026)
-    ".oest-busy .oest-step>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}" +
-    // kółko: jedno dla całej apki – moduly/ladowanie (tu tylko zapas, gdy strona go nie ładuje)
-    ".oest-spin{display:inline-block;flex:none;width:1.15em;height:1.15em;border-radius:50%;vertical-align:middle;" +
-    "background:conic-gradient(from 0deg,rgba(124,132,255,0) 0deg,rgba(124,132,255,.15) 120deg,#7c84ff 300deg,#c58bff 360deg);" +
-    "-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - .17em),#000 calc(100% - .15em));mask:radial-gradient(farthest-side,transparent calc(100% - .17em),#000 calc(100% - .15em));animation:oest-spin .9s linear infinite}" +
-    ".oest-ask{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}" +
+  // okienko pytania (ask / confirm / alert)
+  var CSS = ".oest-ask{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}" +
     ".oest-ask>div{width:100%;max-width:360px;border-radius:18px;padding:18px;background:#161a34;color:#fff;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.5);font:15px/1.4 var(--font-body,system-ui),sans-serif;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}" +
     ".oest-ask b{display:block;font-size:17px;font-weight:650;margin-bottom:6px}.oest-ask p{margin:0 0 14px;color:#c3c9e8}" +
     ".oest-ask .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.oest-ask button{min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:#222746;color:#fff;font:600 15px var(--font-body,system-ui)}" +
     ".oest-ask button.ok{border:0;background:linear-gradient(90deg,#5b7cff,#a35bff)}" +
     ".oest-ask-body{max-height:62vh;overflow:auto;margin:0 0 14px}" +
-    ".oest-ask .row.one{grid-template-columns:1fr}.oest-ask button.ok.danger{background:linear-gradient(90deg,#ff5d6c,#e0405a)}" +
-    ".oest-busy .oest-done{display:inline-flex;align-items:center;gap:.4em;animation:oest-pop .25s ease-out}" +
-    "@keyframes oest-spin{to{transform:rotate(360deg)}}@keyframes oest-pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}" +
-    "@media (prefers-reduced-motion:reduce){.oest-busy .oest-spin{animation-duration:2s}.oest-busy .oest-done{animation:none}}";
+    ".oest-ask .row.one{grid-template-columns:1fr}.oest-ask button.ok.danger{background:linear-gradient(90deg,#ff5d6c,#e0405a)}";
   function css() {
     if (document.getElementById("oest-przycisk-css")) return;
     var s = document.createElement("style"); s.id = "oest-przycisk-css"; s.textContent = CSS; document.head.appendChild(s);
@@ -38,11 +27,9 @@
     // czas, easing i efekt naciśnięcia z tabeli ruchu (moduly/wyglad/wyglad.css, rola „przycisk”); w nawiasie wartości zapasowe
     s.textContent = ":where(" + sel + "){transition:transform var(--ruch-przycisk-czas,.16s) var(--ruch-przycisk-easing,cubic-bezier(.2,.8,.2,1));-webkit-tap-highlight-color:transparent;backface-visibility:hidden}" +
       ":where(" + act + "){transform:var(--ruch-przycisk-nacisk,scale(.97))}" +
-      "@media (prefers-reduced-motion:reduce){:where(" + act + "){transform:none}}" +
       ":root[data-settings-motion=reduce] :where(" + act + "){transform:none}";
     (document.head || document.documentElement).insertBefore(s, (document.head || document.documentElement).firstChild);
   })();
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   var esc = w.OESTNarzedzia.esc; // moduly/narzedzia (audyt nr 53)
   // Małe okno z pytaniem – JEDNO okienko „Na pewno?” w całej apce (zamiast systemowego confirm/alert, Grzegorz 04/11/2026).
   // Rośnie z miejsca stuknięcia i zamyka się pomniejszeniem (moduly/wyglad); Wstecz telefonu i stuknięcie obok = Anuluj.
@@ -105,37 +92,6 @@
   }
   function alertAsk(text, o) { o = o || {}; return ask({ title: o.title || "", text: text, alert: true }); }
 
-  // Ręczne sterowanie, gdy po sukcesie ekran ma się zmienić dopiero po „✓ Gotowe”:
-  //   var h = OESTPrzycisk.start(btn);  …  h.ok().then(pokażListę)  /  h.fail()
-  function start(btn, opts) {
-    opts = opts || {}; css();
-    var html = btn.innerHTML, dis = btn.disabled, over = false;
-    // Przycisk w trakcie pracy zachowuje swój rozmiar i miejsce (zasada „nic nie drga”, Grzegorz 09/11/2026):
-    // kręciołek i dłuższy napis etapu nie mogą go powiększyć ani ścisnąć sąsiada w grupie.
-    // offsetWidth/Height = rozmiar w układzie (bez zmniejszenia .97 przy naciśnięciu); po zakończeniu wracają style ekranu.
-    var LOCK = ["boxSizing", "width", "minWidth", "maxWidth", "height", "minHeight", "maxHeight", "flex"], kept = {};
-    LOCK.forEach(function (k) { kept[k] = btn.style[k]; });
-    var bw = btn.offsetWidth, bh = btn.offsetHeight;
-    if (bw && bh) {
-      btn.style.boxSizing = "border-box"; btn.style.flex = "none";
-      btn.style.width = btn.style.minWidth = btn.style.maxWidth = bw + "px";
-      btn.style.height = btn.style.minHeight = btn.style.maxHeight = bh + "px";
-    }
-    btn.disabled = true; btn.classList.add("oest-busy"); btn.setAttribute("aria-busy", "true");
-    function show(t) { if (over) return; btn.innerHTML = '<span class="oest-step" role="status"><span class="oest-spin" aria-hidden="true"></span><span>' + esc(t) + "</span></span>"; }
-    show(opts.busy ? opts.busy + "…" : w.OESTT("Pracuję…", "Working…"));
-    function restore() { if (over) return; over = true; btn.innerHTML = html; btn.disabled = dis; btn.classList.remove("oest-busy"); btn.removeAttribute("aria-busy"); LOCK.forEach(function (k) { btn.style[k] = kept[k]; }); }
-    return {
-      // etap pracy na przycisku: „Sprawdzam połączenie…” → „Wysyłam 1/2…” (Grzegorz 03/11)
-      step: function (text) { show(text); },
-      ok: function (text) {
-        btn.innerHTML = '<span class="oest-done">✓ ' + (text || opts.done || w.OESTT("Gotowe", "Done")) + "</span>";
-        return wait(opts.hold || 900).then(function () { if (opts.keep !== false) restore(); });
-      },
-      fail: restore,
-      restore: restore
-    };
-  }
-  w.OESTPrzycisk = { start: start, ask: ask, confirm: confirmAsk, alert: alertAsk, leave: leave };
+  w.OESTPrzycisk = { ask: ask, confirm: confirmAsk, alert: alertAsk, leave: leave };
   w.OESTPytaj = confirmAsk; // krótka nazwa dla ekranów
 })(window);
