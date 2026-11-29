@@ -708,6 +708,15 @@
       ],
       "powod": "Duża czcionka w telefonie: długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN; zakładki Reactive bez szerokich odstępów, żeby „ZAMKNIĘCIE” się mieściło.",
       "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHT8Trhx6ZGhBy4RwD29R5mep"
+    },
+    {
+      "co": [
+        "css:ion-grid[data-ui~=zakladki] ion-col",
+        "css:.oest-rowne ion-card",
+        "css:.oest-rowne ion-card-header"
+      ],
+      "powod": "Duża czcionka – całość: zakładki Reactive szerokie jak ich napis, z marginesem kart; karty w równych grupach z mniejszymi odstępami, żeby słowa nie łamały się w środku; lampki linii stanu w drugiej linijce zamiast ucięcia.",
+      "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHTPK2W7Jga6FdMCvKJyyBHjg"
     }
   ]
 }

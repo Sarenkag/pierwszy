@@ -203,16 +203,6 @@
       "en": "Sending settings"
     },
     {
-      "id": "czekam-na-wifi",
-      "pl": "Czekam na Wi‑Fi.",
-      "en": "Waiting for Wi‑Fi."
-    },
-    {
-      "id": "wyslano",
-      "pl": "Wysłano: {n}.",
-      "en": "Uploaded: {n}."
-    },
-    {
       "id": "polaczono-z-dyskiem",
       "pl": "Połączono z Dyskiem.",
       "en": "Connected to Drive."

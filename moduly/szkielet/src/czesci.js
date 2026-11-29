@@ -9,6 +9,7 @@
 //   OESTCzesci.ladowanie.show(tekst) / .hide() / .inline(el, tekst) / .ring()   kółko „pracuję” (ion-loading / ion-spinner)
 //   OESTCzesci.okno(nazwa, kontroler, o)             OESTOkna.okno z częścią i kontrolerem (lista notatek, propozycja, odczyt)
 //   OESTCzesci.sluchacze(dane)                       { na, emit } dla kontrolera modułu (emit = powiadom część Vue o nowych danych)
+//   OESTCzesci.kroki(tytul)                          okienko z listą kroków dłuższej operacji (kółko → ✓ / ✗) → { start, krok, gotowe, blad, zamknij }
 import { createApp, h, markRaw } from 'vue';
 import { modalController, loadingController, IonSpinner } from '@ionic/vue';
 import { uzyjIonic } from './ionic.js';
@@ -25,9 +26,10 @@ import KolejkaInsp from './czesci/KolejkaInsp.vue';
 import RozmiarZdjec from './czesci/RozmiarZdjec.vue';
 import PodgladUpdate from './czesci/PodgladUpdate.vue'; // podgląd przed wysłaniem do Vantify (Reactive, 26/11/2026)
 import WynikVantify from './czesci/WynikVantify.vue'; // wynik zakładania w Vantify w wierszach (Reactive, 27/11/2026)
+import Kroki from './czesci/Kroki.vue'; // lista kroków dłuższej operacji (Grzegorz 29/11/2026)
 import { WIDOKI_INSPEKCJI } from './ekrany/index.js';
 
-const CZESCI = { Aparat, EdytorZdjec, Notatki, NotatkiOkno, NotatkiPropozycja, NotatkaNowa, Nagrywanie, Ladowanie, OdczytArkusz, KolejkaInsp, RozmiarZdjec, PodgladUpdate, WynikVantify };
+const CZESCI = { Aparat, EdytorZdjec, Notatki, NotatkiOkno, NotatkiPropozycja, NotatkaNowa, Nagrywanie, Ladowanie, OdczytArkusz, KolejkaInsp, RozmiarZdjec, PodgladUpdate, WynikVantify, Kroki };
 void IonSpinner; // <ion-spinner> zdefiniowany także dla napisów starego kodu (OESTLadowanie.ring())
 
 export function zainstaluj(w, OESTOkna, T) {
@@ -73,6 +75,7 @@ export function zainstaluj(w, OESTOkna, T) {
   const ladowanieApi = {
     ring() { return '<ion-spinner name="crescent" aria-hidden="true"></ion-spinner>'; },
     show(t) {
+      if (krokiOtwarte) return; // okienko kroków już mówi, co trwa (jedno „pracuję” na raz)
       tekstLad = t || T('Pracuję…', 'Working…'); ukryj = false;
       if (ladowanie) { ladowanie.message = tekstLad; return; }
       if (czekaLad) return;
@@ -98,7 +101,39 @@ export function zainstaluj(w, OESTOkna, T) {
       emit() { const x = dane(); subs.slice().forEach(f => { try { f(x); } catch (e) { console.error(e); } }); }
     };
   }
-  const OESTCzesci = { pokaz, okno, montuj, plotno, sluchacze, ladowanie: ladowanieApi };
+  // ---------- lista kroków dłuższej operacji (Grzegorz 29/11/2026) – JEDNA dla całej apki ----------
+  // const k = OESTCzesci.kroki(tytuł);  await k.krok('Tworzę PDF', async () => …);  k.start('Wysyłam…');  k.gotowe('Wysłane.')  / k.blad('Brak internetu.')
+  // Okienko otwiera się dopiero przy pierwszym kroku (pytania i podgląd przed pracą nie są przykryte; anulowanie przed pracą = brak okienka).
+  // krok(): kółko → ✓; wyjątek → ✗ z powodem przy tym kroku i ten sam wyjątek dalej (wołający przerywa). start(): nowy krok bez funkcji
+  // (poprzedni dostaje ✓). zamknij(): okienko znika (np. anulowane w połowie). Na końcu „Zamknij”; Wstecz zamyka zawsze, praca idzie dalej w tle.
+  let krokiOtwarte = 0; // okienko kroków na ekranie → kółko „pracuję” (ladowanie.show) się nie pokazuje, kroki mówią to samo
+  function kroki(tytul) {
+    const stan = { kroki: [], koniec: null, zamknij: false };
+    const s = sluchacze(() => stan);
+    let otwarte = false, problem = '';
+    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, ok: T('Zamknij', 'Close'), anuluj: false }).catch(() => {}).finally(() => { krokiOtwarte--; }); };
+    const biezacy = () => stan.kroki.find(k => k.stan === 'trwa');
+    const opisBledu = e => { const m = String((e && e.message) || e || '').trim(); return /^[A-Z][A-Z0-9_]{3,}$/.test(m) && w.OESTBledy ? w.OESTBledy.text(e) : m || T('Nie udało się.', 'It did not work.'); }; // kod błędu (np. GOOGLE_SETUP) → zdanie z moduly/bledy
+    const api = {
+      start(t) { const b = biezacy(); if (b) b.stan = 'ok'; const k = { tekst: String(t).replace(/…$/, ''), stan: 'trwa', opis: '' }; stan.kroki.push(k); otworz(); s.emit(); return k; },
+      async krok(t, fn) {
+        const k = api.start(t);
+        try { const v = await fn(); k.stan = 'ok'; s.emit(); return v; }
+        catch (e) { k.stan = 'blad'; k.opis = opisBledu(e); s.emit(); throw e; }
+      },
+      otwarte: () => otwarte,
+      zakonczone: () => !!stan.koniec,
+      // problem w trakcie (np. „nie udało się pobrać priorytetów – zostaje ostatni”): bieżący krok ✗ z opisem, praca idzie dalej; ostatniProblem() go zwraca
+      uwaga(t) { let b = biezacy(); if (!b) { b = { tekst: opisBledu(t), stan: 'blad', opis: '' }; stan.kroki.push(b); } else { b.stan = 'blad'; b.opis = opisBledu(t); } problem = opisBledu(t); otworz(); s.emit(); },
+      ostatniProblem: () => problem,
+      odhacz() { const b = biezacy(); if (b) { b.stan = 'ok'; s.emit(); } }, // bieżący krok zrobiony, następny jeszcze nie ruszył (np. pytanie)
+      gotowe(t) { const b = biezacy(); if (b) b.stan = 'ok'; stan.koniec = { ok: true, tekst: t || T('Gotowe.', 'Done.') }; otworz(); s.emit(); },
+      blad(t) { const b = biezacy(); if (b) { b.stan = 'blad'; } stan.koniec = { ok: false, tekst: opisBledu(t) }; otworz(); s.emit(); },
+      zamknij() { if (!otwarte) return; stan.zamknij = true; s.emit(); }
+    };
+    return api;
+  }
+  const OESTCzesci = { pokaz, okno, montuj, plotno, sluchacze, kroki, ladowanie: ladowanieApi };
   w.OESTCzesci = OESTCzesci;
   return OESTCzesci;
 }

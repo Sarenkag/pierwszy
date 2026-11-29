@@ -202,19 +202,26 @@
   }
   // „Pobierz z Vantify” (Grzegorz 10/11/2026): ukryte okno Vantify czyta listę zleceń i od razu zapisuje plan (26/11/2026).
   // Gdy Vantify prosi o logowanie: otwiera okno Vantify, a po „Zakończ” pobiera jeszcze raz (raz, bez pętli).
+  // Lista kroków (OESTLadowanie.kroki, Grzegorz 29/11/2026): internet → aplikacja Vantify → pobranie zleceń → zapis terminów.
   function pobierz(retried) {
+    var k = w.OESTLadowanie.kroki(L("Pobierz z Vantify", "Get from Vantify"));
     ui.pobierz = L("Łączę z Vantify…", "Connecting to Vantify…"); ui.pobieranie = true; zmiana();
-    return sync().then(function (r) {
+    return k.sprawdz(["internet", "vantify"]).then(function () { return k.krok(L("Pobieram zlecenia i terminy z Vantify…", "Getting jobs and due dates from Vantify…"), sync); }).then(function (r) {
       ui.pobieranie = false;
-      if (r.status === "ok") { ui.pobierz = null; try { zapiszTeraz(apiPreview(r)); } catch (e) { ui.wynik = { ok: false, tekst: errText(e) }; } zmiana(); return; }
+      if (r.status === "ok") {
+        ui.pobierz = null; k.start(L("Zapisuję terminy w apce…", "Saving due dates in the app…"));
+        try { zapiszTeraz(apiPreview(r)); } catch (e) { ui.wynik = { ok: false, tekst: errText(e) }; }
+        if (ui.wynik && ui.wynik.ok) k.gotowe(ui.wynik.tekst); else k.blad(ui.wynik ? ui.wynik.tekst : errText(new Error("VANTIFY_SYNC")));
+        zmiana(); return;
+      }
       // zapisane hasło odrzucone: nie otwieraj logowania w kółko, poproś o aktualne hasło
-      if (r.status === "login" && r.code === "bad") { ui.pobierz = errText(new Error("VANTIFY_BAD_LOGIN")); ui.fokus++; zmiana(); return; }
+      if (r.status === "login" && r.code === "bad") { ui.pobierz = errText(new Error("VANTIFY_BAD_LOGIN")); ui.fokus++; k.blad(ui.pobierz); zmiana(); return; }
       if (r.status === "login" && !retried) {
-        ui.pobierz = L("Zaloguj się w Vantify, potem dotknij „Zakończ” – apka sama pobierze zlecenia.", "Sign in to Vantify, then tap “Done” – the app gets the jobs by itself."); zmiana();
+        ui.pobierz = L("Zaloguj się w Vantify, potem dotknij „Zakończ” – apka sama pobierze zlecenia.", "Sign in to Vantify, then tap “Done” – the app gets the jobs by itself."); k.blad(ui.pobierz); zmiana();
         return otworz(function () { pobierz(true); });
       }
-      ui.pobierz = errText(new Error(r.status === "login" ? "VANTIFY_LOGIN" : "VANTIFY_SYNC")); zmiana();
-    }).catch(function (e) { ui.pobieranie = false; ui.pobierz = errText(e); zmiana(); });
+      ui.pobierz = errText(new Error(r.status === "login" ? "VANTIFY_LOGIN" : "VANTIFY_SYNC")); k.blad(ui.pobierz); zmiana();
+    }).catch(function (e) { ui.pobieranie = false; ui.pobierz = errText(e); if (!k.zakonczone()) k.blad(ui.pobierz); zmiana(); });
   }
   // Sprawdzanie przy starcie apki: app/www/vantify-auto.js (ładowany na końcu głównej strony, po module okienek).
   // Po wejściu na ekran z okienka przy starcie (goAfter): prośba o hasło albo logowanie w Vantify

@@ -31,12 +31,6 @@
     return w.OESTBledy ? w.OESTBledy.text(e) : w.OESTT('Nie udało się: ', 'Failed: ') + m;
   }
 
-  async function syncNow(force, h) {
-    if (!G) throw Error('GOOGLE_SETUP');
-    if (!(await G.ready('drive'))) await G.connect('drive'); // jedno sprawdzenie: OESTGoogle.ready
-    if (h) h.step(w.OESTT('Wysyłam na Dysk…', 'Uploading to Drive…'));
-    return Z.sync(drive(), force);
-  }
   // automatycznie: tylko na Wi-Fi; połączenie sprawdza OESTGoogle.ready (cichy token, bez wyskakujących okien)
   function paused() { try { return w.localStorage.getItem('oest.zdjecia.pause') === '1'; } catch (_) { return false; } }
   function auto() {
@@ -71,15 +65,21 @@
   // miniatura zdjęcia z telefonu (adres obrazka; zwalniany przy następnym zwolnij())
   async function miniatura(id) { var b = await Z.blob(id); if (!b) return null; var u = URL.createObjectURL(b); urls.push(u); return u; }
   function zwolnij() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
-  // „Wyślij teraz na Dysk” (przycisk akcji: kółko + etap): wynik = napis na przycisku po sukcesie; błąd = komunikat pod przyciskiem
-  function wyslij(etap) {
+  // „Wyślij teraz na Dysk” (ekran Zdjęcia i okienko Google Drive na ekranie głównym – jedna funkcja): lista kroków (OESTLadowanie.kroki,
+  // Grzegorz 29/11/2026) – internet, połączenie z Dyskiem, wysyłka; wynik = tekst (też pod przyciskiem), błąd = tekst błędu
+  function wyslij() {
     msg = ''; render();
-    var h = { step: function (t) { if (etap) etap(t); } };
-    if (etap) etap(w.OESTT('Sprawdzam połączenie', 'Checking connection') + '…');
-    return (G && G.foreground ? G.foreground(function () { return syncNow(true, h); }) : syncNow(true, h)).then(function (r) {
-      msg = r.sent ? w.OESTT('Wysłano na Dysk: ', 'Uploaded to Drive: ') + r.sent + '.' : w.OESTT('Wszystko jest już na Dysku.', 'Everything is already on Drive.'); render();
-      return r.sent ? w.OESTT('Wysłano ', 'Uploaded ') + r.sent : w.OESTT('Gotowe', 'Done');
-    }, function (e) { msg = errText(e); render(); throw e; });
+    var k = w.OESTLadowanie.kroki(w.OESTT('Wyślij zdjęcia na Dysk', 'Upload photos to Drive'));
+    var praca = function () {
+      return k.sprawdz(['internet']).then(function () {
+        if (!G) throw Error('GOOGLE_SETUP');
+        return k.krok(w.OESTT('Łączę z Dyskiem Google…', 'Connecting to Google Drive…'), function () { return G.ready('drive').then(function (ok) { if (!ok) return G.connect('drive'); }); });
+      }).then(function () { return k.krok(w.OESTT('Wysyłam zdjęcia na Dysk…', 'Uploading photos to Drive…'), function () { return Z.sync(drive(), true); }); });
+    };
+    return (G && G.foreground ? G.foreground(praca) : praca()).then(function (r) {
+      msg = r && r.skipped ? w.OESTT('Zdjęcia czekają na Wi‑Fi.', 'Photos are waiting for Wi‑Fi.') : r && r.sent ? w.OESTT('Wysłano na Dysk: ', 'Uploaded to Drive: ') + r.sent + '.' : w.OESTT('Wszystko jest już na Dysku.', 'Everything is already on Drive.');
+      k.gotowe(msg); render(); return msg;
+    }, function (e) { msg = errText(e); k.blad(msg); render(); throw Error(msg); });
   }
   function zapisz(u) {
     Z.setSettings({ preset: u.preset, phoneLimitMB: +u.phoneLimitMB, warnMB: +u.warnMB, driveLimitMB: Z.settings().driveLimitMB, wifiOnly: Z.settings().wifiOnly });
@@ -122,6 +122,6 @@
   if (w.navigator.connection && w.navigator.connection.addEventListener) w.navigator.connection.addEventListener('change', auto);
   w.setTimeout(auto, 3000);
 
-  w.OESTZdjeciaUI = { open: function () { msg = ''; render(); auto(); }, dane: dane, zmiany: zmiany, szukaj: szukaj, miniatura: miniatura, zwolnij: zwolnij, wyslij: wyslij, zapisz: zapisz, podglad: podglad, usun: usun, auto: auto, syncNow: syncNow, errText: errText,
+  w.OESTZdjeciaUI = { open: function () { msg = ''; render(); auto(); }, dane: dane, zmiany: zmiany, szukaj: szukaj, miniatura: miniatura, zwolnij: zwolnij, wyslij: wyslij, zapisz: zapisz, podglad: podglad, usun: usun, auto: auto, errText: errText,
     paused: paused, setPaused: function (on) { try { if (on) w.localStorage.setItem('oest.zdjecia.pause', '1'); else w.localStorage.removeItem('oest.zdjecia.pause'); } catch (_) {} if (!on) auto(); } };
 })(window);

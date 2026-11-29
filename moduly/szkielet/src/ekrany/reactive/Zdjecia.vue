@@ -3,9 +3,9 @@
 <template>
   <div>
     <ion-note>{{ etykieta }}</ion-note><!-- kafelki jak w inspekcji: Zrób zdjęcie · Z galerii obok siebie (czesci/KafelZdjecia.vue, Grzegorz 25.11.2026) -->
-    <ion-grid v-if="z.usuwanie"><ion-row>
-      <ion-col size="6"><DodajZdjecie :T="T" tryb="aparat" data-rx="camera" :data-phase="faza" @oest:wybor-zdjec="kontekst" @oest:koniec-wyboru-zdjec="A.wyborZdjec(false)" @zdjecia="pliki => A.przyjmijZdjecia(pliki, faza)" @blad="blad"></DodajZdjecie></ion-col>
-      <ion-col size="6"><DodajZdjecie :T="T" tryb="galeria" @oest:wybor-zdjec="kontekst" @oest:koniec-wyboru-zdjec="A.wyborZdjec(false)" data-rx="gallery" :data-phase="faza" @zdjecia="pliki => A.przyjmijZdjecia(pliki, faza, true)" @blad="blad"></DodajZdjecie></ion-col>
+    <ion-grid v-if="z.usuwanie" class="oest-rowne"><ion-row><!-- jedna reguła napisu kafelka (cqi); przy wąskiej kolumnie (duża czcionka) kafelki jeden pod drugim, Grzegorz 29/11/2026 -->
+      <ion-col size="12"><DodajZdjecie :T="T" tryb="aparat" data-rx="camera" :data-phase="faza" @oest:wybor-zdjec="kontekst" @oest:koniec-wyboru-zdjec="A.wyborZdjec(false)" @zdjecia="pliki => A.przyjmijZdjecia(pliki, faza)" @blad="blad"></DodajZdjecie></ion-col>
+      <ion-col size="12"><DodajZdjecie :T="T" tryb="galeria" @oest:wybor-zdjec="kontekst" @oest:koniec-wyboru-zdjec="A.wyborZdjec(false)" data-rx="gallery" :data-phase="faza" @zdjecia="pliki => A.przyjmijZdjecia(pliki, faza, true)" @blad="blad"></DodajZdjecie></ion-col>
     </ion-row></ion-grid>
     <div class="oest-rx-photos" :id="'rx-' + faza">
       <div v-for="p in lista" :key="p.id" class="oest-rx-ph">

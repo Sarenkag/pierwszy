@@ -163,11 +163,12 @@
   function dyskAkcja(op) {
     var U = w.OESTZdjeciaUI, G = w.OESTGoogle;
     if (op === "pause") { if (U && U.setPaused) U.setPaused(!drivePaused()); zmiana(); return Promise.resolve(""); }
-    var job = op === "sync" ? function () { if (!U || !U.syncNow) throw Error("GOOGLE_SETUP"); return U.syncNow(true).then(function (r) { return photoStats().then(function () { zmiana(); return r; }); }); }
-      : function () { if (!G) throw Error("GOOGLE_SETUP"); return G.connect("drive"); };
-    return Promise.resolve().then(job).then(function (r) {
+    // „Wyślij teraz”: ta sama lista kroków co ekran Zdjęcia (OESTZdjeciaUI.wyslij) – wynik i błąd już jako tekst
+    if (op === "sync") return Promise.resolve().then(function () { if (!U || !U.wyslij) throw Error("GOOGLE_SETUP"); return U.wyslij(); })
+      .then(function (t) { return photoStats().then(function () { zmiana(); return t; }); }, function (e) { photoStats().then(zmiana); throw e; });
+    return Promise.resolve().then(function () { if (!G) throw Error("GOOGLE_SETUP"); return G.connect("drive"); }).then(function () {
       zmiana();
-      return op === "sync" ? (r && r.skipped ? X("czekam-na-wifi") : X("wyslano", { n: (r && r.sent) || 0 })) : X("polaczono-z-dyskiem");
+      return X("polaczono-z-dyskiem");
     }, function (e) { zmiana(); throw new Error(U && U.errText ? U.errText(e) : (w.OESTBledy ? w.OESTBledy.text(e) : String(e))); });
   }
   function jezyk() {
