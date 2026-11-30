@@ -59,6 +59,14 @@
     return klocek({ id: t.id, group: t.group, no: job ? job.no : "", day: r.due ? P.iso(r.due) : "", name: sh.name, status: k.tryb, loc: k.loc.code, freq: k.freq, form: k.form,
       due: r.due, left: r.left, dueDone: k.done, photos: k.photos, qa: k.qa, issues: k.issues, go: go });
   }
+  // klocek inspekcji nad kartą formularza (inspekcje/i-start.js renderKlocek): TEN SAM przepis co na liście (Grzegorz 29–30/11/2026);
+  // inspekcja spoza planu (bez zadania PPM): ten sam klocek, tylko nazwa – pozostałe miejsca puste
+  function klocekInspekcji(t, nazwa) {
+    if (!t) return klocek({ id: "", name: nazwa });
+    var due = P.due(t);
+    return ppmCard({ t: t, due: due, left: P.daysLeft(due) });
+  }
+
   // wiersze listy Inspekcji: termin i dzień w pasku (Gotowa zostaje w swoim dniu, zaległe na dziś)
   function ppmRows() {
     var t0 = today();
@@ -207,6 +215,6 @@
   w.addEventListener("storage", function (e) { if (!e.key || /^oest\.ppm\./.test(e.key)) zmiana(); });
   w.document.addEventListener("visibilitychange", function () { if (!w.document.hidden) zmiana(); });
 
-  w.OESTPpmUI = { ppmDane: ppmDane, dzien: dzien, ustawDzien: ustawDzien, filtry: filtry, wybierz: wybierz, info: info, kalDane: kalDane, kalMiesiac: kalMiesiac, kalDzien: kalDzien,
+  w.OESTPpmUI = { klocekInspekcji: klocekInspekcji, ppmDane: ppmDane, dzien: dzien, ustawDzien: ustawDzien, filtry: filtry, wybierz: wybierz, info: info, kalDane: kalDane, kalMiesiac: kalMiesiac, kalDzien: kalDzien,
     dniPaska: dniPaska, termin: termin, czest: czest, licznikDzis: licznikDzis, powrot: powrot, calShift: calShift, dayName: dayName, goInsp: goInsp };
 })(window);

@@ -15,7 +15,7 @@
     var d = devOf(code);
     cur.loc = d.loc; cur.where = where(d);
     tytulFormularza = code;
-    $("formTyt").textContent = cur.type.name; // nagłówek karty inspekcji: sama nazwa (Grzegorz 28/11/2026: „One Eastside” zbędne)
+    renderKlocek(cur.type.name); // klocek nad kartą: sama nazwa (Grzegorz 28/11/2026: „One Eastside” zbędne)
     $("ckTitle").textContent = cur.type.title;
     if (fresh && mode === "item" && batch.items[code]) restoreItem(batch.items[code]); // ten sam formularz: zdjęcia już są, nie dublować
     formMode(); renderChecks(); renderFaults(); show("form"); updateFormHint();
@@ -53,7 +53,7 @@
     } else if (!r && !open && !photos.length && !ppmCounts().used) return;
     var first = photos[0];
     if (!first) { patch.thumb = ""; thumbFor = null; }
-    PPM.setStage(t, patch); if (open) renderPpmBar();
+    PPM.setStage(t, patch); if (open) renderPpmBar(); else renderKlocek(); // liczniki klocka na bieżąco
     if (first && thumbFor !== first.url) {
       thumbFor = first.url; var Z = window.OESTZdjecia; // miniatura etapu PPM: wczytanie i zmniejszenie z moduly/zdjecia
       fetch(first.url).then(function (r) { return r.blob(); }).then(Z.wczytaj).then(function (img) { if (PPM.stage(t)) PPM.setStage(t, { thumb: Z.plotno(img, 96).toDataURL("image/jpeg", 0.6) }); }).catch(function () {});
