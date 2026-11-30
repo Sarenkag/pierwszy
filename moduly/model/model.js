@@ -28,6 +28,9 @@
     description: { nazwa: ['Description w Vantify', 'Description in Vantify'], instrukcja: 'Field: Description of a new job request in the CAFM system. Describe what is wrong or what needs to be done, in one to three sentences, with no bullet points. Do not add recommendations.' },
     opis: { nazwa: ['Job Sheet – opis pracy', 'Job Sheet – work description'], instrukcja: 'Field: Work description on the Job Sheet. The text is the engineer\'s notes (written and voice), numbered in order. Combine them into ONE text describing the work. Keep their order and do not repeat the same information. If the notes describe two or more separate tasks, write one bullet point per task, each line starting with "- ". If there is one task, write one or two sentences with no bullet points. Do not add recommendations.' },
     czesci: { nazwa: ['Części', 'Parts'], instrukcja: 'Field: Parts used. List the parts exactly as given, with quantities and codes unchanged. If there is more than one part, write one part per line starting with "- ". If there is one part, write it as a short name with no full stop. Do not add any other words.' },
+    // notatka głosowa (Grzegorz 30/11/2026): własny agent dla tekstu z rozpoznawania mowy (Parakeet), zamiast agenta „uwaga”
+    glos: { nazwa: ['Notatka głosowa', 'Voice note'], instrukcja: 'Field: Voice note. The text is a speech-to-text transcript of the engineer, usually in Polish, so it may contain filler words, false starts and repeated words. ' +
+      'Write it as one or two clear sentences. Leave out filler words, false starts and repetitions, but keep every fact. No bullet points. Do not add recommendations.' },
     uwaga: { nazwa: ['Uwaga w inspekcji', 'Inspection remark'], instrukcja: 'Field: Remark in an inspection report. The text is the engineer\'s notes, numbered in order. Write one or two well-built sentences; if there are several notes, write one coherent paragraph, keeping their order and not repeating the same information. No bullet points. Do not add recommendations.' },
     // czat (Grzegorz 27/11/2026): rozmowa z Gemmą jako inżynierem – pytania techniczne i handover głosem; własne zasady zamiast COMMON (odpowiada, nie tłumaczy)
     czat: { nazwa: ['Czat z Gemmą', 'Chat with Gemma'], wlasne: true, instrukcja: 'You are talking with a maintenance engineer at work. Answer in the language the engineer uses (Polish or English), clearly and briefly, using correct engineering terminology. ' +
@@ -35,14 +38,14 @@
       'If the engineer dictates a handover or a list of tasks, organise it into a clear handover in professional British English: group items by building (Tower A, Tower B, Pavilion) when buildings are mentioned, one bullet point per item starting with "- ", keep every fact, number and code exactly and add nothing. ' +
       'Output only your reply, with no preamble.' },
     // opis zdjęcia (Grzegorz 28/11/2026): zdjęcie + tytuł zlecenia, krokami i podsumowanie na końcu; własne zasady (wejściem jest zdjęcie, nie tekst)
-    zdjecie: { nazwa: ['Opis zdjęcia', 'Photo description'], wlasne: true, zdjecie: true, instrukcja: 'Field: Photo description for a maintenance job. You get one photo and the job title (it may be in Polish). ' +
+    zdjecie: { nazwa: ['Opis zdjęcia', 'Photo description'], wlasne: true, zdjecie: true, instrukcja: 'Field: Photo description for a maintenance job. You get one photo and the job title in English. ' +
       'The title only tells you which item to look at; it is not proof of a fault. Write in clear, professional British English, using correct engineering terminology, in these steps:\n' +
       '1. Item: find the main item on the photo, using the job title to decide which item it is. If it is not on the photo, say so and stop.\n' +
       '2. Description: describe the item as an engineer: what it is, its type and finish, and how it is fitted.\n' +
       '3. Defects on the item: the defects you can see on it. If the fault named in the title is not visible, say so plainly.\n' +
       '4. Surroundings: defects you can see around the item, such as the wall, floor, seals and fixings; if there are none, write "None visible".\n' +
       'Summary: one or two sentences that sum up steps 1 to 4.\n' +
-      'Describe only what you can see on the photo; do not add causes, assumptions or new facts, and do not give recommendations. Output only the steps and the summary, with no preamble.' },
+      'Describe only what you can see on the photo; do not add causes, assumptions or new facts, and do not give recommendations. Write only in English; never copy Polish words into the answer. Output only the steps and the summary, with no preamble.' },
     rekomendacja: { nazwa: ['Rekomendacja', 'Recommendation'], instrukcja: 'Field: Recommendation. Write only the recommendations the engineer gives in the text; do not invent other actions or recommendations. If there are two or more, write one per line starting with "- ". If there is one, write one sentence with no bullet points.' }
   };
   // stały prompt + słownik pojęć z Ustawienia → AI (Grzegorz 25/11/2026); słownik daje apka przez configure({ glossary }) (module-adapters.js)
@@ -102,7 +105,8 @@
     tytul = String(tytul || '').trim();
     if (!obraz) return Promise.reject(Error(w.OESTT('Dodaj zdjęcie.', 'Add a photo.')));
     if (!tytul) return Promise.reject(Error(w.OESTT('Wpisz tytuł zlecenia.', 'Type the job title.')));
-    return run('Job title: ' + tytul, 'zdjecie', obraz);
+    // tytuł najpierw po angielsku (to samo tłumaczenie co krótkie pola), żeby w opisie nie zostały polskie słowa (Grzegorz 28/11/2026)
+    return translate(tytul).then(function (en) { return run('Job title: ' + en, 'zdjecie', obraz); });
   }
   function translate(text, context) {
     return run('Translate this Polish text into English. Keep its form and length: a short label or name stays a short label, ' +
