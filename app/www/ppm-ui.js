@@ -49,7 +49,7 @@
     return { id: o.id, day: o.day || "", fam: o.fam || "", grupa: o.group || "", nazwa: o.name, znak: o.loc || "", czestotliwosc: czest(o.freq), formularz: o.form || "brak",
       status: { tryb: o.status }, termin: termin(o.due, o.left, o.dueDone),
       ikony: [{ rodzaj: "zdjecia", n: Math.min(o.photos || 0, 99) }, { rodzaj: "pytania", n: qa }].concat([{ rodzaj: "usterki", n: o.issues > 0 ? Math.min(o.issues, 99) : "", ton: "warning" }]) /* usterki: stałe miejsce także bez usterek */,
-      numer: o.no || "", przygaszony: !!o.plan, akcja: o.go || "" };
+      numer: o.fam ? "" : w.OESTKlocek.numer(o.no) /* klocek grupy rodziny nie jest zleceniem */, przygaszony: !!o.plan, akcja: o.go || "" };
   }
   function ppmCard(r) {
     var t = r.t, sh = P.short(t), k = kiData(t, r.due, r.left);

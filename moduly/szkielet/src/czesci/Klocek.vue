@@ -1,7 +1,7 @@
 <!-- Klocek listy – JEDEN w całej apce (Grzegorz 04/11 i 07/11/2026; 23/11: linia 1 = nazwa + numer zlecenia Vantify, pigułka statusu w linii 2): inspekcje, dzień w Kalendarzu, Reactive, grupy, raporty.
      Każde miejsce stałe; lista tylko podaje dane (zwykły obiekt z modułu), klocek niczego nie liczy:
        { id, grupa (kolor paska z lewej: fire/water/elec/mech/sub – kolory w szkielet.css), nazwa, znak ('TA', 'TB/L13'), czestotliwosc ('3M'), formularz ('brak'|'ok'|'blad'), status: { tryb } | { tekst, ton },
-         opis, termin: { tekst, ton: ''|'jutro'|'red' }, numer (zlecenie Vantify, linia 1 na prawo od nazwy, w całości – nazwa skracana „…”; linia 3 ma stałe miejsca jak na main, usterki z miejscem także bez usterek – Grzegorz 23/11: „Stałe miejsca, numer w 1. linii”), opisTon (kolor Ionic opisu – wtedy kursywą: szkielet.css, wyjątek w quality/wyjatki-ionic.json; np. status Vantify w Reactive, Grzegorz 26/11/2026), procent, ikony: [{ rodzaj: 'zdjecia'|'pytania'|'usterki'|'notatki'|'wysylka', n, ton }],
+         opis, termin: { tekst, ton: ''|'jutro'|'red' }, numer (zlecenie Vantify, linia 1 na prawo od nazwy, w całości – nazwa skracana „…”; linia 3 ma stałe miejsca jak na main, usterki z miejscem także bez usterek – Grzegorz 23/11: „Stałe miejsca, numer w 1. linii”), opisTon (kolor Ionic opisu – wtedy kursywą: szkielet.css, wyjątek w quality/wyjatki-ionic.json; np. status Vantify w Reactive, Grzegorz 26/11/2026), procent, ikony: [{ rodzaj: 'zdjecia'|'pytania'|'usterki'|'notatki'|'wysylka', n, ton, nieaktywna (miejsce zostaje, ikona i liczba przygaszone na szaro – nie dotyczy tego klocka, np. pytania w Reactive; Grzegorz 29/11/2026) }],
          miniatura (adres obrazka), przygaszony (planowane / gotowe na końcu), szary (szara ramka: Reactive „Nie interesuje mnie”), akcja ('Otwórz') }
      Wygląd jak dotąd (szkielet.css, .oest-klocek: szkło, pasek grupy z lewej, odstępy i separatory jak w moduly/klocek). Stuknięcie w dowolne miejsce: zdarzenie „wybierz” (bez strzałki z prawej – Grzegorz 23/11); przytrzymanie ~0,4 s: zdarzenie „przytrzymaj” (informacje o inspekcji). -->
 <template>
@@ -23,7 +23,7 @@
       <template v-if="k.termin"><ion-icon :icon="I.termin" aria-hidden="true"></ion-icon><span class="oest-kdt" :data-ton="k.termin.ton || undefined">{{ k.termin.tekst }}</span></template>
       <template v-for="(x, i) in widoczne" :key="i">
         <span v-if="x.rodzaj === 'usterki'" class="oest-kus" :data-pusty="pusty(x) || undefined"><ion-icon :icon="I.usterki" :data-ton="x.ton || undefined" aria-hidden="true"></ion-icon><strong data-rodzaj="usterki">{{ x.n }}</strong></span>
-        <template v-else><span class="oest-ksep"></span><ion-icon :icon="I[x.rodzaj] || I.punkt" :data-ton="x.ton || undefined" aria-hidden="true"></ion-icon><strong v-if="!x.sama" :data-rodzaj="x.rodzaj">{{ x.n }}</strong></template>
+        <template v-else><span class="oest-ksep"></span><ion-icon :icon="I[x.rodzaj] || I.punkt" :data-ton="x.ton || undefined" :data-nieaktywna="x.nieaktywna || undefined" aria-hidden="true"></ion-icon><strong v-if="!x.sama" :data-rodzaj="x.rodzaj" :data-nieaktywna="x.nieaktywna || undefined">{{ x.n }}</strong></template>
       </template>
     </div>
     <ion-progress-bar v-if="k.procent != null" :value="(k.procent || 0) / 100" :color="k.procent >= 100 ? 'success' : 'primary'"></ion-progress-bar>

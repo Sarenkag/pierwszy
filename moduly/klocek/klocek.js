@@ -16,5 +16,7 @@
     return { text: date + (rest ? " " + rest : ""), date: date, rest: rest, tone: tone };
   }
   function czest(f) { return f === "12M" ? "Y" : String(f || "").slice(0, 3); }
-  w.OESTKlocek = { termin: termin, czest: czest };
+  // numer zlecenia Vantify: brak = poziome kreski w tym samym miejscu (Grzegorz 29/11/2026) – inspekcje i Reactive
+  function numer(no) { return no ? String(no) : "– – – –"; }
+  w.OESTKlocek = { termin: termin, czest: czest, numer: numer };
 })(typeof window !== "undefined" ? window : globalThis);
