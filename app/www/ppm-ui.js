@@ -63,18 +63,19 @@
   // inspekcja spoza planu (bez zadania PPM): ten sam klocek, tylko nazwa – pozostałe miejsca puste
   function klocekInspekcji(t, nazwa) {
     if (!t) return klocek({ id: "", name: nazwa });
-    var due = P.due(t);
-    return ppmCard({ t: t, due: due, left: P.daysLeft(due) });
+    return ppmCard(ppmRow(t, today()));
   }
 
   // wiersze listy Inspekcji: termin i dzień w pasku (Gotowa zostaje w swoim dniu, zaległe na dziś)
   function ppmRows() {
     var t0 = today();
-    return P.naLiscie().map(function (t) {
-      var due = P.due(t), next = due, st = P.stage && P.stage(t);
-      if (st && st.period && P.zamknieta(st)) due = P.parse(st.period);
-      var left = P.daysLeft(due); return { t: t, due: due, next: next, left: left, day: due ? P.iso(left < 0 ? t0 : due) : "" };
-    });
+    return P.naLiscie().map(function (t) { return ppmRow(t, t0); });
+  }
+  // jeden wiersz: zakończona inspekcja zostaje przy swoim okresie (st.period), nie przy następnym terminie – lista i klocek nad kartą
+  function ppmRow(t, t0) {
+    var due = P.due(t), next = due, st = P.stage && P.stage(t);
+    if (st && st.period && P.zamknieta(st)) due = P.parse(st.period);
+    var left = P.daysLeft(due); return { t: t, due: due, next: next, left: left, day: due ? P.iso(left < 0 ? t0 : due) : "" };
   }
   // licznik pod dniem (Grzegorz 05/11): zakończone / wszystkie na ten dzień – ten sam na głównej i w Inspekcjach
   function ppmDayCounts(rows) {
