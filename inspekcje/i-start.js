@@ -40,6 +40,7 @@
 
   // ---------- wejście z listy PPM w apce (#ppm=id) ----------
   function renderPpmBar() {
+    renderKlocek();
     if (REC) {
       // odzyskana: zamiast terminu i etapu – fioletowa pigułka „Odzyskana” (Pigulka.vue), termin bez zmian
       document.querySelectorAll("[data-ui~=ppmbar]").forEach(function (el) { el.hidden = true; });

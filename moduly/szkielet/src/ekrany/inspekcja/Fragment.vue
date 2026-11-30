@@ -35,6 +35,7 @@
   <template v-else-if="d.rodzaj === 'komunikat'"><ion-text>{{ d.tytul }}</ion-text>{{ d.tekst }}</template>
   <template v-else-if="d.rodzaj === 'znacznik'"><ion-text v-html="d.html"></ion-text></template>
   <template v-else-if="d.rodzaj === 'pigulka'"><Pigulka :T="T" :tryb="d.tryb" /></template>
+  <template v-else-if="d.rodzaj === 'klocek'"><Klocek :T="T" :k="d.k" /></template><!-- klocek inspekcji nad kartą: ten sam co na liście, stuknięcie nic nie robi -->
 </template>
 <script setup>
 import MiniaturaInspekcji from '../../czesci/MiniaturaInspekcji.vue';
@@ -49,6 +50,7 @@ import StatusInspekcji from '../../czesci/StatusInspekcji.vue';
 import { uzyjKontrolera } from '../../czesci/kontroler.js';
 import Kafelki from '../../czesci/Kafelki.vue';
 import Pigulka from '../../czesci/Pigulka.vue';
+import Klocek from '../../czesci/Klocek.vue';
 const props = defineProps({ kontroler: Object, T: Function });
 const d = uzyjKontrolera(props.kontroler);
 </script>

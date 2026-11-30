@@ -10,22 +10,19 @@
 
     <!-- ↺ Przywróć inspekcję (jak na main, przywrócone 25.11.2026): pokazuje i obsługuje i-szkic.js (offerRestore) -->
     <ion-button id="restoreIns" expand="block" hidden data-en="↺ Restore inspection">↺ Przywróć inspekcję</ion-button>
-    <!-- Karta inspekcji (góra) – ten sam wygląd co karta grupy pytań i karta Wysyłka (Grzegorz 28/11/2026, propozycja v2: „jednolicie”):
-         nagłówek NaglowekKarty w 2 wierszach: nazwa; etap | termin · licznik | ⚙ ⋮, wiersze Imię / Data, rozmiar zdjęć i 4 równe kafelki.
+    <!-- Klocek inspekcji = ten sam klocek co na liście Inspekcji (Grzegorz 29–30/11/2026: „to ten sam klocek”), dane z OESTPpmUI.klocekInspekcji
+         (i-start.js); stuknięcie nic nie robi. Pod nim w karcie wiersz WierszKlocka: etap | ⚙ ⋮ (termin i licznik OK są w klocku).
          Kwadraciki (⚙, ⋮, kalendarz, aparat, notatka) = data-ui="kwadrat", jeden wygląd w szkielet.css. -->
+    <div id="iKlocek"></div>
     <ion-card data-ui="karta">
       <div data-ui="ihead">
-        <!-- Nagłówek = 2 wiersze (Grzegorz 28/11/2026): 1 = nazwa (bez „One Eastside” – zbędne); 2 = 3 kolumny: etap | termin (i licznik OK) | ⚙ ⋮ – na 320 px nic nie jest ściśnięte -->
-        <NaglowekKarty :ikona="clipboardOutline"><h2 id="formTyt"></h2>
-          <template #wiersz><ion-grid data-ui="iright" class="ion-no-padding"><ion-row class="ion-align-items-center">
-            <ion-col><div id="ppmStage" aria-label="Etap inspekcji" hidden></div><ion-text id="recPill" hidden></ion-text></ion-col>
-            <ion-col class="ion-text-center"><ion-chip outline color="tertiary" data-termin><strong id="iEnds"></strong></ion-chip><ion-chip outline color="success" id="iCntBox" title="OK / pytania"><ion-text id="iCnt"></ion-text>&nbsp;OK</ion-chip></ion-col>
-            <ion-col size="auto">
-              <ion-button data-ui="kwadrat" fill="outline" type="button" id="sendCfg" data-m="one" aria-label="Ustawienia wysyłki" data-en-aria-label="Sending settings"><ion-icon slot="icon-only" :icon="settingsOutline" aria-hidden="true"></ion-icon></ion-button>
-              <ion-button data-ui="kebab kwadrat" fill="outline" :aria-label="T('Opcje inspekcji', 'Inspection options')"><ion-icon slot="icon-only" :icon="ellipsisVertical" aria-hidden="true"></ion-icon></ion-button>
-            </ion-col>
-          </ion-row></ion-grid></template>
-        </NaglowekKarty>
+        <WierszKlocka>
+          <div id="ppmStage" aria-label="Etap inspekcji" hidden></div><ion-text id="recPill" hidden></ion-text>
+          <template #przyciski>
+            <ion-button data-ui="kwadrat" fill="outline" type="button" id="sendCfg" data-m="one" aria-label="Ustawienia wysyłki" data-en-aria-label="Sending settings"><ion-icon slot="icon-only" :icon="settingsOutline" aria-hidden="true"></ion-icon></ion-button>
+            <ion-button data-ui="kebab kwadrat" fill="outline" :aria-label="T('Opcje inspekcji', 'Inspection options')"><ion-icon slot="icon-only" :icon="ellipsisVertical" aria-hidden="true"></ion-icon></ion-button>
+          </template>
+        </WierszKlocka>
         <!-- Imię i Data: znaczniki na całą szerokość, data z prawej z kwadracikiem kalendarza (pole daty = klocek PoleDaty) -->
         <ion-list lines="full" data-ui="ileft">
           <ion-item><ion-checkbox id="nameOn" justify="start" label-placement="end" :checked="true"><ion-text id="nameTx">{{ T('Imię', 'Name') }}</ion-text></ion-checkbox></ion-item>
@@ -129,9 +126,10 @@
 
 <script setup>
 import { IonCard, IonCardContent, IonChip } from '@ionic/vue';
-import { ellipsisVertical, settingsOutline, clipboardOutline, mailOutline } from 'ionicons/icons';
+import { ellipsisVertical, settingsOutline, mailOutline } from 'ionicons/icons';
 import { IonGrid, IonRow, IonCol, IonButton, IonIcon, IonTitle, IonLabel, IonList, IonItem, IonCheckbox, IonText, IonNote, IonSelectOption, IonInput, IonTextarea } from '@ionic/vue';
 import NaglowekKarty from '../../czesci/NaglowekKarty.vue';
+import WierszKlocka from '../../czesci/WierszKlocka.vue';
 import WyborInspekcji from '../../czesci/WyborInspekcji.vue';
 import KafelZdjecia from '../../czesci/KafelZdjecia.vue';
 import DodajZdjecie from '../../czesci/DodajZdjecie.vue';

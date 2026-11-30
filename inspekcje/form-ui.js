@@ -6,7 +6,6 @@
   var $ = function (id) { return document.getElementById(id); };
   var form = $("v-form"); if (!form) return;
   // tytuł formularza jest w górnym pasku ramy (i-ekrany.js: OESTRama.ustaw); ⋮ i jego menu – w rzędzie ekranu pod paskiem (czesci/AkcjeEkranu.vue)
-  var bar = form.querySelector("[data-ui~=ppmbar]");
 
   // ---- menu ⋮ (małe menu w rogu, bez przechodzenia na inny ekran) ----
   var kb = form.querySelector("[data-ui~=kebab]");
@@ -53,22 +52,10 @@
   $("ckTitle").addEventListener("click", function () { $("ck").hidden = !$("ck").hidden; });
 
   function syncHead() {
-    // licznik = ile OK z pytań w użyciu (N/A nie liczy się do sumy), np. jedno NIE → 7/8
-    var rows = $("ck").querySelectorAll("[data-ui~=ck-row]"), ok = 0, used = 0;
-    Array.prototype.forEach.call(rows, function (r) {
-      var st = r.dataset.state;
-      if (st === "na") return; used++; if (st === "ok") ok++;
-    });
-    $("iCnt").textContent = ok + "/" + used;
-    $("iCntBox").hidden = !rows.length || $("ck").closest("[data-ui~=panel]").hidden; // pytania wyłączone w tej inspekcji: bez licznika
-    var b = bar && bar.querySelector("[data-termin]");
-    $("iEnds").textContent = b ? b.textContent : "";
-    $("iEnds").closest("ion-chip").hidden = !$("iEnds").textContent; // bez terminu: bez pustej pigułki
-    if (b && b.dataset.alt && window.OESTPodmien) OESTPodmien.miejsce($("iEnds"), b.dataset.alt); // termin PL/EN w tym samym miejscu: etap obok nie skacze
+    // licznik OK i termin są w klocku inspekcji (renderKlocek, tytul-etap.js) – tu tylko Imię
     $("nameTx").textContent = $("nameOn").checked ? (pd.value || window.OESTT("Imię", "Name")) : window.OESTT("Imię", "Name");
   }
   new MutationObserver(syncHead).observe($("ck"), { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] });
-  if (bar) new MutationObserver(syncHead).observe(bar, { childList: true, subtree: true });
 
   // szkic wczytany (index.html → restoreDraft): Name/Date, notatka i licznik według zapisu
   form.addEventListener("oest:restored", function () {
