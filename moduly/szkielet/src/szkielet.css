@@ -276,7 +276,6 @@ ion-avatar.oest-logo .oest-inicjaly { border-radius: 14px; font-size: .85rem; }
 ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 34px; height: 34px; min-width: 34px; margin-left: 6px; --padding-start: 4px; --padding-end: 4px; --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: var(--line); --background: var(--panel); overflow: visible; }
 ion-button.oest-ikona ion-badge { position: absolute; top: -8px; right: -8px; border-radius: 10px; }
 .oest-lampki { display: flex; align-items: center; flex-wrap: nowrap; box-sizing: border-box; height: var(--oest-linia-stanu); overflow: hidden; padding: 4px 10px 14px; } /* stała wysokość, zawsze jedna linia (Grzegorz 30/11/2026); za długi napis kończy się „…” */
-.oest-lampki ion-chip ion-label { overflow: hidden; text-overflow: ellipsis; }
 .oest-lampki ion-chip, .oest-lampki ion-chip.ion-color { min-width: 0; flex: 0 1 auto; --background: transparent; background: transparent; margin: 0 4px; padding: 0 6px; border: 0; font-size: .85rem; }
 .oest-lampki ion-chip:last-child { margin-left: auto; }
 .oest-lampki ion-chip ion-icon { font-size: var(--oest-ikona-kropka); margin-right: 6px; }
