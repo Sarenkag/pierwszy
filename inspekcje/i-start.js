@@ -38,15 +38,6 @@
     return online() ? loadSetup() : tplState(window.OESTT("brak sieci", "no network"));
   }).then(function () { if (cfg.auto) sendQueue(); });
 
-  // ---------- klocek inspekcji nad kartą ----------
-  // ten sam klocek co na liście Inspekcji (Grzegorz 29–30/11/2026): dane z OESTPpmUI.klocekInspekcji (app/www/ppm-ui.js), część Klocek.vue przez Fragment;
-  // stuknięcie nic nie robi (etap i ⚙ ⋮ w wierszu pod klockiem – WierszKlocka.vue). nazwa: zapamiętana przy otwarciu formularza.
-  var klocekNazwa = "";
-  function renderKlocek(nazwa) {
-    if (nazwa != null) klocekNazwa = nazwa;
-    widokInspekcji("iKlocek", "fragment", { rodzaj: "klocek", k: OESTPpmUI.klocekInspekcji(cur.ppm, klocekNazwa) });
-  }
-
   // ---------- wejście z listy PPM w apce (#ppm=id) ----------
   function renderPpmBar() {
     renderKlocek();

@@ -9,6 +9,14 @@ function tytul() {
   OESTRama.ustaw({ tytul: t || "" });
 }
 
+// klocek inspekcji nad kartą = ten sam klocek co na liście Inspekcji (Grzegorz 29–30/11/2026): dane z OESTPpmUI.klocekInspekcji (app/www/ppm-ui.js),
+// część Klocek.vue przez Fragment „klocek”; stuknięcie nic nie robi (etap i ⚙ ⋮ w wierszu pod klockiem – WierszKlocka.vue). Nazwa zapamiętana przy otwarciu formularza.
+var klocekNazwa = "";
+function renderKlocek(nazwa) {
+  if (nazwa != null) klocekNazwa = nazwa;
+  widokInspekcji("iKlocek", "fragment", { rodzaj: "klocek", k: OESTPpmUI.klocekInspekcji(cur.ppm, klocekNazwa) });
+}
+
 // etap w nagłówku inspekcji: wybór w klocku StatusInspekcji (czesci/StatusInspekcji.vue, przez Fragment „etap”, i-start.js)
 function zmienEtap(wybor) {
   var tt = cur.ppm; if (!tt || wybor === "queued" || wybor === "sent") return;

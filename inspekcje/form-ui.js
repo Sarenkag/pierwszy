@@ -52,7 +52,7 @@
   $("ckTitle").addEventListener("click", function () { $("ck").hidden = !$("ck").hidden; });
 
   function syncHead() {
-    // licznik OK i termin są w klocku inspekcji (renderKlocek, i-start.js) – tu tylko Imię
+    // licznik OK i termin są w klocku inspekcji (renderKlocek, tytul-etap.js) – tu tylko Imię
     $("nameTx").textContent = $("nameOn").checked ? (pd.value || window.OESTT("Imię", "Name")) : window.OESTT("Imię", "Name");
   }
   new MutationObserver(syncHead).observe($("ck"), { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] });
