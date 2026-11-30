@@ -55,24 +55,22 @@ public class VantifyPlugin extends Plugin {
         startActivityForResult(call, i, "done");
     }
 
-    // Przyciski Vantify (Grzegorz 18/11/2026 „Tak”, PROD-038): jedno zadanie w ukrytym oknie Vantify (vantify-akcje.js):
-    // op create | close | status. Wzory zapytań (nauczone w oknie Vantify w apce) dokłada telefon; apka ich nie widzi.
-    // Wynik: {status:"ok"|"nowzor"|"differs"|"login"|"error", …}. Zawsze tylko jedno okno naraz.
-    @PluginMethod public void action(PluginCall call) {
-        Activity a = getActivity();
-        JSObject act = call.getObject("action");
-        if (a == null || act == null) { call.reject("VANTIFY_ACTION"); return; }
-        String wz = Wzory.load(getContext()).toString(), payload = act.toString();
-        a.runOnUiThread(() -> {
-            if (Sync.current != null) { call.reject("VANTIFY_BUSY"); return; }
-            Sync.current = new Sync(a, call, "action", "window.__oestAction=" + payload + ";window.__oestWzory=" + wz + ";"); Sync.current.limit = Sync.actionLimit(act); Sync.current.start();
+    // Przyciski Vantify (Grzegorz 18/11/2026 „Tak”, PROD-038; bez strony w tle – Grzegorz 29/11/2026 „Tak”): zadanie
+    // (create | close | status | …) prowadzi ekran apki (vantify-akcje.js, OESTVantifyAkcje.run), a każde zapytanie idzie tędy,
+    // wprost do serwera Vantify (VantifyApi: logowanie zapisanym loginem i hasłem, klucz tylko w pamięci telefonu).
+    // Wejście: {method, url, body?, form?}. Wynik: {code, text} | {code:0, error:"login"|"bad"|"net"|"url"}.
+    private final java.util.concurrent.ExecutorService net = java.util.concurrent.Executors.newSingleThreadExecutor();
+    @PluginMethod public void request(PluginCall call) {
+        String m = call.getString("method", "GET"), u = call.getString("url", ""), b = call.getString("body", null);
+        JSObject form = call.getObject("form", null);
+        net.execute(() -> {
+            try { call.resolve(JSObject.fromJSONObject(VantifyApi.request(getContext(), m, u, b, form))); }
+            catch (Exception e) { call.reject("VANTIFY_REQUEST"); }
         });
     }
-    // które wzory już są w telefonie (bez treści): {create, commence, complete, attach, update}
+    // wzory zapytań z tego telefonu (nauczone w oknie Vantify w apce): {create, commence, complete, attach, update} – tylko te, które są
     @PluginMethod public void wzory(PluginCall call) {
-        JSONObject w = Wzory.load(getContext()); JSObject o = new JSObject();
-        for (String k : new String[] { "create", "commence", "complete", "attach", "update" }) o.put(k, w.has(k));
-        call.resolve(o);
+        try { call.resolve(JSObject.fromJSONObject(Wzory.load(getContext()))); } catch (Exception e) { call.resolve(new JSObject()); }
     }
 
     // Wzory zapytań Vantify (PROD-038): tylko w tym telefonie, poza kopią zapasową (noBackupFilesDir), bez Summary, Description, dat i plików.
@@ -100,7 +98,7 @@ public class VantifyPlugin extends Plugin {
         // więc zapisane hasło nie trafia do dwóch formularzy logowania równocześnie (blokada konta)
         // mode "explore" = „Zbadaj automatycznie”: to samo ukryte okno, tylko odczyt, dłuższy limit czasu, wynik = zapis „Zbadaj”
         String mode = "explore".equals(call.getString("mode", "")) ? "explore" : "list";
-        a.runOnUiThread(() -> { if (Sync.current != null && Sync.current.join(call, mode)) return; Sync.current = new Sync(a, call, mode, ""); Sync.current.start(); });
+        a.runOnUiThread(() -> { if (Sync.current != null && Sync.current.join(call, mode)) return; Sync.current = new Sync(a, call, mode); Sync.current.start(); });
     }
 
     // Zapamiętany login i hasło (Grzegorz 10/11/2026): zapis z Ustawień, odczyt bez hasła, usunięcie. Szczegóły: VantifyLogin.
@@ -132,10 +130,7 @@ public class VantifyPlugin extends Plugin {
     private JSObject info() { try { return JSObject.fromJSONObject(VantifyLogin.info(getContext())); } catch (Exception e) { return new JSObject(); } }
 
     static final class Sync {
-        static final long TIMEOUT = 60000, TIMEOUT_EXPLORE = 600000, TIMEOUT_ACTION = 180000, PER_FILE = 60000, MAX_ACTION = 900000;
-        // zakładanie ze zdjęciami przed (20/11/2026): każde zdjęcie to 2 zapytania – czas rośnie z liczbą zdjęć, najwyżej 15 min (przegląd Codex #166)
-        static long actionLimit(JSObject act) { org.json.JSONArray f = act.optJSONArray("files"); int n = f == null ? 0 : f.length(); return Math.min(MAX_ACTION, TIMEOUT_ACTION + PER_FILE * n); }
-        long limit = TIMEOUT_ACTION;
+        static final long TIMEOUT = 60000, TIMEOUT_EXPLORE = 600000;
         private String asset(String p) throws Exception {
             try (InputStream in = a.getAssets().open(p)) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); return new String(o.toByteArray(), StandardCharsets.UTF_8); }
         }
@@ -143,13 +138,13 @@ public class VantifyPlugin extends Plugin {
         private final Activity a; private final java.util.List<PluginCall> calls = new java.util.ArrayList<>();
         private final Handler h = new Handler(Looper.getMainLooper());
         private WebView web; private String script = ""; private volatile String host = ""; private boolean finished;
-        private final boolean explore, action; private final String mode, pre;
-        Sync(Activity a, PluginCall call, String mode, String pre) { this.a = a; this.mode = mode; this.pre = pre; explore = "explore".equals(mode); action = "action".equals(mode); calls.add(call); }
-        // trwające okno: to samo zadanie (odczyt listy, Zbadaj) dołącza; inne zadanie albo przycisk Vantify – odrzucone („spróbuj za chwilę”)
-        boolean join(PluginCall c, String m) { if (finished) return false; if (action || !m.equals(mode)) { c.reject("VANTIFY_BUSY"); return true; } calls.add(c); return true; }
+        private final boolean explore; private final String mode;
+        Sync(Activity a, PluginCall call, String mode) { this.a = a; this.mode = mode; explore = "explore".equals(mode); calls.add(call); }
+        // trwające okno: to samo zadanie (odczyt listy, Zbadaj) dołącza; inne zadanie – odrzucone („spróbuj za chwilę”)
+        boolean join(PluginCall c, String m) { if (finished) return false; if (!m.equals(mode)) { c.reject("VANTIFY_BUSY"); return true; } calls.add(c); return true; }
 
         void start() {
-            try { script = (explore ? "window.__oestMode='explore';" + asset("public/vantify-rejestr.js") : action ? "window.__oestMode='action';" + pre + asset("public/vantify-akcje.js") : "") + asset("public/vantify-sync.js"); }
+            try { script = (explore ? "window.__oestMode='explore';" + asset("public/vantify-rejestr.js") : "") + asset("public/vantify-sync.js"); }
             catch (Exception e) { finish("{\"status\":\"error\",\"code\":\"asset\"}"); return; }
             web = new WebView(a);
             CookieManager.getInstance().setAcceptCookie(true);
@@ -166,7 +161,7 @@ public class VantifyPlugin extends Plugin {
             ((ViewGroup) a.getWindow().getDecorView()).addView(web, new FrameLayout.LayoutParams(1, 1));
             // Zbadaj trwa minuty: ekran nie gaśnie, bo uśpiony telefon wstrzymuje okno (Zbadaj 11/11: 20 min przerwy po 150 odczytach)
             if (explore) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            h.postDelayed(() -> finish("{\"status\":\"timeout\"}"), explore ? TIMEOUT_EXPLORE : action ? limit : TIMEOUT);
+            h.postDelayed(() -> finish("{\"status\":\"timeout\"}"), explore ? TIMEOUT_EXPLORE : TIMEOUT);
             web.loadUrl(VantifyActivity.START + "#/user/jobs");
         }
 

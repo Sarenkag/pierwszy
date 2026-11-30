@@ -1,5 +1,6 @@
 // Przyciski Vantify na karcie Reactive (Grzegorz 18/11/2026 „Tak”, PROD-038): założenie zlecenia, Commence + Complete z Job Sheet,
-// odczyt statusu. Wszystko w ukrytym oknie Vantify (VantifyPlugin.action) z zalogowaniem Grzegorza; token zostaje w oknie.
+// odczyt statusu. Zapytania idą przez telefon wprost do serwera Vantify (VantifyPlugin.request, Grzegorz 29/11/2026 „Tak”);
+// login, hasło i klucz zostają w telefonie (VantifyApi), ekran apki ich nie widzi.
 // Skąd wiemy, co wysłać: zapis „Zbadaj” 18/11/2026. Commence, Complete z plikiem i Files → Add są w apce wbudowane z tego zapisu
 // (Grzegorz 20/11/2026: „całe badanie jest zapisane” – bez nauki w oknie). Założenie (create) potrzebuje wartości, które zapis
 // ukrył (kontakt, grupa, wykonawca), więc uczy się raz z okna Vantify; „Send update” nie ma w zapisie – też raz z okna.
@@ -141,54 +142,24 @@
     return l.map(function (d) { var h = d && d._links && d._links.self && (d._links.self.href || d._links.self); return typeof h === "string" && h.indexOf("/documenttypes/") >= 0 ? h.replace(/^https?:\/\/[^/]+/, "") : d && d.id != null ? "/documenttypes/" + d.id : ""; }).filter(Boolean);
   }
   function brief(j) { return j ? { id: j.id, status: j.status, final: !!j.is_final_status, summary: j.summary || "" } : null; }
-  var api = { op: op, wzor: wzor, built: built, fmt: fmt, docDate: docDate, create: create, priorities: priorities, jobgroups: jobgroups, path: path, commence: commence, complete: complete, attach: attach, message: message, check: check, brief: brief, errText: errText };
-  if (typeof window === "undefined" && typeof module === "object" && module.exports) { module.exports = api; return; }
-  g.OESTVantifyAkcje = api;
-
-  // ---------- okno Vantify w apce (VantifyActivity): nauka wzoru z działań Grzegorza ----------
-  // Tylko udane zapytania (2xx) do trzech adresów. Do telefonu idzie wzór (bez tekstów) i numer zlecenia.
-  var B = g.OESTVantifyBridge, X = g.XMLHttpRequest && g.XMLHttpRequest.prototype;
-  if (B && B.wzor && X && !g.__oestWzor) {
-    g.__oestWzor = 1;
-    var o0 = X.open, s0 = X.send;
-    X.open = function (m, u) { this.__oestOp = op(m, u); this.__oestUrl = String(u); return o0.apply(this, arguments); };
-    X.send = function (body) {
-      var x = this, kind = x.__oestOp;
-      if (kind && typeof body === "string") x.addEventListener("loadend", function () {
-        if (x.status < 200 || x.status > 299) return;
-        try {
-          var t = wzor(kind, JSON.parse(body)), id = null;
-          if (kind === "create") { try { id = JSON.parse(x.responseText).id; } catch (e) {} }
-          else id = Number((/\/jobs\/(\d+)\//.exec(x.__oestUrl) || [])[1]) || null;
-          // dodanie pliku: do karty idzie też adres dodanego pliku („numer|adres”), żeby apka potwierdziła go odczytem (przegląd Codex #167)
-          if (kind === "attach" && id) { var fb = JSON.parse(body), fh = fb && fb._links && fb._links.file && fb._links.file.href; id = fh ? id + "|" + fh : null; }
-          B.wzor(kind, t ? JSON.stringify(t) : "", String(id || ""));
-        } catch (e) {}
-      });
-      return s0.apply(this, arguments);
-    };
-  }
-
-  // ---------- ukryte okno (VantifyPlugin.action): wykonanie ----------
-  // vantify-sync.js woła __oestAkcja(baza API, token, out), gdy strona Vantify już działa (zalogowanie sprawdzone).
-  g.__oestAkcja = function (base, auth, out) {
-    var a = g.__oestAction || {}, W = g.__oestWzory || {}, site = a.site || 6324, done = false;
+  // ---------- zadanie przycisku Vantify (VantifyPlugin.request): wykonanie ----------
+  // Ekran apki (reactive-vantify.js) woła run(zadanie, wzory, http); http(metoda, adres, treść JSON, formularz pliku) idzie przez
+  // telefon wprost do serwera Vantify (Grzegorz 29/11/2026 „Tak”: bez strony Vantify w tle). Wynik: {status:"ok"|"nowzor"|"differs"|"login"|"error", …}.
+  function run(a, W, http) {
+   return new Promise(function (resolve) {
+    a = a || {}; W = W || {};
+    var site = a.site || 6324, done = false, out = resolve;
     function end(r) { if (!done) { done = true; out(r); } }
+    // jedno zapytanie przez telefon (VantifyPlugin.request → VantifyApi): wynik {code, text} albo {code:0, error}
     function req(m, u, body, form) {
-      return new Promise(function (res, rej) {
-        var x = new g.XMLHttpRequest(); x.open(m, /^https:/.test(u) ? u : base + u);
-        if (!form) { x.setRequestHeader("Accept", "application/json"); if (API.test(/^https:/.test(u) ? u : base + u)) x.setRequestHeader("Authorization", auth); }
-        if (body && !form) x.setRequestHeader("Content-Type", "application/json");
-        x.onload = function () {
-          var j = null; try { j = x.responseText ? JSON.parse(x.responseText) : null; } catch (e) {}
-          if (x.status === 401) return rej({ code: "login" });
-          if (x.status < 200 || x.status > 299) return rej({ code: "http" + x.status, msg: errText(j, x.responseText) });
-          res(j);
-        };
-        x.onerror = function () { rej({ code: "net" }); };
-        x.timeout = 60000; x.ontimeout = function () { rej({ code: "timeout" }); };
-        x.send(form || (body ? JSON.stringify(body) : null));
-      });
+      return Promise.resolve().then(function () { return http(m, u, body ? JSON.stringify(body) : null, form || null); }).then(function (r) {
+        r = r || {};
+        if (r.error === "login" || r.error === "bad" || r.code === 401) throw { code: "login" };
+        if (r.error || !r.code) throw { code: "net" };
+        var j = null; try { j = r.text ? JSON.parse(r.text) : null; } catch (e) {}
+        if (r.code < 200 || r.code > 299) throw { code: "http" + r.code, msg: errText(j, r.text) };
+        return j;
+      }, function () { throw { code: "net" }; });
     }
     function job(id) { return req("GET", "/sites/" + site + "/jobs/" + id); }
     // czy plik (Job Sheet) jest przy zleceniu: po adresie pliku albo po tytule (przegląd Codex #146 – sprawdzane też później, przy „sprawdź”)
@@ -215,19 +186,15 @@
     function rejected(e) { return e && /^http4\d\d$/.test(e.code || "") && e.code !== "http401"; }
     // plik do Vantify jak strona: POST /files (opis) → formularz do Google Storage z polityką z odpowiedzi; wynik: adres pliku i linki
     function upload(f) {
-      var bin = g.atob(f.b64), n = bin.length, u8 = new Uint8Array(n); for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
-      var blob = new g.Blob([u8], { type: f.type });
-      return req("POST", "/files", { title: f.title, filename: f.name, type: blob.type, size: blob.size }).then(function (r) {
+      var size = Math.floor(String(f.b64 || "").replace(/[^A-Za-z0-9+/]/g, "").length * 3 / 4); // bez znaków „=”: dokładna liczba bajtów
+      return req("POST", "/files", { title: f.title, filename: f.name, type: f.type, size: size }).then(function (r) {
         var href = r && r._links && r._links.file && r._links.file.href, remote = r && r._links && r._links.remote && r._links.remote.href, pol = r && r.policy;
         if (!href || !remote || !pol) throw { code: "upload-shape" };
-        var fd = new g.FormData(); Object.keys(pol).forEach(function (k) { fd.append(k, pol[k]); }); fd.append("file", blob, f.name);
-        return req("POST", remote, null, fd).then(function () { return { href: href, file: r._links.file, resource: r._links.resource || {} }; });
+        return req("POST", remote, null, { fields: pol, file: { b64: f.b64, name: f.name, type: f.type } }).then(function () { return { href: href, file: r._links.file, resource: r._links.resource || {} }; });
       });
     }
     function fail(e) { end({ status: e && e.code === "login" ? "login" : "error", code: (e && e.code) || "error", msg: (e && e.msg) || "", step: step }); }
     var step = a.op || "";
-    // to samo zadanie wysłane drugi raz (np. strona przeładowała się w trakcie) nie zakłada drugiego zlecenia
-    try { if (a.nonce && g.sessionStorage.getItem("oestAkcja:" + a.nonce)) return end({ status: "error", code: "repeat" }); if (a.nonce) g.sessionStorage.setItem("oestAkcja:" + a.nonce, "1"); } catch (e) {}
     if (a.op === "status") {
       var ids = (a.ids || []).slice(0, 20), got = [];
       return ids.reduce(function (p, id) { return p.then(function () { return job(id).then(function (j) { var b = brief(j); return (a.fileTitle ? hasFile(j, a.fileTitle).then(function (s) { b.fileSeen = s; }) : Promise.resolve()).then(function () { return a.fileHrefs ? seenOf(j, a.fileHrefs).then(function (l) { b.seenHrefs = l; }) : null; }).then(function () { return a.messageText ? hasMessage(j, a.messageText).then(function (s) { b.messageSeen = s; }) : null; }).then(function () { got.push(b); }); }, function (e) { if (e.code === "login") throw e; got.push({ id: id, error: e.code }); }); }); }, Promise.resolve())
@@ -371,5 +338,34 @@
       });
     }
     end({ status: "error", code: "op" });
-  };
+   });
+  }
+  var api = { op: op, wzor: wzor, built: built, fmt: fmt, docDate: docDate, create: create, priorities: priorities, jobgroups: jobgroups, path: path, commence: commence, complete: complete, attach: attach, message: message, check: check, brief: brief, errText: errText, run: run };
+  if (typeof window === "undefined" && typeof module === "object" && module.exports) { module.exports = api; return; }
+  g.OESTVantifyAkcje = api;
+
+  // ---------- okno Vantify w apce (VantifyActivity): nauka wzoru z działań Grzegorza ----------
+  // Tylko udane zapytania (2xx) do trzech adresów. Do telefonu idzie wzór (bez tekstów) i numer zlecenia.
+  var B = g.OESTVantifyBridge, X = g.XMLHttpRequest && g.XMLHttpRequest.prototype;
+  if (B && B.wzor && X && !g.__oestWzor) {
+    g.__oestWzor = 1;
+    var o0 = X.open, s0 = X.send;
+    X.open = function (m, u) { this.__oestOp = op(m, u); this.__oestUrl = String(u); return o0.apply(this, arguments); };
+    X.send = function (body) {
+      var x = this, kind = x.__oestOp;
+      if (kind && typeof body === "string") x.addEventListener("loadend", function () {
+        if (x.status < 200 || x.status > 299) return;
+        try {
+          var t = wzor(kind, JSON.parse(body)), id = null;
+          if (kind === "create") { try { id = JSON.parse(x.responseText).id; } catch (e) {} }
+          else id = Number((/\/jobs\/(\d+)\//.exec(x.__oestUrl) || [])[1]) || null;
+          // dodanie pliku: do karty idzie też adres dodanego pliku („numer|adres”), żeby apka potwierdziła go odczytem (przegląd Codex #167)
+          if (kind === "attach" && id) { var fb = JSON.parse(body), fh = fb && fb._links && fb._links.file && fb._links.file.href; id = fh ? id + "|" + fh : null; }
+          B.wzor(kind, t ? JSON.stringify(t) : "", String(id || ""));
+        } catch (e) {}
+      });
+      return s0.apply(this, arguments);
+    };
+  }
+
 })(typeof window !== "undefined" ? window : this);
