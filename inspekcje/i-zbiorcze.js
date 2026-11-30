@@ -147,7 +147,7 @@
     all.forEach(function (d) { if ((cur.restOk || batch.items[d.code]) && locs.indexOf(d.loc) < 0) locs.push(d.loc); });
     cur.loc = locs.join(", "); cur.where = cur.loc;
     tytulFormularza = t.batch; tytul();
-    $("formTyt").textContent = t.name;
+    renderKlocek(t.name);
     if (Object.keys(batch.items).some(function (c) { return batch.items[c].fails; })) $("ov").value = "Requires attention";
     formMode();
     var jobs = [];

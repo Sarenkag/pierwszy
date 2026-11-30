@@ -49,7 +49,7 @@
     return { id: o.id, day: o.day || "", fam: o.fam || "", grupa: o.group || "", nazwa: o.name, znak: o.loc || "", czestotliwosc: czest(o.freq), formularz: o.form || "brak",
       status: { tryb: o.status }, termin: termin(o.due, o.left, o.dueDone),
       ikony: [{ rodzaj: "zdjecia", n: Math.min(o.photos || 0, 99) }, { rodzaj: "pytania", n: qa }].concat([{ rodzaj: "usterki", n: o.issues > 0 ? Math.min(o.issues, 99) : "", ton: "warning" }]) /* usterki: stałe miejsce także bez usterek */,
-      numer: o.no || "", przygaszony: !!o.plan, akcja: o.go || "" };
+      numer: o.fam ? "" : w.OESTKlocek.numer(o.no) /* klocek grupy rodziny nie jest zleceniem */, przygaszony: !!o.plan, akcja: o.go || "" };
   }
   function ppmCard(r) {
     var t = r.t, sh = P.short(t), k = kiData(t, r.due, r.left);
@@ -59,14 +59,23 @@
     return klocek({ id: t.id, group: t.group, no: job ? job.no : "", day: r.due ? P.iso(r.due) : "", name: sh.name, status: k.tryb, loc: k.loc.code, freq: k.freq, form: k.form,
       due: r.due, left: r.left, dueDone: k.done, photos: k.photos, qa: k.qa, issues: k.issues, go: go });
   }
+  // klocek inspekcji nad kartą formularza (inspekcje/i-start.js renderKlocek): TEN SAM przepis co na liście (Grzegorz 29–30/11/2026);
+  // inspekcja spoza planu (bez zadania PPM): ten sam klocek, tylko nazwa – pozostałe miejsca puste
+  function klocekInspekcji(t, nazwa) {
+    if (!t) return klocek({ id: "", name: nazwa });
+    return ppmCard(ppmRow(t, today()));
+  }
+
   // wiersze listy Inspekcji: termin i dzień w pasku (Gotowa zostaje w swoim dniu, zaległe na dziś)
   function ppmRows() {
     var t0 = today();
-    return P.naLiscie().map(function (t) {
-      var due = P.due(t), next = due, st = P.stage && P.stage(t);
-      if (st && st.period && P.zamknieta(st)) due = P.parse(st.period);
-      var left = P.daysLeft(due); return { t: t, due: due, next: next, left: left, day: due ? P.iso(left < 0 ? t0 : due) : "" };
-    });
+    return P.naLiscie().map(function (t) { return ppmRow(t, t0); });
+  }
+  // jeden wiersz: zakończona inspekcja zostaje przy swoim okresie (st.period), nie przy następnym terminie – lista i klocek nad kartą
+  function ppmRow(t, t0) {
+    var due = P.due(t), next = due, st = P.stage && P.stage(t);
+    if (st && st.period && P.zamknieta(st)) due = P.parse(st.period);
+    var left = P.daysLeft(due); return { t: t, due: due, next: next, left: left, day: due ? P.iso(left < 0 ? t0 : due) : "" };
   }
   // licznik pod dniem (Grzegorz 05/11): zakończone / wszystkie na ten dzień – ten sam na głównej i w Inspekcjach
   function ppmDayCounts(rows) {
@@ -207,6 +216,6 @@
   w.addEventListener("storage", function (e) { if (!e.key || /^oest\.ppm\./.test(e.key)) zmiana(); });
   w.document.addEventListener("visibilitychange", function () { if (!w.document.hidden) zmiana(); });
 
-  w.OESTPpmUI = { ppmDane: ppmDane, dzien: dzien, ustawDzien: ustawDzien, filtry: filtry, wybierz: wybierz, info: info, kalDane: kalDane, kalMiesiac: kalMiesiac, kalDzien: kalDzien,
+  w.OESTPpmUI = { klocekInspekcji: klocekInspekcji, ppmDane: ppmDane, dzien: dzien, ustawDzien: ustawDzien, filtry: filtry, wybierz: wybierz, info: info, kalDane: kalDane, kalMiesiac: kalMiesiac, kalDzien: kalDzien,
     dniPaska: dniPaska, termin: termin, czest: czest, licznikDzis: licznikDzis, powrot: powrot, calShift: calShift, dayName: dayName, goInsp: goInsp };
 })(window);
