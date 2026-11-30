@@ -15,7 +15,8 @@ import org.json.JSONObject;
 
 // Zapamiętany login i hasło do Vantify (Grzegorz 10/11/2026: „zapiszę login i hasło, żeby apka nie musiała mnie pytać,
 // jak logowanie wygaśnie”). Hasło zaszyfrowane kluczem z sejfu Androida (Keystore): klucz nie opuszcza telefonu, więc
-// kopia zapasowa ani inna apka go nie odczyta. Hasło czyta ukryte okno Vantify; ekran apki dostaje je tylko po „Pokaż”.
+// kopia zapasowa ani inna apka go nie odczyta. Hasło czytają ukryte okno Vantify (lista, Zbadaj)
+// i VantifyApi (przyciski Vantify, wprost do serwera); ekran apki dostaje je tylko po „Pokaż”.
 // „bad” = Vantify odrzucił zapisane hasło: apka nie próbuje drugi raz (blokada konta), czeka na nowe hasło.
 final class VantifyLogin {
     private static final String KEY = "oest_vantify_login", PREFS = "oest_vantify_login";
