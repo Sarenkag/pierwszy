@@ -23,6 +23,12 @@
     },
     {
       "file": "app/tests/bot-vantify.test.cjs"
+    },
+    {
+      "file": "app/tests/model.test.cjs"
+    },
+    {
+      "file": "app/tests/notatki-glos.test.cjs"
     }
   ],
   "browser": [],

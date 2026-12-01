@@ -10,10 +10,11 @@ Funkcje:
   - `description` – Description w Vantify: co jest nie tak / co zrobić, 1–3 zdania;
   - `opis` – Job Sheet, opis pracy: wszystkie notatki (pisane i głosowe) w JEDEN tekst; punktory „- ” przy kilku czynnościach;
   - `czesci` – Części: lista bez zmian w ilościach i kodach; punktory przy kilku;
+  - `glos` – Notatka głosowa (tekst z rozpoznawania mowy): 1–2 zdania, bez „eee”, powtórzeń i urwanych początków, wszystkie fakty zostają (Grzegorz 30/11/2026);
   - `uwaga` – Uwaga w inspekcji: 1–2 zdania albo jeden akapit z kilku notatek;
   - `rekomendacja` – tylko zalecenia, które poda inżynier; punktory przy kilku.
   Agent pracuje **tylko na oryginale Grzegorza** podanym w wywołaniu – nigdy na wyniku innego agenta ani swoim wcześniejszym. `context` (np. nazwa inspekcji) tylko do doboru słownictwa; `reference` – polski oryginał pomocniczo.
-- `OESTModel.opiszZdjecie(tytuł zlecenia, zdjęcie base64)` → **opis zdjęcia (Grzegorz 28/11/2026)**, agent `zdjecie` (rola inżyniera + własna instrukcja + słownik): krokami – 1 przedmiot (wg tytułu), 2 opis, 3 usterki przedmiotu, 4 usterki otoczenia – i na końcu podsumowanie. Tytuł tylko mówi, na co patrzeć; usterka z tytułu, której nie widać, ma być nazwana wprost. Klocek do testu: Ustawienia → AI → „Opis zdjęcia” (`OpisZdjecia.vue`). Wtyczka zmniejsza zdjęcie do 1024 px (z obrotem z EXIF).
+- `OESTModel.opiszZdjecie(tytuł zlecenia, zdjęcie base64)` → **opis zdjęcia (Grzegorz 28/11/2026)**, agent `zdjecie` (rola inżyniera + własna instrukcja + słownik): krokami – 1 przedmiot (wg tytułu), 2 opis, 3 usterki przedmiotu, 4 usterki otoczenia – i na końcu podsumowanie. Tytuł najpierw idzie przez `translate()` na angielski, a odpowiedź jest tylko po angielsku (30/11/2026). Tytuł tylko mówi, na co patrzeć; usterka z tytułu, której nie widać, ma być nazwana wprost. Klocek do testu: Ustawienia → AI → „Opis zdjęcia” (`OpisZdjecia.vue`). Wtyczka zmniejsza zdjęcie do 1024 px (z obrotem z EXIF).
 - `OESTModel.translate(tekst, kontekst?)` → wierne tłumaczenie PL → EN w tej samej formie (krótkie pola, np. pomieszczenie); nie jest agentem pola.
 - `OESTModel.missingNumbers(wejście, wynik)` → liczby, których brakuje w wyniku (ostrzeżenie).
 
