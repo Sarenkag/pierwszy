@@ -151,7 +151,7 @@
     var p = native() && v ? idle(v).then(function () { return v.transcribe(blob); }).then(function (r) { return fix(r && r.text, 'pl'); }) : Promise.reject(Error(w.OESTT('Zamiana nagrania na tekst działa w apce na telefonie. Możesz wpisać tekst w „Popraw”.', 'Turning a recording into text works in the phone app. You can type the text in “Edit”.')));
     return p.then(function (pl) {
       n.pl = pl; n.err = pl ? '' : w.OESTT('Nie rozpoznano słów. Odsłuchaj nagranie i wpisz tekst w „Popraw”.', 'No words recognised. Listen to the recording and type the text in “Edit”.');
-      return english(pl, n.ctx);
+      return english(pl, n.ctx, 'glos'); // tekst z nagrania: agent „Notatka głosowa” (30/11/2026)
     }).then(function (en) { n.en = en || ''; }, function (e) { n.err = e && e.message || String(e); })
       .then(function () { n.st = ''; return keep(n); });
   }
