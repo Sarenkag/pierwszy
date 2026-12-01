@@ -26,7 +26,7 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import { alertController, modalController, actionSheetController, toastController } from '@ionic/vue';
 import { uzyjIonic } from './ionic.js';
 import '@ionic/vue/css/core.css';
-// structure.css (rama na cały ekran) – osobno: lib/struktura.css tylko na stronie z ramą (app/www/index.html), patrz app/scripts/copy-web.js
+// structure.css (rama na cały ekran) – osobno: lib/struktura.css tylko na stronie z ramą (app/www/index.html), powstaje w app/vite.szkielet.config.mjs
 import '@ionic/vue/css/padding.css';
 import '@ionic/vue/css/display.css';
 import '@ionic/vue/css/text-alignment.css';
