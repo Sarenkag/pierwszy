@@ -24,7 +24,7 @@
       try{var r=await Promise.race([p.token({scopes:scopes,email:email}),new Promise(function(_,rej){setTimeout(function(){rej(Error('SILENT_TIMEOUT'));},15000);})]);return r&&r.token?{email:email,token:r.token}:null;}catch(_){return null;}
     },ask:function(kind,why){ // okno „Połącz ponownie / Anuluj” (moduly/przycisk), tylko gdy Grzegorz właśnie coś kliknął
       var P=root.OESTPrzycisk;if(!P||!P.ask)return Promise.resolve(false);
-      var what={drive:root.OESTT('Dysku Google','Google Drive'),gmail:root.OESTT('Gmaila','Gmail'),contacts:root.OESTT('kontaktów Google','Google Contacts'),calendar:root.OESTT('Kalendarza Google','Google Calendar')}[kind]||'Google';
+      var what={drive:root.OESTT('Dysku Google','Google Drive'),gmail:root.OESTT('Gmaila','Gmail'),contacts:root.OESTT('kontaktów Google','Google Contacts')}[kind]||'Google';
       if(why==='offline')return P.ask({title:root.OESTT('Brak internetu','No internet'),text:root.OESTT('Telefon nie ma teraz połączenia z internetem. Włącz Wi‑Fi albo dane i spróbuj ponownie.','The phone has no internet connection right now. Turn on Wi‑Fi or mobile data and try again.'),ok:root.OESTT('Spróbuj ponownie','Try again')});
       return P.ask({title:root.OESTT('Połączenie wygasło','Connection expired'),text:root.OESTT('Pozwolenie dla '+what+' wygasło. Połączyć ponownie? Potem operacja dokończy się sama.','Permission for '+what+' has expired. Reconnect? The operation will then finish by itself.'),ok:root.OESTT('Połącz ponownie','Reconnect')});
     },online:function(){return root.OESTNarzedzia.online();},store:{ // sesja przeżywa przejście między ekranami apki (inspekcje ↔ lista), ginie po zamknięciu apki
@@ -33,7 +33,7 @@
     }});
     // sprawdzenia dostępu na liście kroków wysyłki (moduly/ladowanie, Grzegorz 29/11/2026): cichy token, bez okna logowania
     var Ld=root.OESTLadowanie;
-    if(Ld&&Ld.sprawdzenie)[['gmail','Gmaila','Gmail','Gmaila'],['drive','Dysku Google','Google Drive','Dysku Google'],['calendar','Kalendarza Google','Google Calendar','Kalendarza Google']].forEach(function(x){
+    if(Ld&&Ld.sprawdzenie)[['gmail','Gmaila','Gmail','Gmaila'],['drive','Dysku Google','Google Drive','Dysku Google']].forEach(function(x){
       Ld.sprawdzenie('google:'+x[0],function(){return root.OESTT('Sprawdzam dostęp do '+x[1],'Checking access to '+x[2]);},function(){
         return root.OESTGoogle.ready(x[0]).then(function(ok){if(!ok)throw Error(root.OESTT('Brak dostępu do '+x[3]+' – połącz konto w Ustawienia → Konto i spróbuj jeszcze raz.','No access to '+x[2]+' – connect the account in Settings → Account and try again.'));});});
     });
@@ -42,7 +42,7 @@
   'use strict';
   var N=function(){return globalThis.OESTNarzedzia||require('../../moduly/narzedzia/narzedzia.js');}; // base64, adres e-mail: moduly/narzedzia
   var BIG_MAIL=6500000,MAX_MAIL=35000000; // znaki: do BIG_MAIL sprawdzona droga JSON (raport 4 MB przeszedł 04/11), powyżej /upload natywnie; MAX_MAIL = limit Gmaila
-  var SCOPES={contacts:['https://www.googleapis.com/auth/contacts.readonly'],drive:['https://www.googleapis.com/auth/drive.file'],gmail:['https://www.googleapis.com/auth/gmail.send'],calendar:['https://www.googleapis.com/auth/calendar.calendarlist.readonly']};
+  var SCOPES={contacts:['https://www.googleapis.com/auth/contacts.readonly'],drive:['https://www.googleapis.com/auth/drive.file'],gmail:['https://www.googleapis.com/auth/gmail.send']};
   function createGoogle(opts){
     var store=opts.store||{get:function(){return {};},set:function(){}},sessions=store.get()||{},busy=false,par=0,PAR_MAX=2;
     function accountEmail(){var a=opts.account();return a&&a.email?a.email.toLowerCase():'';}
