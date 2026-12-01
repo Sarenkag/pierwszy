@@ -1,5 +1,6 @@
 <!-- Jedno pytanie = jeden wiersz (układ pytań, wariant B – Grzegorz 25.11.2026, „tak” 28.11.2026). Checklisty i Flushing.
-     Z lewej nazwa (ma pierwszeństwo – nigdy nie ściśnięta do litery); z prawej przełącznik ✓ ✗ – (ikonki jak na obrazku B, Grzegorz 28/11/2026:
+     Nazwa w pierwszej linijce na całą szerokość (Grzegorz 01/12/2026: nazwa łamała się w środku słów, „Groun / d”); pod nią
+     przełącznik ✓ ✗ – (ikonki jak na obrazku B, Grzegorz 28/11/2026:
      Yes/TAK = ✓, No/NIE = ✗, N/A = –; słowa z rodzaju inspekcji zostają w etykiecie i w raporcie), aparat z licznikiem zdjęć i notatka
      jako kwadraciki (data-ui="kwadrat" – ten sam wygląd co ⚙ ⋮ i kalendarz w karcie inspekcji; zawsze wprost w ion-item ze slot="end",
      nie w ion-buttons – ion-buttons zmienia wygląd przycisku i kwadraciki wyglądały różnie, Grzegorz 28/11/2026).
@@ -10,11 +11,13 @@
      Zdarzenia: odpowiedz(stan), powod(id), notatka(tekst), zdjecie('usun'|'edytuj', nr zdjęcia); błąd zdjęcia – zdarzenie oest:blad-zdjec. -->
 <template>
   <div>
-    <ion-item data-ui="pytanie" lines="full">
+    <ion-item data-ui="pytanie" lines="none">
       <ion-label class="ion-text-wrap" :color="klasa === 'ok' ? undefined : KOLOR_ODPOWIEDZI[klasa]">
         <ion-badge v-if="p.sugestia" color="danger">{{ p.sugestia }}</ion-badge> {{ p.tekst }}
         <p v-if="p.poprzednio"><ion-text color="danger">{{ p.poprzednio }}</ion-text></p>
       </ion-label>
+    </ion-item>
+    <ion-item lines="full">
       <ion-buttons slot="end" data-ui="odpowiedzi" :aria-label="p.etykieta">
         <ion-button v-for="b in p.przyciski" :key="b.stan" size="small" :fill="p.stan === b.stan ? 'solid' : 'clear'" :color="p.stan === b.stan ? KOLOR_ODPOWIEDZI[b.klasa] : 'medium'"
           :aria-label="b.etykieta || b.tekst" :aria-pressed="p.stan === b.stan" @click="emit('odpowiedz', b.stan)"><ion-icon slot="icon-only" :icon="IKONA_ODPOWIEDZI[b.klasa]" aria-hidden="true"></ion-icon></ion-button>
