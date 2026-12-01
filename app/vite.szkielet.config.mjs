@@ -3,12 +3,16 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const tu = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../moduly/szkielet');
 const nm = path.resolve(tu, '../../app/node_modules');
+// Układ ramy Ionic (body na cały ekran, przewija tylko ion-content) – lib/struktura.css powstaje w tym samym buildzie,
+// bo emptyOutDir czyści lib przy każdym przebudowaniu (także w trybie --watch). Wczytuje go tylko app/www/index.html.
+const struktura = { name: 'oest-struktura', generateBundle() { this.emitFile({ type: 'asset', fileName: 'struktura.css', source: fs.readFileSync(path.join(nm, '@ionic/vue/css/structure.css'), 'utf8') }); } };
 export default defineConfig({
   root: tu,
-  plugins: [vue()],
+  plugins: [vue(), struktura],
   resolve: { alias: [{ find: /^(vue|vue-router|@ionic\/vue|@ionic\/core|@capacitor\/camera|@capacitor\/core|ionicons|@stencil\/vue-output-target)(\/.*)?$/, replacement: nm + '/$1$2' }] },
   define: { 'process.env.NODE_ENV': '"production"', __VUE_OPTIONS_API__: 'false', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
   build: {
