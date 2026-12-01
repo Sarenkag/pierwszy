@@ -640,8 +640,7 @@ ion-item[data-ui~=naglowek] ion-thumbnail { --size: 38px; --border-radius: 11px;
 ion-item[data-ui~=naglowek] ion-label h2 { font-weight: 700; }
 ion-item[data-ui~=wiersz] { --min-height: 48px; }
 ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --border-color: var(--oest-ramka-mocna); --border-radius: 10px; --background: rgba(124, 132, 255, .18); --color: var(--ink); --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 36px; height: 36px; margin: 0 0 0 6px; }
-/* wiersz pytania (czesci/Pytanie.vue): nazwa ma pierwszeństwo, przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
-ion-item[data-ui~=pytanie] ion-label { min-width: 40%; }
+/* wiersz pytania (czesci/Pytanie.vue): przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
 ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 32px; height: 30px; margin: 0; }
 /* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;
