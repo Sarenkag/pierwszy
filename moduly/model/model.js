@@ -30,7 +30,9 @@
     czesci: { nazwa: ['Części', 'Parts'], instrukcja: 'Field: Parts used. List the parts exactly as given, with quantities and codes unchanged. If there is more than one part, write one part per line starting with "- ". If there is one part, write it as a short name with no full stop. Do not add any other words.' },
     // notatka głosowa (Grzegorz 30/11/2026): własny agent dla tekstu z rozpoznawania mowy (Parakeet), zamiast agenta „uwaga”
     glos: { nazwa: ['Notatka głosowa', 'Voice note'], instrukcja: 'Field: Voice note. The text is a speech-to-text transcript of the engineer, usually in Polish, so it may contain filler words, false starts and repeated words. ' +
-      'Write it as one or two clear sentences. Leave out filler words, false starts and repetitions, but keep every fact. No bullet points. Do not add recommendations.' },
+      'Write it as one or two clear sentences. Leave out filler words, false starts and repetitions, but keep every fact. No bullet points. Do not add recommendations. ' +
+      // tylko angielski (Grzegorz 03/12/2026: „Paweł” zamiast „panel” przeszło z rozpoznawania mowy do Job Sheet)
+      'Write only in English; never copy Polish words into the answer.' },
     uwaga: { nazwa: ['Uwaga w inspekcji', 'Inspection remark'], instrukcja: 'Field: Remark in an inspection report. The text is the engineer\'s notes, numbered in order. Write one or two well-built sentences; if there are several notes, write one coherent paragraph, keeping their order and not repeating the same information. No bullet points. Do not add recommendations.' },
     // czat (Grzegorz 27/11/2026): rozmowa z Gemmą jako inżynierem – pytania techniczne i handover głosem; własne zasady zamiast COMMON (odpowiada, nie tłumaczy)
     czat: { nazwa: ['Czat z Gemmą', 'Chat with Gemma'], wlasne: true, instrukcja: 'You are talking with a maintenance engineer at work. Answer in the language the engineer uses (Polish or English), clearly and briefly, using correct engineering terminology. ' +
