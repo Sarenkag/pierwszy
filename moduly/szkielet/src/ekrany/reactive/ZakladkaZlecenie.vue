@@ -1,16 +1,16 @@
-<!-- Zakładka 1 „Zlecenie” (Grzegorz 26/11/2026): nazwa · Data | Typ · Kto | Gdzie · Co · „Załóż w Vantify”. Z szablonu (Templates): bez Typ i Co, za to karta urządzenia. Po założeniu wszystko szare (zablokowane).
+<!-- Zakładka 1 „Zlecenie” – jedna kolumna z nagłówkami (Grzegorz 02/12/2026: „całość należałoby lepiej zorganizować, jest mało czytelna”): ✓ w Vantify · Zadanie (nazwa, data) · Zgłoszenie (typ, kto) · Miejsce i usterka (gdzie, co) · bot · Stan, części, kosztorys, Odłóż · „Załóż w Vantify”. Każde pole w całym wierszu – bez ucinania. Z szablonu (Templates): bez Typ i Co, za to karta urządzenia. Po założeniu wszystko szare (zablokowane).
      Pola i reguły jak na dawnej karcie: OESTReactiveUI (app/www/reactive.js); priorytet i Job Group – w okienku zakładania. -->
 <template>
   <ion-card>
     <Zablokowane :z="d.zablokowane"></Zablokowane>
+    <ion-list-header>{{ T('Zadanie', 'Job') }}</ion-list-header>
     <ion-item><ion-input :label="d.nazwa.etykieta" label-placement="stacked" :disabled="zab" data-rx-field="title" :maxlength="300" :placeholder="d.nazwa.podpowiedz" :helper-text="d.nazwa.en" :value="d.nazwa.wartosc" @ionInput="e => A.pole('title', e.detail.value)"></ion-input><ion-button v-if="!zab" slot="end" fill="clear" data-rx-mik="title" :aria-label="T('Podyktuj nazwę', 'Dictate the name')" :ref="el => el && A.mikNazwy(el.$el)"><ion-icon slot="icon-only" :icon="mic" aria-hidden="true"></ion-icon></ion-button></ion-item>
-    <ion-grid class="ion-no-padding"><ion-row>
-      <ion-col size="6"><PoleDaty :T="T" id="rxOrderDate" :label="d.data.etykieta" :disabled="zab" :value="d.data.wartosc" data-rx-field="orderDate" @zmiana="v => A.pole('orderDate', v)" /></ion-col>
-      <ion-col v-if="d.typ" size="6"><ion-item><ion-select :label="d.typ.etykieta" label-placement="stacked" interface="popover" :disabled="zab" :placeholder="d.wybierz" data-rx-field="jobType" :value="d.typ.wartosc" @ionChange="e => A.akcja('type', { value: e.detail.value })"><ion-select-option v-for="o in d.typ.opcje" :key="o.id" :value="o.id">{{ o.nazwa }}</ion-select-option></ion-select></ion-item></ion-col>
-    </ion-row><ion-row>
-      <ion-col size="6"><ion-item><ion-select :label="d.kto.etykieta" label-placement="stacked" interface="popover" :disabled="zab" :placeholder="d.wybierz" data-rx-field="requestedBy" :value="d.kto.wartosc" @ionChange="e => e.detail.value === '__people' ? A.akcja('people') : A.akcja('who', { value: e.detail.value })"><ion-select-option v-for="o in d.kto.grupy.flatMap(g => g.opcje)" :key="o.id" :value="o.id">{{ o.nazwa }}</ion-select-option><ion-select-option value="__people">{{ d.kto.dodaj }}</ion-select-option></ion-select></ion-item></ion-col>
-      <ion-col size="6"><Pole pod id="where" :disabled="zab" :etykieta="d.gdzie.etykieta" :tekst="d.gdzie.tekst" :wybierz="d.wybierz" :otwarty="d.otwarty === 'where'"></Pole></ion-col>
-    </ion-row></ion-grid>
+    <PoleDaty :T="T" id="rxOrderDate" :label="d.data.etykieta" :disabled="zab" :value="d.data.wartosc" data-rx-field="orderDate" @zmiana="v => A.pole('orderDate', v)" />
+    <ion-list-header>{{ T('Zgłoszenie', 'Request') }}</ion-list-header>
+    <ion-item v-if="d.typ"><ion-select :label="d.typ.etykieta" label-placement="stacked" interface="popover" :disabled="zab" :placeholder="d.wybierz" data-rx-field="jobType" :value="d.typ.wartosc" @ionChange="e => A.akcja('type', { value: e.detail.value })"><ion-select-option v-for="o in d.typ.opcje" :key="o.id" :value="o.id">{{ o.nazwa }}</ion-select-option></ion-select></ion-item>
+    <ion-item><ion-select :label="d.kto.etykieta" label-placement="stacked" interface="popover" :disabled="zab" :placeholder="d.wybierz" data-rx-field="requestedBy" :value="d.kto.wartosc" @ionChange="e => e.detail.value === '__people' ? A.akcja('people') : A.akcja('who', { value: e.detail.value })"><ion-select-option v-for="o in d.kto.grupy.flatMap(g => g.opcje)" :key="o.id" :value="o.id">{{ o.nazwa }}</ion-select-option><ion-select-option value="__people">{{ d.kto.dodaj }}</ion-select-option></ion-select></ion-item>
+    <ion-list-header>{{ T('Miejsce i usterka', 'Place and fault') }}</ion-list-header>
+    <Pole pod id="where" :disabled="zab" :etykieta="d.gdzie.etykieta" :tekst="d.gdzie.tekst" :wybierz="d.wybierz" :otwarty="d.otwarty === 'where'"></Pole>
     <div v-if="d.otwarty === 'where' && !zab">
       <Chipy :opcje="d.gdzie.budynki" rx="building" klucz="value"></Chipy>
       <div v-if="d.gdzie.pietra">
@@ -40,19 +40,24 @@
     <ion-item v-if="d.bot"><ion-toggle justify="space-between" data-akcja="vantify-bot" :checked="d.bot.on" :disabled="d.bot.off" @ionChange="e => A.akcja('vt-bot', { value: e.detail.checked })">{{ d.bot.etykieta }}</ion-toggle></ion-item>
     <!-- zlecenie z grupy „Z Vantify” (Grzegorz 27/11/2026): zostaje na liście, ale na końcu grupy, w szarej ramce -->
     <ion-item v-if="d.pomin"><ion-toggle justify="space-between" data-akcja="vantify-pomin" :checked="d.pomin.on" @ionChange="e => A.akcja('vt-pomin', { value: e.detail.checked })">{{ d.pomin.etykieta }}</ion-toggle></ion-item>
-    <ion-item v-if="d.zaloz" lines="none"><ion-button expand="block" :fill="d.zaloz.ton === 'go' ? 'solid' : 'outline'" :color="d.zaloz.ton === 'done' ? 'success' : undefined" data-akcja="vantify-zaloz" @click="A.akcja(d.zaloz.rx)">{{ d.zaloz.tekst }}</ion-button></ion-item>
+    <!-- Stan, części, kosztorys, Odłóż – ostatni wiersz nad „Załóż w Vantify” (Grzegorz 02/12/2026: pasek z ⋮ pod klockiem wylatuje) -->
+    <ion-item button :detail="false" data-rx="row" data-id="more" :data-on="d.wiecej ? true : undefined" @click="A.akcja('row', { id: 'more' })"><ion-label>{{ d.wiecejEt }}</ion-label><ion-icon slot="end" :icon="ellipsisVertical" aria-hidden="true"></ion-icon></ion-item>
+    <Wiecej v-if="d.wiecej" :T="T" :w="d.wiecej"></Wiecej>
+    <!-- „Załóż w Vantify” na całą szerokość (Grzegorz 02/12/2026) -->
+    <div v-if="d.zaloz" class="ion-padding"><ion-button expand="block" :fill="d.zaloz.ton === 'go' ? 'solid' : 'outline'" :color="d.zaloz.ton === 'done' ? 'success' : undefined" data-akcja="vantify-zaloz" @click="A.akcja(d.zaloz.rx)">{{ d.zaloz.tekst }}</ion-button></div>
   </ion-card>
 </template>
 
 <script setup>
 import { computed } from 'vue';
-import { IonCard, IonItem, IonLabel, IonText, IonIcon, IonInput, IonTextarea, IonCheckbox, IonToggle, IonSelect, IonSelectOption, IonButton, IonGrid, IonRow, IonCol } from '@ionic/vue';
-import { mic } from 'ionicons/icons';
+import { IonCard, IonItem, IonLabel, IonListHeader, IonText, IonIcon, IonInput, IonTextarea, IonCheckbox, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
+import { mic, ellipsisVertical } from 'ionicons/icons';
 import PoleDaty from '../../czesci/PoleDaty.vue';
 import Zablokowane from '../../czesci/Zablokowane.vue';
 import Pole from './Pole.vue';
 import Chipy from './Chipy.vue';
 import KartaUrzadzenia from './KartaUrzadzenia.vue';
+import Wiecej from './Wiecej.vue';
 const props = defineProps({ T: Function, d: Object });
 const A = window.OESTReactiveUI;
 const zab = computed(() => !!props.d.zablokowane);
