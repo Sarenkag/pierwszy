@@ -47,12 +47,13 @@ const T = (pl, en) => (stan.wersja, w.OESTT(pl, en));
 // ---------- okienka: jeden stos w pamięci (bez wpisów historii) ----------
 const stos = [];
 // okienka, które ustępują (lista kroków dłuższej pracy, Grzegorz 03/12/2026: „okienko ucięte”): okienko otwarte nad nimi w trakcie pracy
-// (pytanie, komunikat, okno z treścią, wybór) chowa je na swój czas – na ekranie zawsze jedno okienko; po jego zamknięciu wracają
+// (pytanie, komunikat, okno z treścią, wybór) chowa je na swój czas – na ekranie zawsze jedno okienko; po jego zamknięciu wracają.
+// Chowanie klasą Ionic „overlay-hidden” (ion-modal: display none – ta sama, którą Ionic chowa okienko przed pokazaniem i po zamknięciu), bez własnego CSS.
 const ustepujace = [];
 function przykryj() {
   const pod = ustepujace.slice();
-  pod.forEach(u => { if (!u.nad++) u.el.classList.add('oest-ustepuje'); });
-  return () => pod.forEach(u => { if (!--u.nad) u.el.classList.remove('oest-ustepuje'); });
+  pod.forEach(u => { if (!u.nad++) u.el.classList.add('overlay-hidden'); });
+  return () => pod.forEach(u => { if (!--u.nad) u.el.classList.remove('overlay-hidden'); });
 }
 let powiadomienie = null, numerPowiadomienia = 0;
 const OESTOkna = {

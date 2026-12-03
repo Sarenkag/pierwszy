@@ -83,8 +83,6 @@ ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
 ion-modal[data-oest-okno] { --width: min(calc(100% - 34px), 358px); --height: auto; --max-height: calc(100% - 32px); --border-radius: 18px; --background: #161a34;
   --border-color: rgba(255, 255, 255, .12); --border-width: 1px; --border-style: solid; --box-shadow: 0 16px 40px rgba(0, 0, 0, .5); --backdrop-opacity: .55; }
 ion-modal[data-oest-okno] .ion-page { position: relative; display: block; contain: content; }
-/* okienko, które ustępuje (lista kroków): schowane, gdy nad nim jest pytanie albo inne okienko (main.js, przykryj) */
-ion-modal.oest-ustepuje { visibility: hidden; }
 .oest-okno { padding: 18px; color: #fff; font: 15px/1.4 var(--font-body, system-ui), sans-serif; }
 .oest-okno-tytul { display: flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 650; margin-bottom: 6px; }
 .oest-okno-tytul ion-icon { flex: none; font-size: var(--oest-ikona-mala); }
