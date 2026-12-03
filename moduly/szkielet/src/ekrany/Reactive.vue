@@ -61,8 +61,8 @@
       <template v-else-if="d.ekran === 'karta'">
         <Teleport defer to="#oest-pod-paskiem">
           <ZakladkiReactive :T="T" :z="d.zakladki" @wybierz="id => A.akcja('tab', { id })"></ZakladkiReactive>
-          <!-- klocek = ten sam co na liście (jeden przepis w reactive.js), stuknięcie nic nie robi; Stan, części, kosztorys, Odłóż = ostatni wiersz zakładki Zlecenie (Grzegorz 02/12/2026) -->
-          <Klocek :T="T" :k="d.klocek"></Klocek>
+          <!-- klocek = ten sam co na liście (jeden przepis w reactive.js), stuknięcie = pytanie o otwarcie zlecenia w Chrome (Grzegorz 03/12/2026); Stan, części, kosztorys, Odłóż = ostatni wiersz zakładki Zlecenie (Grzegorz 02/12/2026) -->
+          <Klocek :T="T" :k="d.klocek" @wybierz="A.akcja('vt-www')"></Klocek>
         </Teleport>
         <ZakladkaZlecenie v-if="d.zakladki.aktywna === 'zlecenie'" :T="T" :d="d"></ZakladkaZlecenie>
         <ZakladkaZdjecia v-else-if="d.zakladki.aktywna === 'zdjecia'" :T="T" :d="d"></ZakladkaZdjecia>

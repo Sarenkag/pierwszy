@@ -55,6 +55,14 @@ public class VantifyPlugin extends Plugin {
         startActivityForResult(call, i, "done");
     }
 
+    // Zlecenie w Chrome (Grzegorz 03/12/2026): nowa karta Chrome, tylko adresy Vantify (VantifyActivity.START)
+    @PluginMethod public void chrome(PluginCall call) {
+        String url = call.getString("url", "");
+        if (!url.startsWith(VantifyActivity.START)) { call.reject("VANTIFY_URL"); return; }
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage("com.android.chrome").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("create_new_tab", true);
+        try { getContext().startActivity(i); call.resolve(); } catch (android.content.ActivityNotFoundException e) { call.reject("CHROME"); }
+    }
+
     // Przyciski Vantify (Grzegorz 18/11/2026 „Tak”, PROD-038; bez strony w tle – Grzegorz 29/11/2026 „Tak”): zadanie
     // (create | close | status | …) prowadzi ekran apki (vantify-akcje.js, OESTVantifyAkcje.run), a każde zapytanie idzie tędy,
     // wprost do serwera Vantify (VantifyApi: logowanie zapisanym loginem i hasłem, klucz tylko w pamięci telefonu).
