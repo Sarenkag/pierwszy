@@ -61,11 +61,9 @@
       <template v-else-if="d.ekran === 'karta'">
         <Teleport defer to="#oest-pod-paskiem">
           <ZakladkiReactive :T="T" :z="d.zakladki" @wybierz="id => A.akcja('tab', { id })"></ZakladkiReactive>
-          <!-- klocek = ten sam co na liście (jeden przepis w reactive.js), stuknięcie nic nie robi; Stan, części, kosztorys, Odłóż pod ⋮ w wierszu pod klockiem (Grzegorz 30/11/2026) -->
+          <!-- klocek = ten sam co na liście (jeden przepis w reactive.js), stuknięcie nic nie robi; Stan, części, kosztorys, Odłóż = ostatni wiersz zakładki Zlecenie (Grzegorz 02/12/2026) -->
           <Klocek :T="T" :k="d.klocek"></Klocek>
-          <WierszKlocka><template #przyciski><ion-button data-ui="kebab kwadrat" fill="outline" :aria-label="d.klocek.akcja" @click="A.akcja('row', { id: 'more' })"><ion-icon slot="icon-only" :icon="ellipsisVertical" aria-hidden="true"></ion-icon></ion-button></template></WierszKlocka>
         </Teleport>
-        <Wiecej v-if="d.wiecej" :T="T" :w="d.wiecej"></Wiecej>
         <ZakladkaZlecenie v-if="d.zakladki.aktywna === 'zlecenie'" :T="T" :d="d"></ZakladkaZlecenie>
         <ZakladkaZdjecia v-else-if="d.zakladki.aktywna === 'zdjecia'" :T="T" :d="d"></ZakladkaZdjecia>
         <ZakladkaNotatki v-else-if="d.zakladki.aktywna === 'notatki'" :T="T" :d="d"></ZakladkaNotatki>
@@ -109,15 +107,12 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { IonButton, IonCard, IonItem, IonCheckbox, IonTextarea, IonIcon } from '@ionic/vue';
-import { ellipsisVertical } from 'ionicons/icons';
+import { IonButton, IonCard, IonItem, IonCheckbox, IonTextarea } from '@ionic/vue';
 import Filtr from '../czesci/Filtr.vue';
 import Klocek from '../czesci/Klocek.vue';
-import WierszKlocka from '../czesci/WierszKlocka.vue';
 import Kafelki from '../czesci/Kafelki.vue';
 import InfoInspekcji from '../czesci/InfoInspekcji.vue';
 import ZakladkiReactive from '../czesci/ZakladkiReactive.vue';
-import Wiecej from './reactive/Wiecej.vue';
 import PrzyciskiListy from './reactive/PrzyciskiListy.vue';
 import ZakladkaZlecenie from './reactive/ZakladkaZlecenie.vue';
 import ZakladkaZdjecia from './reactive/ZakladkaZdjecia.vue';

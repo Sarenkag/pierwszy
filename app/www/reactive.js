@@ -84,7 +84,7 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
   const rxArkusz=r=>(r.reportMediaIds||[]).length||r.vantify?.sheetTitle?'ok':'brak';
   function card(o){const r=o.r,d=rxDate(r,o.at),t=d&&w.OESTKlocek?w.OESTKlocek.termin(d,null,true):{text:'–',tone:''},vid=r.vantify?.id;
     return {id:o.id,rx:o.action,grupa:RX_GRUPA[o.st]||'szkic',nazwa:o.name,numer:w.OESTKlocek.numer(vid&&'#'+vid),znak:rxLoc(r.building,r.level),opis:rxVantify(r),opisTon:rxVantifyTon(r),czestotliwosc:null,formularz:'',status:{tryb:RX_TRYB[o.st]||'nierozpoczeta'},termin:{tekst:t.text,ton:t.tone},
-      ikony:[{rodzaj:'zdjecia',n:Math.min(rxPhotos(r),99)},{rodzaj:'pytania',n:'–',nieaktywna:true},{rodzaj:'notatki',n:rxNotatki(r)},...RX_IKONY_PIGULKA(rxArkusz(r))],akcja:o.akcja||(o.action==='draft'?L('Kontynuuj','Continue'):L('Otwórz','Open'))};}
+      ikony:[{rodzaj:'zdjecia',n:Math.min(rxPhotos(r),99)},{rodzaj:'pytania',n:'–',nieaktywna:true},{rodzaj:'notatki',n:rxNotatki(r)},...RX_IKONY_PIGULKA(rxArkusz(r))],akcja:o.akcja!==undefined?o.akcja:(o.action==='draft'?L('Kontynuuj','Continue'):L('Otwórz','Open'))};}
   function jobCard(job){const r=job.reactive||{},st=C.status(job);
     return card({action:'job',id:job.id,r,at:job.createdAt,st,color:STC[st]||'#8b949e',icon:TYPE_ICON[r.jobType]||'📝',name:job.text||L('Zadanie','Job'),loc:[r.level,r.room].filter(Boolean).join(' · ')||(r.building==='Premises'?'':job.location)||''});}
   function draftCard(d){return card({action:'draft',id:d.draftId,r:d,at:d.createdAt,st:'draft',color:'#8b949e',icon:'📝',name:d.title||d.uiTitle||L('Nowe zadanie','New job'),loc:[d.level,d.room].filter(Boolean).join(' · ')});}
@@ -188,7 +188,7 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
     const leaf=draft.problemId?C.find(draft.problemId)?.node:null,treeTxt=leaf&&!leaf.children?crumbs(draft.problemId).join(' › '):'';
     const whereTxt=[BLD[draft.building]||draft.building,draft.level,draft.flat?L('m. ','flat ')+draft.flat:'',draft.room].filter(Boolean).join(' · ');
     const view=draft.pendingActionId?{...draft,actionId:draft.pendingActionId}:draft,sig=JSON.stringify(draft),report=draft.reportEdited?draft.reportText:(enRap.klucz===sig&&enRap.tekst?enRap.tekst:C.details({...view,reportText:''}));
-    /* układ wg szkicu Grzegorza (18/11/2026): nazwa · DATA+TYP · KTO+GDZIE · CO · PRZED|PO · info na start/koniec; Stan, części, kosztorys pod ⋮ */
+    /* układ wg szkicu Grzegorza (18/11/2026): nazwa · DATA+TYP · KTO+GDZIE · CO · PRZED|PO · info na start/koniec */
     const levels=C.levels(draft.building),szab=draft.szablon?w.OESTSzablony.byId(draft.szablon.id):null;
     /* ekran zlecenia wariant B (Grzegorz 26/11/2026): 4 zakładki, stały klocek pod nimi, w zakładkach dotychczasowe pola; wysłane do Vantify = zablokowane */
     const S=vtSent(),V=w.OESTReactiveVantify,vb=V?V.przyciski(draft,L):null,
@@ -196,11 +196,12 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
       fotoAll=ile('before')+ile('after'),fotoSent=wys('before')+wys('after'),vid=draft.vantify?.id,stan=V?V.state(draft):'none',
       notatka=(id,et,field,hint,sent)=>({id,etykieta:et,pole:field,wartosc:draft[field]||'',podpowiedz:hint,licznik:licz[id]||'',zablokowane:zab(sent)});
     const ZAK=[['zlecenie',L('Zlecenie','Job'),!!S.zlecenie],['zdjecia',L('Zdjęcia','Photos'),fotoAll>0&&fotoSent===fotoAll],['notatki',L('Notatki','Notes'),!!S.notatki.final],['zamkniecie',L('Zamknięcie','Close'),stan==='closed']];
-    return {ekran:'karta',tytul:draft.title||draft.uiTitle||L('Nowe zadanie','New job'),naglowek:'more',otwarty:openRow,wybierz:L('Wybierz','Choose'),
-      wiecej:openRow==='more'?{etykieta:L('Stan','Condition'),statusy:statuses().map(([id])=>({id,nazwa:C.uiLabel(id),on:draft.status===id})),czesci:draft.status==='parts'?{etCzesci:L('Jakie części?','Which parts?'),partsNote:draft.partsNote||'',etData:L('Oczekiwana data — opcjonalnie','Expected date — optional'),expectedDate:draft.expectedDate||''}:null,quote:{etykieta:L('Quote required — wymagany kosztorys','Quote required'),on:!!draft.quote},odloz:L('Odłóż','Park')}:null,
+    return {ekran:'karta',tytul:draft.title||draft.uiTitle||L('Nowe zadanie','New job'),otwarty:openRow,wybierz:L('Wybierz','Choose'),
+      /* Stan, części, kosztorys, Odłóż = ostatni wiersz zakładki Zlecenie, nad „Załóż w Vantify” (Grzegorz 02/12/2026; pasek z ⋮ pod klockiem wylatuje) */
+      wiecejEt:L('Stan, części, kosztorys, Odłóż','Condition, parts, quote, Park'),wiecej:openRow==='more'?{etykieta:L('Stan','Condition'),statusy:statuses().map(([id])=>({id,nazwa:C.uiLabel(id),on:draft.status===id})),czesci:draft.status==='parts'?{etCzesci:L('Jakie części?','Which parts?'),partsNote:draft.partsNote||'',etData:L('Oczekiwana data — opcjonalnie','Expected date — optional'),expectedDate:draft.expectedDate||''}:null,quote:{etykieta:L('Quote required — wymagany kosztorys','Quote required'),on:!!draft.quote},odloz:L('Odłóż','Park')}:null,
       zakladki:{aktywna:zakladka,lista:ZAK.map(([id,tekst,wyslane])=>({id,tekst,wyslane}))},
-      /* klocek pod zakładkami = ten sam klocek co na liście (Grzegorz 26/11/2026 17:10: „podzielony na pół”): linia 1 nazwa + nr, linia 2 miejsce · status Vantify (bez numeru: typ) + pigułka, linia 3 data, zdjęcia (razem, jak na liście), notatki; Job Sheet = ikona dokumentu w linii 3 pod pigułką; stuknięcie = ⋮ */
-      klocek:card({action:'karta',id:'karta',r:draft,at:draft.createdAt,st:draft.jobId?C.status({...(data.jobs.find(j=>j.id===draft.jobId)||{}),reactive:draft}):'draft',name:draft.title||draft.uiTitle||L('Nowe zadanie','New job'),akcja:L('Stan, części, kosztorys','Condition, parts, quote')})/* ten sam przepis co lista */,
+      /* klocek pod zakładkami = ten sam klocek co na liście (Grzegorz 26/11/2026 17:10: „podzielony na pół”): linia 1 nazwa + nr, linia 2 miejsce · status Vantify (bez numeru: typ) + pigułka, linia 3 data, zdjęcia (razem, jak na liście), notatki; Job Sheet = ikona dokumentu w linii 3 pod pigułką; stuknięcie nic nie robi */
+      klocek:card({action:'karta',id:'karta',r:draft,at:draft.createdAt,st:draft.jobId?C.status({...(data.jobs.find(j=>j.id===draft.jobId)||{}),reactive:draft}):'draft',name:draft.title||draft.uiTitle||L('Nowe zadanie','New job'),akcja:null})/* ten sam przepis co lista; akcja null = stuknięcie nic nie robi, bez opisu akcji */,
       zablokowane:zab(S.zlecenie),
       nazwa:{etykieta:L('Nazwa zadania','Job name'),wartosc:draft.title||'',en:draft.vantify?.summary||nazwaEnTxt?'Vantify: '+(draft.vantify?.summary||nazwaEnTxt):'',podpowiedz:L('np. Zepsuty zamek w kuchni','e.g. Broken lock in the kitchen')},
       data:{etykieta:L('Data','Date'),wartosc:draft.orderDate||''},

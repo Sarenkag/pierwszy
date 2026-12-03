@@ -1,6 +1,6 @@
-<!-- ⋮ na ekranie zlecenia Reactive: Stan, części, kosztorys, Odłóż (przeniesione z dawnej karty bez zmian). -->
+<!-- Stan, części, kosztorys, Odłóż – rozwija się pod ostatnim wierszem zakładki Zlecenie (Grzegorz 02/12/2026), w tej samej karcie. -->
 <template>
-  <ion-card>
+  <div>
     <div>{{ w.etykieta }}</div>
     <Chipy :opcje="w.statusy" rx="status" klucz="status"></Chipy>
     <template v-if="w.czesci">
@@ -9,11 +9,11 @@
     </template>
     <ion-item><ion-checkbox label-placement="end" justify="start" data-rx-field="quote" :checked="w.quote.on" @ionChange="e => A.pole('quote', e.detail.checked)">{{ w.quote.etykieta }}</ion-checkbox></ion-item>
     <div><ion-button fill="outline" data-akcja="park" @click="A.akcja('park')">{{ w.odloz }}</ion-button></div>
-  </ion-card>
+  </div>
 </template>
 
 <script setup>
-import { IonCard, IonItem, IonInput, IonCheckbox, IonButton } from '@ionic/vue';
+import { IonItem, IonInput, IonCheckbox, IonButton } from '@ionic/vue';
 import PoleDaty from '../../czesci/PoleDaty.vue';
 import Chipy from './Chipy.vue';
 defineProps({ T: Function, w: Object });
