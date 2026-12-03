@@ -60,10 +60,16 @@
      jedno kółko apki (moduly/ladowanie, ion-loading); odczyt w tle (odswiez) bez kółka */
   /* zadanie wprost do serwera Vantify (Grzegorz 29/11/2026 „Tak”: bez strony Vantify w tle): przebieg w vantify-akcje.js (OESTVantifyAkcje.run),
      każde zapytanie przez telefon (VantifyPlugin.request – logowanie i klucz tylko w telefonie) */
+  /* stuknięcie idzie pierwsze (Grzegorz 03/12/2026 „Tak”: „trwa strasznie długo”): telefon wysyła zapytania do Vantify po jednym, w jednej kolejce,
+     więc odczyt w tle (odswiez – statusy otwartych zleceń po każdym powrocie do apki) czeka przed każdym swoim zapytaniem, dopóki trwa akcja ze stuknięcia */
+  let stukniete = 0, czekaTlo = [];
+  async function wolne() { while (stukniete) await new Promise(r => czekaTlo.push(r)); }
   async function act(P, a, tlo) {
     const K = !tlo && w.OESTLadowanie;
+    if (!tlo) stukniete++;
     if (K) K.show(w.OESTT ? w.OESTT('Łączę z Vantify…', 'Connecting to Vantify…') : 'Vantify…');
-    try { return await w.OESTVantifyAkcje.run({ site: SITE, ...a }, await wzory(P), (method, url, body, form) => P.request({ method, url, ...(body ? { body } : {}), ...(form ? { form } : {}) })); } catch (e) { return { status: 'error', code: e?.code || e?.message || 'error' }; } finally { if (K) K.hide(); }
+    const http = async (method, url, body, form) => { if (tlo) await wolne(); return P.request({ method, url, ...(body ? { body } : {}), ...(form ? { form } : {}) }); };
+    try { return await w.OESTVantifyAkcje.run({ site: SITE, ...a }, await wzory(P), http); } catch (e) { return { status: 'error', code: e?.code || e?.message || 'error' }; } finally { if (K) K.hide(); if (!tlo && !--stukniete) czekaTlo.splice(0).forEach(r => r()); }
   }
   async function wzory(P) { try { return await P.wzory(); } catch (e) { return {}; } }
 

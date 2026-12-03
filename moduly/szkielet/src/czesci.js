@@ -106,12 +106,13 @@ export function zainstaluj(w, OESTOkna, T) {
   // Okienko otwiera się dopiero przy pierwszym kroku (pytania i podgląd przed pracą nie są przykryte; anulowanie przed pracą = brak okienka).
   // krok(): kółko → ✓; wyjątek → ✗ z powodem przy tym kroku i ten sam wyjątek dalej (wołający przerywa). start(): nowy krok bez funkcji
   // (poprzedni dostaje ✓). zamknij(): okienko znika (np. anulowane w połowie). Na końcu „Zamknij”; Wstecz zamyka zawsze, praca idzie dalej w tle.
+  // Pytanie w trakcie pracy (np. „Dosłać brakujące?”) chowa okienko kroków na swój czas (OESTOkna.okno ustepuje) – nigdy dwa okienka naraz.
   let krokiOtwarte = 0; // okienko kroków na ekranie → kółko „pracuję” (ladowanie.show) się nie pokazuje, kroki mówią to samo
   function kroki(tytul) {
     const stan = { kroki: [], koniec: null, zamknij: false };
     const s = sluchacze(() => stan);
     let otwarte = false, problem = '';
-    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, ok: T('Zamknij', 'Close'), anuluj: false }).catch(() => {}).finally(() => { krokiOtwarte--; }); };
+    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, ok: T('Zamknij', 'Close'), anuluj: false, ustepuje: true }).catch(() => {}).finally(() => { krokiOtwarte--; }); };
     const biezacy = () => stan.kroki.find(k => k.stan === 'trwa');
     const opisBledu = e => { const m = String((e && e.message) || e || '').trim(); return /^[A-Z][A-Z0-9_]{3,}$/.test(m) && w.OESTBledy ? w.OESTBledy.text(e) : m || T('Nie udało się.', 'It did not work.'); }; // kod błędu (np. GOOGLE_SETUP) → zdanie z moduly/bledy
     const api = {

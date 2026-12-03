@@ -46,6 +46,15 @@ const T = (pl, en) => (stan.wersja, w.OESTT(pl, en));
 
 // ---------- okienka: jeden stos w pamięci (bez wpisów historii) ----------
 const stos = [];
+// okienka, które ustępują (lista kroków dłuższej pracy, Grzegorz 03/12/2026: „okienko ucięte”): okienko otwarte nad nimi w trakcie pracy
+// (pytanie, komunikat, okno z treścią, wybór) chowa je na swój czas – na ekranie zawsze jedno okienko; po jego zamknięciu wracają.
+// Chowanie klasą Ionic „overlay-hidden” (ion-modal: display none – ta sama, którą Ionic chowa okienko przed pokazaniem i po zamknięciu), bez własnego CSS.
+const ustepujace = [];
+function przykryj() {
+  const pod = ustepujace.slice();
+  pod.forEach(u => { if (!u.nad++) u.el.classList.add('overlay-hidden'); });
+  return () => pod.forEach(u => { if (!--u.nad) u.el.classList.remove('overlay-hidden'); });
+}
 let powiadomienie = null, numerPowiadomienia = 0;
 const OESTOkna = {
   async toast(tekst) {
@@ -59,7 +68,7 @@ const OESTOkna = {
     powiadomienie = t;
     await t.present();
   },
-  open(zamknij) { stos.push(zamknij); return () => { const i = stos.lastIndexOf(zamknij); if (i >= 0) stos.splice(i, 1); }; },
+  open(zamknij) { stos.push(zamknij); const odkryj = przykryj(); let po = false; return () => { if (po) return; po = true; odkryj(); const i = stos.lastIndexOf(zamknij); if (i >= 0) stos.splice(i, 1); }; },
   ile() { return stos.length + d.querySelectorAll('dialog[open]').length; },
   zamknijGorne() {
     // wpis zdejmuje samo okienko (zwolnij), gdy naprawdę się zamknie – okienko zajęte (np. aparat przy edycji) może odmówić i zostaje na stosie
@@ -92,15 +101,19 @@ const OESTOkna = {
     const r = (await a.onDidDismiss()).role; zwolnij();
     return o.tylkoOk ? true : r === 'confirm' || r === 'destructive';
   },
-  // okienko z własną treścią (komponent Vue): OESTOkna.okno({ tytul, komponent, wlasciwosci, ok, anuluj, niebezpieczne, bezPrzyciskow, wyglad, pelny, karta }) → Promise<{ ok, dane }>
+  // okienko z własną treścią (komponent Vue): OESTOkna.okno({ tytul, komponent, wlasciwosci, ok, anuluj, niebezpieczne, bezPrzyciskow, wyglad, pelny, karta, ustepuje }) → Promise<{ ok, dane }>
+  //   ustepuje: okienko chowa się, gdy nad nim otworzy się inne okienko (lista kroków), i wraca po jego zamknięciu
   // wyglad (opcjonalnie): nazwa wyglądu okienka w szkielet.css (data-oest-okno), np. wspólne moduły jako małe okienko na środku jak dawniej
   //   pelny: podgląd na cały ekran bez paska tytułu (ciemne tło, treść na środku) – jak dawny podgląd zdjęcia; karta: karta na środku jak dawne okienko apki (szkielet.css, .oest-karta)
   async okno(o) {
-    o = o || {};
-    const m = await modalController.create({ component: Okno, componentProps: { ...o, T }, htmlAttributes: o.wyglad ? { 'data-oest-okno': o.wyglad } : undefined, cssClass: o.wyglad ? undefined : o.pelny ? 'oest-karta oest-podglad' : o.karta ? 'oest-karta' : undefined });
+    const { ustepuje, ...p } = o || {};
+    const m = await modalController.create({ component: Okno, componentProps: { ...p, T }, htmlAttributes: p.wyglad ? { 'data-oest-okno': p.wyglad } : undefined, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : p.karta ? 'oest-karta' : undefined });
     const zwolnij = OESTOkna.open(() => { m.dismiss(undefined, 'cancel'); }); // zmiana ekranu zamyka też to okienko (R4)
+    const u = ustepuje ? { el: m, nad: 0 } : null;
+    if (u) ustepujace.push(u); // dopiero po open(): okienko nie chowa samego siebie
     await m.present();
     const r = await m.onDidDismiss();
+    if (u) ustepujace.splice(ustepujace.indexOf(u), 1);
     zwolnij();
     return r.data || { ok: false, dane: null };
   },
@@ -108,8 +121,10 @@ const OESTOkna = {
   async wybor(o) {
     o = o || {};
     const a = await actionSheetController.create({ header: o.tytul || undefined, buttons: [...(o.opcje || []).map(x => ({ text: x.tekst, role: x.niebezpieczne ? 'destructive' : undefined, data: x.wartosc })), { text: T('Anuluj', 'Cancel'), role: 'cancel' }] });
+    const odkryj = przykryj();
     await a.present();
     const r = await a.onDidDismiss();
+    odkryj();
     return r.role === 'cancel' || r.role === 'backdrop' ? null : (r.data === undefined ? null : r.data);
   }
 };
