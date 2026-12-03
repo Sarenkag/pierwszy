@@ -68,11 +68,12 @@
   const RX_IKONY_PIGULKA=f=>[{rodzaj:'czest',sama:true},{rodzaj:'dokument',sama:true,ton:f}];
 function rxPhotos(r){return (r.beforeMediaIds||[]).length+(r.afterMediaIds||[]).length;}
 /* status zlecenia w Vantify słowami jak w Vantify (Grzegorz 26/11/2026 17:17: na klocku w miejscu typu pracy, „Vantify: Completed”); bez numeru – '' */
-/* status Vantify krótko, kursywą i kolorem (Grzegorz 26/11/2026 17:36): None = brak numeru, Pending = czeka na zatwierdzenie/przedłużenie, Done = zamknięte, Open = jest, jeszcze nie ruszone (open/acknowledged/commenced) */
-const VT_STAN=r=>{const v=r&&r.vantify;if(!v||!v.id)return 'None';if(v.final||v.closedAt||v.status==='completed')return 'Done';return /pending/.test(String(v.status||''))?'Pending':'Open';};
-const VT_TON={None:'medium',Pending:'warning',Done:'success',Open:'primary'};
-function rxVantify(r){return 'Vantify: '+VT_STAN(r);}
-function rxVantifyTon(r){return VT_TON[VT_STAN(r)];}
+/* status Vantify krótko, kursywą i kolorem (Grzegorz 26/11/2026 17:36; 03/12/2026: widać, czy można zamknąć, „Vantify:” skrócone do 4 liter): None = brak numeru,
+   Awaiting approval = approval_pending, Ready to close = zatwierdzone (acknowledged) albo rozpoczęte (commenced), Done = zamknięte, inny status = tak jak podaje Vantify */
+const VT_STAN=r=>{const v=r&&r.vantify;if(!v||!v.id)return 'None';if(v.final||v.closedAt||v.status==='completed')return 'Done';const s=String(v.status||'');return s==='approval_pending'?'Awaiting approval':s==='acknowledged'||s==='commenced'?'Ready to close':s;};
+const VT_TON={None:'medium','Awaiting approval':'warning',Done:'success','Ready to close':'primary'};
+function rxVantify(r){return 'Vant: '+VT_STAN(r);}
+function rxVantifyTon(r){const s=VT_STAN(r);return VT_TON[s]||(/pending/.test(s)?'warning':'primary');}
 /* kolejność na liście (Grzegorz 26/11/2026 16:47): zakończone, niezakończone, pending (czeka w Vantify) */
 function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closedAt)return 0;return /pending/.test(String(v.status||''))?2:1;}
   /* klocek = czesci/Klocek.vue (ten sam co w Inspekcjach): dane w kształcie części; kolor paska z lewej = status (data-grupa) */
