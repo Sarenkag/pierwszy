@@ -31,10 +31,10 @@
       var all = rs[0];
       if (tok !== formSeq) return;
       // z raportu tylko krany, które w inspekcji nie mają jeszcze zdjęcia; zdjęcia bez kranu (np. kartka) tylko, gdy inspekcja nie ma jeszcze takiego
+      if (rs[1]) OESTFlush.przesunZdjecia(rs[1].photos, OESTFlush.przesun(fT.tydzien, rs[1], reportDate())); // lista tygodnia: odczyty i zdjęcia z raportu na swoje daty w tygodniu tej inspekcji (przed porównaniem zdjęć)
       var have = {}, loose = false; photos.forEach(function (p) { if (p.tap != null) have[p.tap] = 1; else loose = true; });
       var rp = rs[1]; if (rp) rp.photos = rp.photos.filter(function (p) { return p.tap != null ? !have[p.tap] : !loose; });
       // odpowiedzi też się liczą: jest co przywrócić, gdy raport ma zdjęcia brakujących kranów albo odpowiedź / notatkę / tydzień, których tu jeszcze nie ma
-      if (rp) OESTFlush.przesunZdjecia(rp.photos, OESTFlush.przesun(fT.tydzien, rp, reportDate())); // lista tygodnia: odczyty z raportu na swoje daty w tygodniu tej inspekcji
       var ans = rp && (rp.taps.some(function (x, i) { var c = fl.taps[i]; return OESTFlush.pusty(cur.type.flush, c) && !OESTFlush.pusty(cur.type.flush, x); }) || (rp.week && !fl.week));
       restoreSnap = rp && (rp.photos.length || ans) ? rp : null;
       if (photos.length && !restoreSnap) return;
