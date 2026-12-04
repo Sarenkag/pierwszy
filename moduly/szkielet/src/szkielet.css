@@ -643,6 +643,8 @@ ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --b
 /* wiersz pytania (czesci/Pytanie.vue): przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
 /* pytania na zmianę z jaśniejszym tłem (lista „w paski”) – pytania nie zlewają się w jedną listę (Grzegorz 04/12/2026) */
 div[data-pytanie]:nth-of-type(even) ion-item { --background: rgba(255, 255, 255, .06); }
+/* zielona obwódka: przy pytaniu są zdjęcia (Podgląd zdjęć) / jest notatka (Grzegorz 04/12/2026) */
+ion-button[data-ui~=kwadrat][data-dodane] { --border-color: var(--ion-color-success); }
 ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 32px; height: 30px; margin: 0; }
 /* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;

@@ -5,8 +5,8 @@
      jako kwadraciki (data-ui="kwadrat" – ten sam wygląd co ⚙ ⋮ i kalendarz w karcie inspekcji; zawsze wprost w wierszu,
      nie w ion-buttons – ion-buttons zmienia wygląd przycisku i kwadraciki wyglądały różnie, Grzegorz 28/11/2026).
      Aparat: wspólny klocek AparatPunktu (okienko Z galerii / Zrób zdjęcie / Przejrzyj dodane (N)) z data-punkt = numer pytania,
-     miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” (szary, gdy brak zdjęć) albo „Przejrzyj dodane”
-     w okienku aparatu (Grzegorz 04/12/2026); drugi wiersz (✓ ✗ –, aparat, notatka, podgląd) rozłożony równo na całą szerokość; co drugie pytanie ma jaśniejsze tło (data-pytanie), żeby pytania się nie zlewały; zapis i podpis w raporcie robi strona inspekcji.
+     miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” (bez zdjęć: „Brak zdjęć”) albo „Przejrzyj dodane”
+     w okienku aparatu (Grzegorz 04/12/2026); drugi wiersz (✓ ✗ –, aparat, notatka, podgląd) rozłożony równo na całą szerokość; co drugie pytanie ma jaśniejsze tło (data-pytanie), żeby pytania się nie zlewały; podgląd i notatka mają zieloną obwódkę (data-dodane), gdy są zdjęcia / notatka; zapis i podpis w raporcie robi strona inspekcji.
      p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
           notatka: { tekst, podpowiedz, zawsze, odczyt } }
      Zdarzenia: odpowiedz(stan), powod(id), notatka(tekst), zdjecie('usun'|'edytuj', nr zdjęcia); błąd zdjęcia – zdarzenie oest:blad-zdjec. -->
@@ -25,11 +25,11 @@
             :aria-label="b.etykieta || b.tekst" :aria-pressed="p.stan === b.stan" @click="emit('odpowiedz', b.stan)"><ion-icon slot="icon-only" :icon="IKONA_ODPOWIEDZI[b.klasa]" aria-hidden="true"></ion-icon></ion-button>
         </ion-buttons>
         <AparatPunktu :data-punkt="p.i" :liczba="p.zdjecia.length" :tytul="p.tekst" v-model:przeglad="przeglad" :T="T" />
-        <ion-button data-ui="kwadrat" fill="outline" :color="widacNotatke ? 'primary' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
+        <ion-button data-ui="kwadrat" fill="outline" :color="widacNotatke && !tekst ? 'primary' : undefined" :data-dodane="tekst ? '' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
           <ion-icon slot="icon-only" :icon="documentText" aria-hidden="true"></ion-icon>
         </ion-button>
-        <ion-button data-ui="kwadrat" fill="outline" :color="przeglad && p.zdjecia.length ? 'primary' : undefined" :disabled="!p.zdjecia.length"
-          :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="przeglad = !przeglad">
+        <ion-button data-ui="kwadrat" fill="outline" :data-dodane="p.zdjecia.length ? '' : undefined"
+          :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="podglad">
           <ion-icon slot="icon-only" :icon="images" aria-hidden="true"></ion-icon>
         </ion-button>
       </ion-row></ion-grid>
@@ -59,6 +59,11 @@ const wpis = ref(null);
 watch(() => props.p.notatka.tekst, () => { wpis.value = null; });
 const tekst = computed(() => wpis.value != null ? wpis.value : props.p.notatka.tekst);
 const widacNotatke = computed(() => !!(props.p.notatka.zawsze || tekst.value || otwarta.value));
+// podgląd zdjęć: otwiera/zamyka miniatury; bez zdjęć tylko komunikat „Brak zdjęć”
+function podglad() {
+  if (!props.p.zdjecia.length) { window.OESTOkna.pytaj({ tresc: props.T('Brak zdjęć', 'No photos'), tylkoOk: true }); return; }
+  przeglad.value = !przeglad.value;
+}
 // ikonka notatki: otwiera pole (kursor w nim); puste pole zamyka drugim stuknięciem
 async function notatka() {
   if (widacNotatke.value && !tekst.value && !props.p.notatka.zawsze) { otwarta.value = false; return; }
