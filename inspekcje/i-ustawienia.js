@@ -49,6 +49,8 @@
       .concat(["", sum + "."]).join("\n");
     // Flushing ze strefami (Grzegorz 21/11/2026): wzór flush-basic-* – strefy, kratki i stałe zdanie zamiast listy w {details}
     if (f.strefy && f.wzorBasic) { Object.assign(dd, OESTFlush.basicPola(f)); dd.details = dd.opis = ""; }
+    // lista tygodnia (Water Feature, Grzegorz 04/12/2026): środek wf-basic – tabela dzień × kolumny kartki, podsumowanie w szarej ramce
+    else if (f.tydzien) { Object.assign(dd, OESTFlush.tabela(f, sum + ".")); dd.details = dd.opis = ""; }
     // lista punktów bez własnego środka (Spa, AOV TB – Grzegorz 27/11/2026): środek „grupy”, grupy z konfiguracji typu (groups), inaczej jedna
     else {
       var gr = [], st = { yes: "ok", no: "no", na: "na" };

@@ -5,6 +5,7 @@
    + słownik pojęć. Jedno wejście: agent(id, tekst albo lista notatek, { context, reference }).
    Agent pracuje tylko na oryginale Grzegorza podanym w wywołaniu – nigdy na wyniku innego agenta ani swoim wcześniejszym.
    opiszZdjecie(tytuł, zdjęcie base64) – agent „zdjecie”: opis zdjęcia krokami z podsumowaniem (Grzegorz 28/11/2026).
+   czytajKartke(opis kartki, zdjęcie base64) – agent „kartka”: odczyt ręcznie wypełnionej kartki do JSON (Grzegorz 04/12/2026, Water Feature).
    translate() – wierne tłumaczenie PL → EN w tej samej formie (krótkie pola, np. pomieszczenie) – nie jest agentem pola.
    Wynik zawsze do akceptacji. */
 (function (w) {
@@ -48,6 +49,13 @@
       '4. Surroundings: defects you can see around the item, such as the wall, floor, seals and fixings; if there are none, write "None visible".\n' +
       'Summary: one or two sentences that sum up steps 1 to 4.\n' +
       'Describe only what you can see on the photo; do not add causes, assumptions or new facts, and do not give recommendations. Write only in English; never copy Polish words into the answer. Output only the steps and the summary, with no preamble.' },
+    // odczyt kartki (Grzegorz 04/12/2026, Water Feature): zdjęcie ręcznie wypełnionej tabeli → JSON; opis kartki (kolumny, wiersze, dozwolone odpowiedzi)
+    // daje rodzaj inspekcji w wywołaniu (OESTFlush.promptKartki); apka sprawdza każdą wartość sama – niepewne i niepasujące zostają puste
+    kartka: { nazwa: ['Odczyt kartki', 'Sheet reading'], wlasne: true, zdjecie: true, instrukcja: 'Task: read a photo of a handwritten paper record sheet (a table) and copy the values into JSON. ' +
+      'You get the photo and a description of the sheet: its columns, which rows to read and the allowed answers for each column. ' +
+      'Copy only what is written in the cells; never guess, calculate, round or fill in a value that is not clearly written. ' +
+      'If a value is unclear, missing or not one of the allowed answers, write an empty string "". ' +
+      'Output only the JSON, with no preamble, no notes and no code fences.' },
     rekomendacja: { nazwa: ['Rekomendacja', 'Recommendation'], instrukcja: 'Field: Recommendation. Write only the recommendations the engineer gives in the text; do not invent other actions or recommendations. If there are two or more, write one per line starting with "- ". If there is one, write one sentence with no bullet points.' }
   };
   // stały prompt + słownik pojęć z Ustawienia → AI (Grzegorz 25/11/2026); słownik daje apka przez configure({ glossary }) (module-adapters.js)
@@ -109,6 +117,11 @@
     if (!tytul) return Promise.reject(Error(w.OESTT('Wpisz tytuł zlecenia.', 'Type the job title.')));
     // tytuł najpierw po angielsku (to samo tłumaczenie co krótkie pola), żeby w opisie nie zostały polskie słowa (Grzegorz 28/11/2026)
     return translate(tytul).then(function (en) { return run('Job title: ' + en, 'zdjecie', obraz); });
+  }
+  // Odczyt kartki (agent „kartka”): opis kartki od rodzaju inspekcji + zdjęcie base64 → surowa odpowiedź modelu (JSON sprawdza i rozkłada OESTFlush.kartka)
+  function czytajKartke(opis, obraz) {
+    if (!obraz) return Promise.reject(Error(w.OESTT('Dodaj zdjęcie.', 'Add a photo.')));
+    return run(String(opis || '').trim(), 'kartka', obraz);
   }
   function translate(text, context) {
     return run('Translate this Polish text into English. Keep its form and length: a short label or name stays a short label, ' +
@@ -175,5 +188,5 @@
       return (a === 'download' ? download() : a === 'allow' ? allowFiles() : remove()).then(function () { return ''; }, function (e) { return w.OESTBledy ? w.OESTBledy.text(e) : e.message; });
     });
   }
-  w.OESTModel = { MODELS: MODELS, COMMON: COMMON, AGENTS: AGENTS, available: available, wczytaj: wczytaj, status: status, download: download, remove: remove, ready: ready, agent: agent, opiszZdjecie: opiszZdjecie, translate: translate, czat: czat, rozmowa: rozmowa, nowaRozmowa: nowaRozmowa, configure: configure, allowFiles: allowFiles, missingNumbers: missingNumbers, key: key, setKey: setKey, panel: panel, akcja: akcja };
+  w.OESTModel = { MODELS: MODELS, COMMON: COMMON, AGENTS: AGENTS, available: available, wczytaj: wczytaj, status: status, download: download, remove: remove, ready: ready, agent: agent, opiszZdjecie: opiszZdjecie, czytajKartke: czytajKartke, translate: translate, czat: czat, rozmowa: rozmowa, nowaRozmowa: nowaRozmowa, configure: configure, allowFiles: allowFiles, missingNumbers: missingNumbers, key: key, setKey: setKey, panel: panel, akcja: akcja };
 })(window);

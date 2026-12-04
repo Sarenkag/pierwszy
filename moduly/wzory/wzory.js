@@ -35,6 +35,9 @@
   }
   for (var z = 1; z <= 6; z++) SLOWNIK["zone" + z] = ["Flushing basic: przepłukane w strefie " + z + " (np. 7/7)", "Flushing basic: flushed in zone " + z + " (e.g. 7/7)"];
   SLOWNIK.statement = ["Flushing basic: stałe zdanie pod strefami", "Flushing basic: fixed statement below zones"];
+  // Water Feature (Grzegorz 04/12/2026): tabela tydzień × kolumny kartki – nagłówek kolumny k, wiersz na dzień (data, wartość kolumny k)
+  SLOWNIK.dni = ["tabela tygodnia: wiersz na dzień", "week table: row per day"]; SLOWNIK.data = ["tabela tygodnia: data dnia dd/mm/rrrr", "week table: day date dd/mm/yyyy"];
+  for (var k = 1; k <= 7; k++) { SLOWNIK["h" + k] = ["tabela tygodnia: nagłówek kolumny " + k, "week table: column " + k + " heading"]; SLOWNIK["k" + k] = ["tabela tygodnia: wartość kolumny " + k + " (Yes / No / liczba)", "week table: column " + k + " value (Yes / No / number)"]; }
   for (var n = 1; n <= 12; n++) SLOWNIK["c" + n] = { opis: ["Flushing: kolumna " + n + " (kod skryptu)", "Flushing: column " + n + " (script code)"], stare: true };
   // środek basic form Flushing/Generator: nawiasy kranów i stref (plik środka z app/scripts/flush-basic-wzory.py); reszta nawiasów jest w ramce
   function flushPola(krany, strefy) {
@@ -56,6 +59,9 @@
     "gen-basic": { plik: "gen-srodek.docx", ramka: "basic", nazwa: "Generator Checks – Weekly – basic form middle", pola: flushPola(12, 2) },
     // Reactive Job Sheet (Grzegorz 26/11/2026): bez wiersza „Overall Condition”; środek w stylu „grupy stref” (27/11/2026, app/scripts/reactive-srodek.py)
     "reactive-basic": { plik: "reactive-srodek.docx", ramka: "basic", nazwa: "Reactive Job Sheet – basic form middle (no Overall Condition)", pola: ["wstep", "sekcje", "tekstowa", "naglowek", "akapity", "tekst", "tabela", "pary", "l1", "w1", "l2", "w2", "koniec"] },
+    // Water Feature Checks (Grzegorz 04/12/2026): tabela tydzień × pytania (kolumny kartki bez Back Wash i Engineer Name), app/scripts/wf-srodek.py
+    "wf-basic": { plik: "wf-srodek.docx", ramka: "basic", nazwa: "Water Feature Checks – weekly table – basic form middle", pola: ["nazwa", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "dni", "data",
+      "k1", "k2", "k3", "k4", "k5", "k6", "k7", "szare", "tekst"] },
     // Inspekcje bez własnego środka (Grzegorz 27/11/2026): z pytaniami, Plant Rooms, Temp TB, Spa, AOV TB – JEDEN środek z pętlami grup
     "grupy-basic": { plik: "grupy-srodek.docx", ramka: "basic", nazwa: "Inspection groups – basic form middle", pola: ["podtytul", "tekst", "grupy", "nazwa", "licznik", "wiersze",
       "n1", "u1", "ok1", "no1", "na1", "n2", "u2", "ok2", "no2", "na2", "szare", "dwie", "jedna"] }
