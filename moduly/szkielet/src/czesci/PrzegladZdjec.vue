@@ -7,7 +7,7 @@
       <ion-col v-for="z in zdjecia" :key="z.i" size="4">
         <MiniaturaInspekcji :src="z.url" :alt="z.alt" zwarta>
           <ion-buttons class="ion-justify-content-center">
-            <ion-button size="small" fill="clear" color="danger" :aria-label="T('Usuń zdjęcie', 'Delete photo')" @click="usun(z.i)">×</ion-button>
+            <ion-button size="small" fill="clear" color="danger" :aria-label="T('Usuń zdjęcie', 'Delete photo')" @click="usun(z)">×</ion-button>
             <ion-button v-if="edycja" size="small" fill="clear" :aria-label="T('Edytuj zdjęcie', 'Edit photo')" @click="emit('zdjecie', 'edytuj', z.i)">✏️</ion-button>
           </ion-buttons>
         </MiniaturaInspekcji>
@@ -22,5 +22,10 @@ import MiniaturaInspekcji from './MiniaturaInspekcji.vue';
 import { czyUsunacZdjecie } from './wyborZdjec.js';
 const props = defineProps({ zdjecia: { type: Array, default: () => [] }, edycja: Boolean, T: { type: Function, default: (pl) => pl } });
 const emit = defineEmits(['zdjecie']);
-async function usun(i) { if (await czyUsunacZdjecie(props.T)) emit('zdjecie', 'usun', i); }
+// numer zdjęcia może się zmienić, gdy okno pytania jest otwarte (doszło inne zdjęcie) – po „Tak” szukamy tego samego zdjęcia po adresie
+async function usun(z) {
+  if (!(await czyUsunacZdjecie(props.T))) return;
+  const lista = props.zdjecia, teraz = lista.find(x => x.i === z.i && x.url === z.url) || lista.find(x => x.url === z.url);
+  if (teraz) emit('zdjecie', 'usun', teraz.i);
+}
 </script>
