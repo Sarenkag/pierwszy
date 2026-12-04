@@ -104,3 +104,9 @@ test('Przywracanie z raportu: nieruszone pole = stan startowy (lista tygodnia pu
   assert.ok(F.pusty(WF,{state:'',note:''}));assert.ok(!F.pusty(WF,{state:'yes',note:''}));assert.ok(!F.pusty(WF,{state:'',note:'7.05'}));
   assert.ok(F.pusty(TA,{state:'yes',note:''}));assert.ok(!F.pusty(TA,{state:'',note:''}));
   assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/przywroc.js'),'utf8'),/OESTFlush\.pusty\(cur\.type\.flush, c\)/);});
+test('Water Feature: raport z kolejki z innej daty – odczyty przywracane na swoje daty; zmiana daty bez odświeżenia listy też przesuwa',()=>{
+  const W=P.forms.flush.WF.tydzien,rp={koniec:Date.UTC(2026,11,4),taps:F.start(P.forms.flush.WF).taps};rp.taps[45].note='7.05';
+  F.przesun(W,rp,new Date(2026,11,5));assert.equal(rp.taps[38].note,'7.05','04/12 zostaje 04/12');assert.equal(rp.taps[45].note,'');
+  const s=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/przywroc.js'),'utf8'),fl=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/i-flushing.js'),'utf8');
+  assert.match(s,/koniec: sfl\.koniec/);assert.match(s,/OESTFlush\.przesun\(cur\.type\.flush\.tydzien, rp, reportDate\(\)\)/);
+  assert.match(fl,/function flushReport\(w\) \{\s*var F = cur\.type\.flush;\s*OESTFlush\.przesun\(F\.tydzien, fl, w\)/);assert.match(fl,/"ionValueChange"\]\.forEach\(function \(ev\) \{ \$\("dzien"\)/);});

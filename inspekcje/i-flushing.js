@@ -53,7 +53,7 @@
   }
   $("flOn").addEventListener("change", function () { fl.on = this.checked; renderFlush(); updateFormHint(); });
   // lista tygodnia: daty kart idą za datą inspekcji
-  ["change", "ionChange"].forEach(function (ev) { $("dzien").addEventListener(ev, function () { if (cur.type && cur.type.flush && cur.type.flush.tydzien) renderFlush(); }); });
+  ["change", "ionChange", "ionValueChange"].forEach(function (ev) { $("dzien").addEventListener(ev, function () { if (cur.type && cur.type.flush && cur.type.flush.tydzien) renderFlush(); }); });
   // Odczyt kartki (Water Feature, Grzegorz 04/12/2026): po zdjęciu kartki („Formularz”, zdarzenie z i-zdjecia.js) Gemma czyta tydzień,
   // okienko z całym tygodniem do poprawy (inspekcje/kartka.js); dopiero „Zatwierdź” wpisuje do pytań; pola niepoprawne – puste z „Sprawdź”
   // kolejne zdjęcia kartki czekają w kolejce (tydzień z dwóch miesięcznych kartek); pola nieodczytane z drugiej kartki zostają z pierwszej (OESTFlush.scal)
@@ -78,6 +78,7 @@
   });
   function flushReport(w) {
     var F = cur.type.flush;
+    OESTFlush.przesun(F.tydzien, fl, w); // lista tygodnia: odczyty na daty raportu, także po zmianie daty bez odświeżenia listy („Ustaw dziś”)
     return { points: !!F.points, ui: F.ui || "", summary: F.summary || null, statement: F.statement || null, dane: F.dane || null, etykieta: F.etykieta || "", col: F.col, groups: F.groups || null, strefy: F.strefy || null, wzorBasic: F.wzorBasic || "", building: F.building, title: F.title, year: w.getFullYear(), month: w.getMonth(), week: fl.week, date: w, noDate: !dateOn(), name: val("podpis"),
       tydzien: F.tydzien || null, daty: F.tydzien ? OESTFlush.dni(w, F.tydzien.dni).map(NZ.data) : null, // lista tygodnia: daty wierszy tabeli w raporcie
       taps: F.taps.map(function (n, i) { return { name: n, state: fl.taps[i].state, note: (fl.taps[i].note || "").trim() }; }) };

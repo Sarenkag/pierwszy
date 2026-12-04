@@ -23,7 +23,7 @@
         .sort(function (a, c) { return c.created - a.created; })[0];
       if (!it) return null;
       var s = it.snap, sfl = OESTFlush.migrujSzkic(s.fl, fT.taps) || s.fl, mtap = OESTFlush.mapaKranow(s.fl, fT.taps); // lista kranów mogła się zmienić od raportu
-      return { created: it.created, week: sfl.week || 0, taps: (sfl.taps || []).map(function (t) { return { state: t.state, note: t.note || "" }; }),
+      return { created: it.created, week: sfl.week || 0, koniec: sfl.koniec, taps: (sfl.taps || []).map(function (t) { return { state: t.state, note: t.note || "" }; }),
         photos: (s.photos || []).filter(function (p) { return p && p.zid; }).map(function (p) { var t = p.tap == null ? null : mtap ? mtap[p.tap] : p.tap; return Object.assign({}, p, { tap: t == null ? null : t }); }) };
     }).catch(function () { return null; });
     var settle = function () { return new Promise(function (r) { (function w() { if (restoring || pendingPh) setTimeout(w, 200); else r(); })(); }); }; // szkic najpierw wczyta swoje zdjęcia
@@ -34,6 +34,7 @@
       var have = {}, loose = false; photos.forEach(function (p) { if (p.tap != null) have[p.tap] = 1; else loose = true; });
       var rp = rs[1]; if (rp) rp.photos = rp.photos.filter(function (p) { return p.tap != null ? !have[p.tap] : !loose; });
       // odpowiedzi też się liczą: jest co przywrócić, gdy raport ma zdjęcia brakujących kranów albo odpowiedź / notatkę / tydzień, których tu jeszcze nie ma
+      if (rp) OESTFlush.przesun(fT.tydzien, rp, reportDate()); // lista tygodnia: odczyty z raportu na swoje daty w tygodniu tej inspekcji
       var ans = rp && (rp.taps.some(function (x, i) { var c = fl.taps[i]; return OESTFlush.pusty(cur.type.flush, c) && !OESTFlush.pusty(cur.type.flush, x); }) || (rp.week && !fl.week));
       restoreSnap = rp && (rp.photos.length || ans) ? rp : null;
       if (photos.length && !restoreSnap) return;
@@ -58,6 +59,7 @@
     if (rp) { // z raportu w kolejce: odpowiedzi, tydzień, notatki i zdjęcia przy tych samych kranach co w raporcie
       fl.on = true; if (PPM.setNeeds && cur.ppm) PPM.setNeeds(cur.ppm, { q: true, t: true }); applyNeeds(); if (rp.week && !fl.week) fl.week = rp.week; // wybrany już tydzień zostaje
       // odpowiedź z raportu tylko tam, gdzie pole jest jeszcze nieruszone (OESTFlush.pusty: domyślne Yes, w liście tygodnia puste) – nic, co już wpisane, się nie nadpisuje
+      OESTFlush.przesun(cur.type.flush.tydzien, rp, reportDate()); OESTFlush.przesun(cur.type.flush.tydzien, fl, reportDate()); // obie strony na datach tej inspekcji
       rp.taps.forEach(function (x, i) { var c = fl.taps[i]; if (OESTFlush.pusty(cur.type.flush, c)) { c.state = x.state; c.note = x.note; } });
       renderFlush(); updateFormHint();
       // zdjęcia: te same zdjęcia z modułu zdjęć (po id), bez drugiego zapisu
