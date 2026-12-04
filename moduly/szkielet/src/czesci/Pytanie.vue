@@ -5,7 +5,7 @@
      jako kwadraciki (data-ui="kwadrat" – ten sam wygląd co ⚙ ⋮ i kalendarz w karcie inspekcji; zawsze wprost w wierszu,
      nie w ion-buttons – ion-buttons zmienia wygląd przycisku i kwadraciki wyglądały różnie, Grzegorz 28/11/2026).
      Aparat: wspólny klocek AparatPunktu (okienko Z galerii / Zrób zdjęcie / Przejrzyj dodane (N)) z data-punkt = numer pytania,
-     miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” (bez zdjęć: komunikat „Brak zdjęć”) albo „Przejrzyj dodane”
+     miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” (szary, gdy brak zdjęć) albo „Przejrzyj dodane”
      w okienku aparatu (Grzegorz 04/12/2026); drugi wiersz (✓ ✗ –, aparat, notatka, podgląd) rozłożony równo na całą szerokość; co drugie pytanie ma jaśniejsze tło (data-pytanie), żeby pytania się nie zlewały; zapis i podpis w raporcie robi strona inspekcji.
      p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
           notatka: { tekst, podpowiedz, zawsze, odczyt } }
@@ -28,8 +28,8 @@
         <ion-button data-ui="kwadrat" fill="outline" :color="widacNotatke ? 'primary' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
           <ion-icon slot="icon-only" :icon="documentText" aria-hidden="true"></ion-icon>
         </ion-button>
-        <ion-button data-ui="kwadrat" fill="outline" :color="przeglad && p.zdjecia.length ? 'primary' : undefined"
-          :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="podglad">
+        <ion-button data-ui="kwadrat" fill="outline" :color="przeglad && p.zdjecia.length ? 'primary' : undefined" :disabled="!p.zdjecia.length"
+          :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="przeglad = !przeglad">
           <ion-icon slot="icon-only" :icon="images" aria-hidden="true"></ion-icon>
         </ion-button>
       </ion-row></ion-grid>
@@ -59,11 +59,6 @@ const wpis = ref(null);
 watch(() => props.p.notatka.tekst, () => { wpis.value = null; });
 const tekst = computed(() => wpis.value != null ? wpis.value : props.p.notatka.tekst);
 const widacNotatke = computed(() => !!(props.p.notatka.zawsze || tekst.value || otwarta.value));
-// podgląd zdjęć: otwiera/zamyka miniatury; bez zdjęć tylko komunikat „Brak zdjęć” (Grzegorz 04/12/2026)
-function podglad() {
-  if (!props.p.zdjecia.length) { window.OESTOkna.pytaj({ tresc: props.T('Brak zdjęć', 'No photos'), tylkoOk: true }); return; }
-  przeglad.value = !przeglad.value;
-}
 // ikonka notatki: otwiera pole (kursor w nim); puste pole zamyka drugim stuknięciem
 async function notatka() {
   if (widacNotatke.value && !tekst.value && !props.p.notatka.zawsze) { otwarta.value = false; return; }
