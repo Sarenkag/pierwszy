@@ -1,10 +1,11 @@
 <!-- Aparat przy punkcie: kwadracik z licznikiem zdjęć (data-ui="kwadrat") i wspólne okienko wyboru (OESTOkna.wybor) – Z galerii / Zrób zdjęcie /
      Przejrzyj dodane (N). Jeden klocek dla aparatu przy pytaniu (Pytanie.vue) i przy pomieszczeniu (Checklista.vue, Grzegorz 04/12/2026).
      Atrybuty (slot="end", data-punkt albo data-pomieszczenie) idą na przycisk – po nich strona inspekcji wie, czyje jest zdjęcie (wyborZdjec.js).
+     Przycisk zawsze tej samej szerokości: aparat w tym samym miejscu, obok miejsce na liczbę dwucyfrową (odstęp cyfrowy U+2007, Grzegorz 04/12/2026); są zdjęcia = zielona obwódka (data-dodane).
      liczba = ile zdjęć już jest; tytul = nazwa punktu w okienku; „Przejrzyj dodane” przełącza przeglad (v-model:przeglad). -->
 <template>
-  <ion-button ref="aparat" data-ui="kwadrat" fill="outline" :disabled="zajety" :aria-label="T('Zdjęcie: ', 'Photo: ') + tytul" @click="okno">
-    <ion-icon :slot="liczba ? 'start' : 'icon-only'" :icon="camera" aria-hidden="true"></ion-icon>{{ liczba || '' }}
+  <ion-button ref="aparat" data-ui="kwadrat" fill="outline" :data-dodane="liczba ? '' : undefined" :disabled="zajety" :aria-label="T('Zdjęcie: ', 'Photo: ') + tytul" @click="okno">
+    <ion-icon slot="start" :icon="camera" aria-hidden="true"></ion-icon>{{ String(liczba || '').padEnd(2, '\u2007') }}
   </ion-button>
 </template>
 

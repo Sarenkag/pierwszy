@@ -1,7 +1,7 @@
 <!-- Fragmenty zastanej strony: te same elementy, klasy i delegowane zdarzenia. -->
 <template>
   <template v-if="d.rodzaj === 'zdjecia'">
-    <MiniaturaInspekcji v-for="p in d.lista" :key="p.i" :alt="p.alt" :src="p.url"><ion-text data-ui="n">{{ p.i + 1 }}</ion-text><ion-button type="button" :aria-label="p.usun" @click="kontroler.akcja('usun', p.i)">×</ion-button>
+    <MiniaturaInspekcji v-for="p in d.lista" :key="p.i" :alt="p.alt" :src="p.url"><ion-text data-ui="n">{{ p.i + 1 }}</ion-text><ion-button type="button" :aria-label="p.usun" @click="usunZdjecie(p)">×</ion-button>
       <template v-for="sg in p.sugestie" :key="sg.n"><ion-text v-if="sg.x != null" data-ui="mk">{{ sg.n }}</ion-text></template>
       <ion-button v-if="d.edycja" type="button" data-ui="ed" :aria-label="p.edytuj" @click="kontroler.akcja('edytuj', p.i)">✏️</ion-button>
     </MiniaturaInspekcji>
@@ -41,6 +41,13 @@
 import MiniaturaInspekcji from '../../czesci/MiniaturaInspekcji.vue';
 import { useId } from 'vue';
 const terminId = useId();
+import { czyUsunacZdjecie } from '../../czesci/wyborZdjec.js';
+// po „Tak” to samo zdjęcie szukamy po adresie – numer mógł się zmienić, gdy okno było otwarte
+async function usunZdjecie(z) {
+  if (!(await czyUsunacZdjecie(props.T))) return;
+  const lista = (d.value.lista || []), teraz = lista.find(x => x.i === z.i && x.url === z.url) || lista.find(x => x.url === z.url);
+  if (teraz) props.kontroler.akcja('usun', teraz.i);
+}
 import { IonGrid, IonText, IonButton, IonItem, IonList, IonNote, IonTitle, IonIcon } from '@ionic/vue';
 import GrupaPytan from '../../czesci/GrupaPytan.vue';
 import Pytanie from '../../czesci/Pytanie.vue';
