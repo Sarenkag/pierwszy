@@ -36,7 +36,7 @@
       var c = W ? W.kolumny[i % W.kolumny.length] : null; // kolumna kartki: „tak” = tylko Yes / No, liczba = samo pole odczytu
       if (heads[i] != null || !grupy.length) grupy.push({ nazwa: heads[i] || "", wiersze: [], rozwinieta: false });
       var g = grupy[grupy.length - 1], r = { i: i, stan: t.state, tekst: tekst, etykieta: name, przyciski: c ? (c.typ === "tak" ? takNie : []) : przyciski, powody: [], edycja: edycja,
-        zdjecia: zdjeciaPytania(i), sugestia: c && doSprawdzenia(i) ? window.OESTT("Sprawdź", "Check") : "",
+        zdjecia: zdjeciaPytania(i), sugestia: c && OESTFlush.doSprawdzenia(W, fl, i) ? window.OESTT("Sprawdź", "Check") : "",
         notatka: { tekst: t.note, zawsze: odczyt, odczyt: odczyt, podpowiedz: c && odczyt ? (c.typ === "ph" ? window.OESTT("Odczyt, np. 7.05", "Reading, e.g. 7.05") : window.OESTT("Pełne stopnie, np. 12", "Whole degrees, e.g. 12")) :
           odczyt ? window.OESTT("Odczyt", "Reading") : window.OESTT("Notatka (trafi do kolumny NOTES)", "Note (goes to the NOTES column)") } };
       g.wiersze.push(r);
@@ -46,61 +46,31 @@
     widokInspekcji("flList", "fragment", { rodzaj: "flush", grupy: grupy }, function (co, i, x, y) {
       var t = fl.taps[i]; if (!t) return;
       if (co === "zdjecie") akcjaZdjecia(x, y);
-      else if (co === "notatka") { var przed = doSprawdzenia(i); t.note = x; if (doSprawdzenia(i) !== przed) renderFlush(); } // bez odświeżania przy każdej literze (tylko gdy zmienia się „Sprawdź”), szkic zapisuje się sam
+      else if (co === "notatka") { var W2 = cur.type.flush.tydzien, przed = OESTFlush.doSprawdzenia(W2, fl, i); t.note = x; if (OESTFlush.doSprawdzenia(W2, fl, i) !== przed) renderFlush(); } // bez odświeżania przy każdej literze (tylko gdy zmienia się „Sprawdź”), szkic zapisuje się sam
       else if (co === "odpowiedz") { t.state = x; renderFlush(); updateFormHint(); }
     });
   }
   $("flOn").addEventListener("change", function () { fl.on = this.checked; renderFlush(); updateFormHint(); });
   // lista tygodnia: daty kart idą za datą inspekcji
   ["change", "ionChange"].forEach(function (ev) { $("dzien").addEventListener(ev, function () { if (cur.type && cur.type.flush && cur.type.flush.tydzien) renderFlush(); }); });
-  // pole tygodnia do sprawdzenia: po odczycie kartki puste / niepewne (fl.sprawdz) albo wpis ręczny poza formatem lub przedziałem
-  function doSprawdzenia(i) {
-    var W = cur.type && cur.type.flush && cur.type.flush.tydzien, t = fl.taps[i]; if (!W || !t) return false;
-    var c = W.kolumny[i % W.kolumny.length];
-    return !OESTFlush.poprawne(c, t) && (c.typ !== "tak" && !!t.note || !!(fl.sprawdz && fl.sprawdz[i]));
-  }
-  // Odczyt kartki (Water Feature, Grzegorz 04/12/2026): po zdjęciu kartki („Formularz”) Gemma na telefonie czyta 7 dni (moduly/model, agent „kartka”);
-  // apka sprawdza każdą wartość (OESTFlush.kartka) i pokazuje cały tydzień w okienku do poprawy – dopiero „Zatwierdź” wpisuje do pytań.
+  // Odczyt kartki (Water Feature, Grzegorz 04/12/2026): po zdjęciu kartki („Formularz”, zdarzenie z i-zdjecia.js) Gemma czyta tydzień,
+  // okienko z całym tygodniem do poprawy (inspekcje/kartka.js); dopiero „Zatwierdź” wpisuje do pytań; pola niepoprawne – puste z „Sprawdź”
   var czytamKartke = false;
-  function czytajKartke(ph) {
-    var W = cur.type && cur.type.flush && cur.type.flush.tydzien; if (!W || !ph || !ph.blob || czytamKartke) return;
-    if (!window.OESTModel || !OESTModel.available()) { $("sheetInfo").textContent = window.OESTT("Odczyt kartki działa w apce na telefonie (Gemma). Wpisz tydzień ręcznie.", "Sheet reading works in the phone app (Gemma). Fill in the week by hand."); return; }
+  document.addEventListener("oest:kartka", function (e) {
+    var W = cur.type && cur.type.flush && cur.type.flush.tydzien, ph = e.detail; if (!W || !ph || !ph.blob || czytamKartke) return;
     var tok = formSeq, daty = OESTFlush.dni(reportDate(), W.dni); czytamKartke = true;
-    OESTLadowanie.show(window.OESTT("Gemma czyta kartkę…", "Gemma is reading the sheet…"));
-    NZ.blobB64(ph.blob).then(function (b64) { return OESTModel.czytajKartke(OESTFlush.promptKartki(W, daty), b64); }).then(function (txt) {
-      var r = OESTFlush.kartka(W, txt, daty);
-      if (!r) throw Error(window.OESTT("Gemma nie odczytała kartki. Zrób zdjęcie jeszcze raz albo wpisz tydzień ręcznie.", "Gemma could not read the sheet. Take the photo again or fill in the week by hand."));
-      OESTLadowanie.hide();
-      if (tok === formSeq) return poprawTydzien(W, daty, r);
-    }).catch(function (e) {
-      OESTLadowanie.hide();
-      if (tok === formSeq) $("sheetInfo").textContent = window.OESTBledy ? OESTBledy.text(e) : e.message;
-    }).then(function () { czytamKartke = false; });
-  }
-  // okienko z całym tygodniem (część OdczytKartki.vue): wartość z kartki sprawdzana przedziałem odczytu Gemmy, poprawiona ręcznie – przedziałem wpisu ręcznego;
-  // „Zatwierdź” wpisuje poprawne pola, reszta zostaje pusta z „Sprawdź”; „Anuluj” nic nie zmienia
-  function poprawTydzien(W, daty, odczyt) {
-    var pola = odczyt.map(function (dz) { return dz.map(function (x) { return { v: x.v, reka: false }; }); });
-    function wynik(c, p) { return c.typ === "tak" ? (p.v === "yes" || p.v === "no" ? p.v : null) : OESTFlush.wartosc(c, p.v, !p.reka); }
-    function dane() {
-      return { podpowiedz: window.OESTT("Sprawdź odczyt z kartką. Puste pola z „Sprawdź” uzupełnij albo zostaw – wpiszesz je później w dniu.", "Check the reading against the sheet. Fill in the empty fields marked “Check” or leave them – you can fill them in later in the day."),
-        dni: daty.map(function (d, n) { return { nazwa: NZ.data(d), pola: W.kolumny.map(function (c, k) { var p = pola[n][k]; return { k: n + "." + k, nazwa: c.nazwa, typ: c.typ, v: p.v, sprawdz: wynik(c, p) === null }; }) }; }) };
-    }
-    var sl = OESTCzesci.sluchacze(dane), ctrl = { dane: dane, na: sl.na, akcja: function (a, k, v) {
-      if (a !== "ustaw") return; var x = String(k).split("."), p = pola[+x[0]] && pola[+x[0]][+x[1]]; if (!p) return;
-      p.v = String(v == null ? "" : v).trim(); p.reka = true; sl.emit();
-    } };
-    return OESTCzesci.okno("OdczytKartki", ctrl, { wyglad: "", tytul: window.OESTT("Odczyt kartki – sprawdź tydzień", "Sheet reading – check the week"), ok: window.OESTT("Zatwierdź", "Approve"), anuluj: window.OESTT("Anuluj", "Cancel") }).then(function (r) {
-      if (!r || !r.ok) return;
+    OESTKartka.czytaj(W, daty, ph.blob).then(function (odczyt) { if (tok === formSeq) return OESTKartka.okno(W, daty, odczyt); }).then(function (wynik) {
+      if (!wynik || tok !== formSeq) return;
       var n = W.kolumny.length; fl.sprawdz = {};
-      pola.forEach(function (dz, d) { dz.forEach(function (p, k) {
-        var c = W.kolumny[k], i = d * n + k, t = fl.taps[i], v = wynik(c, p); if (!t) return;
-        if (c.typ === "tak") t.state = v || ""; else t.note = v || "";
+      wynik.forEach(function (dz, d) { dz.forEach(function (v, k) {
+        var i = d * n + k, t = fl.taps[i]; if (!t) return;
+        if (W.kolumny[k].typ === "tak") t.state = v || ""; else t.note = v || "";
         if (v === null) fl.sprawdz[i] = 1;
       }); });
       renderFlush(); updateFormHint(); scheduleDraft();
-    });
-  }
+    }).catch(function (err) { if (tok === formSeq) $("sheetInfo").textContent = window.OESTBledy ? OESTBledy.text(err) : err.message; })
+      .then(function () { czytamKartke = false; });
+  });
   function flushReport(w) {
     var F = cur.type.flush;
     return { points: !!F.points, ui: F.ui || "", summary: F.summary || null, statement: F.statement || null, dane: F.dane || null, etykieta: F.etykieta || "", col: F.col, groups: F.groups || null, strefy: F.strefy || null, wzorBasic: F.wzorBasic || "", building: F.building, title: F.title, year: w.getFullYear(), month: w.getMonth(), week: fl.week, date: w, noDate: !dateOn(), name: val("podpis"),

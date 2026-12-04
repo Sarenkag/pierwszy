@@ -92,6 +92,12 @@
   function takNie(v) { v = String(v == null ? "" : v).trim().toLowerCase(); return v === "yes" ? "yes" : v === "no" ? "no" : null; }
   // pole w porządku: kolumna „tak” ma Yes/No, liczbowa – wartość w formacie i przedziale wpisu ręcznego
   function poprawne(c, t) { return c.typ === "tak" ? !!takNie(t.state) : wartosc(c, t.note, false) !== null; }
+  // pole tygodnia nr i do sprawdzenia: po odczycie kartki puste / niepewne (fl.sprawdz) albo wpis ręczny poza formatem lub przedziałem; W = null → false
+  function doSprawdzenia(W, fl, i) {
+    var t = W && fl && fl.taps[i]; if (!t) return false;
+    var c = W.kolumny[i % W.kolumny.length];
+    return !poprawne(c, t) && (c.typ !== "tak" && !!t.note || !!(fl.sprawdz && fl.sprawdz[i]));
+  }
   // opis kartki dla Gemmy (agent „kartka”, moduly/model): kolumny jak na kartce, tylko wiersze z datami tygodnia, dozwolone odpowiedzi
   function promptKartki(W, daty) {
     var kol = W.kolumny.map(function (c, k) {
@@ -139,6 +145,6 @@
     o.szare = [podsumowanie].concat(uwagi).filter(Boolean).map(function (t) { return { tekst: t }; });
     return o;
   }
-  var api = { start: start, dni: dni, wartosc: wartosc, poprawne: poprawne, promptKartki: promptKartki, kartka: kartka, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
+  var api = { start: start, dni: dni, wartosc: wartosc, poprawne: poprawne, doSprawdzenia: doSprawdzenia, promptKartki: promptKartki, kartka: kartka, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
   if (typeof module === "object" && module.exports) module.exports = api; else root.OESTFlush = api;
 })(this);
