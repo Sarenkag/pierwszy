@@ -88,3 +88,14 @@ test('Water Feature: raport wf-basic – tabela dzień × kolumny, notatka przy 
   const z=new PizZip(OW.bajty(f.wzorBasic));const dt=new Docxtemplater(z,{paragraphLoop:true,linebreaks:true,nullGetter:()=>''});
   dt.render(Object.assign({title:f.title,date:'04/12/2026'},d));const t=text(dt.getZip().file('word/document.xml').asText());
   assert.match(t,/WEEK|Week 28\/11\/2026/);assert.match(t,/04\/12\/2026/);assert.match(t,/7\.05/);assert.doesNotMatch(t,/\{[a-z#\/]/i);});
+test('Water Feature: zmiana daty inspekcji – odczyty zostają przy swoich datach; druga kartka nie kasuje odczytów z pierwszej',()=>{
+  const W=P.forms.flush.WF.tydzien,fl=F.start(P.forms.flush.WF);
+  F.przesun(W,fl,new Date(2026,11,4));fl.taps[0].note='a';fl.taps[42].state='yes';fl.sprawdz={42:1};
+  assert.equal(F.przesun(W,fl,new Date(2026,11,4)),false);
+  assert.equal(F.przesun(W,fl,new Date(2026,11,5)),true);
+  assert.equal(fl.taps[35].state,'yes','04/12 z dnia 7 na dzień 6');assert.ok(fl.sprawdz[35]&&!fl.sprawdz[42]);
+  assert.ok(fl.taps.slice(42).every(x=>x.state===''&&x.note===''),'nowy dzień pusty');assert.ok(!fl.taps.some(x=>x.note==='a'),'28/11 wypada z tygodnia');
+  const f2=F.start(P.forms.flush.WF);f2.taps[0].state='yes';f2.taps[3].note='7.05';f2.taps[5].note='99';
+  const r=F.scal(W,F.kartka(W,'[{"date":"02.12.26","c1":"no"}]',F.dni(new Date(2026,11,4),7)),f2);
+  assert.deepEqual([r[0][0].v,r[0][0].reka,r[0][3].v,r[0][5].v,r[0][5].sprawdz],['yes',true,'7.05','99',false]);
+  assert.ok(r[0][1].sprawdz&&r[0][1].v==='');assert.equal(r[4][0].v,'no');});

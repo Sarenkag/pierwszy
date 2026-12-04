@@ -26,6 +26,7 @@
     }
     // lista tygodnia (Water Feature, Grzegorz 04/12/2026): karta = dzień z datą (7 dni do daty inspekcji), pytanie = kolumna kartki
     var W = F.tydzien, daty = W ? OESTFlush.dni(reportDate(), W.dni) : null;
+    OESTFlush.przesun(W, fl, reportDate()); // odczyty zostają przy swoich datach po zmianie daty inspekcji
     var heads = {}, at = 0; (F.groups || []).forEach(function (g, k) { heads[at] = daty ? NZ.data(daty[k]) : g.name; at += g.n; });
     $("flWeek").value = fl.week;
     // układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): kran / punkt = klocek Pytanie, grupa = karta GrupaPytan
@@ -55,21 +56,25 @@
   ["change", "ionChange"].forEach(function (ev) { $("dzien").addEventListener(ev, function () { if (cur.type && cur.type.flush && cur.type.flush.tydzien) renderFlush(); }); });
   // Odczyt kartki (Water Feature, Grzegorz 04/12/2026): po zdjęciu kartki („Formularz”, zdarzenie z i-zdjecia.js) Gemma czyta tydzień,
   // okienko z całym tygodniem do poprawy (inspekcje/kartka.js); dopiero „Zatwierdź” wpisuje do pytań; pola niepoprawne – puste z „Sprawdź”
-  var czytamKartke = false;
+  // kolejne zdjęcia kartki czekają w kolejce (tydzień z dwóch miesięcznych kartek); pola nieodczytane z drugiej kartki zostają z pierwszej (OESTFlush.scal)
+  var kolejkaKartek = Promise.resolve();
   document.addEventListener("oest:kartka", function (e) {
-    var W = cur.type && cur.type.flush && cur.type.flush.tydzien, ph = e.detail; if (!W || !ph || !ph.blob || czytamKartke) return;
-    var tok = formSeq, daty = OESTFlush.dni(reportDate(), W.dni); czytamKartke = true;
-    OESTKartka.czytaj(W, daty, ph.blob).then(function (odczyt) { if (tok === formSeq) return OESTKartka.okno(W, daty, odczyt); }).then(function (wynik) {
-      if (!wynik || tok !== formSeq) return;
-      var n = W.kolumny.length; fl.sprawdz = {};
-      wynik.forEach(function (dz, d) { dz.forEach(function (v, k) {
-        var i = d * n + k, t = fl.taps[i]; if (!t) return;
-        if (W.kolumny[k].typ === "tak") t.state = v || ""; else t.note = v || "";
-        if (v === null) fl.sprawdz[i] = 1;
-      }); });
-      renderFlush(); updateFormHint(); scheduleDraft();
-    }).catch(function (err) { if (tok === formSeq) $("sheetInfo").textContent = window.OESTBledy ? OESTBledy.text(err) : err.message; })
-      .then(function () { czytamKartke = false; });
+    var ph = e.detail, tok = formSeq; if (!ph || !ph.blob) return;
+    kolejkaKartek = kolejkaKartek.then(function () {
+      var W = cur.type && cur.type.flush && cur.type.flush.tydzien; if (!W || tok !== formSeq) return;
+      OESTFlush.przesun(W, fl, reportDate());
+      var daty = OESTFlush.dni(reportDate(), W.dni);
+      return OESTKartka.czytaj(W, daty, ph.blob).then(function (odczyt) { if (tok === formSeq) return OESTKartka.okno(W, daty, OESTFlush.scal(W, odczyt, fl)); }).then(function (wynik) {
+        if (!wynik || tok !== formSeq) return;
+        var n = W.kolumny.length; fl.sprawdz = {};
+        wynik.forEach(function (dz, d) { dz.forEach(function (v, k) {
+          var i = d * n + k, t = fl.taps[i]; if (!t) return;
+          if (W.kolumny[k].typ === "tak") t.state = v || ""; else t.note = v || "";
+          if (v === null) fl.sprawdz[i] = 1;
+        }); });
+        renderFlush(); updateFormHint(); scheduleDraft();
+      }).catch(function (err) { if (tok === formSeq) $("sheetInfo").textContent = window.OESTBledy ? OESTBledy.text(err) : err.message; });
+    });
   });
   function flushReport(w) {
     var F = cur.type.flush;
