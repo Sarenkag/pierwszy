@@ -114,7 +114,7 @@
     var to = recipientsFor(n), off = [];
     if (!n.f && sheetPhotos().length) off.push(window.OESTT("zdjęcia formularza", "form photos") + " (" + sheetPhotos().length + ")");
     if (!n.p && genPhotos().length) off.push(window.OESTT("zdjęcia ogólne", "general photos") + " (" + genPhotos().length + ")");
-    if (!n.t && photos.some(function (p) { return p.tap != null; })) off.push(window.OESTT("zdjęcia do pytań", "question photos") + " (" + photos.filter(function (p) { return p.tap != null; }).length + ")");
+    if (!n.t && photos.some(przyPunkcie)) off.push(window.OESTT("zdjęcia do pytań", "question photos") + " (" + photos.filter(przyPunkcie).length + ")");
     return [n.xp && "PDF", n.xw && hasWord() && "Word"].filter(Boolean).join(" + ") + " → " + (to.list.join(", ") || window.OESTT("brak adresata", "no recipient")) +
       (off.length ? window.OESTT(". Odznaczone, nie pójdą: ", ". Unticked, will not go: ") + off.join(", ") + "." : "");
     }

@@ -7,7 +7,7 @@
   // zdjęcie wypełnionego formularza (osobny przycisk w inspekcji, Grzegorz 04/11) – w raporcie na końcu, po zdjęciach z inspekcji
   function sheetPhotos() { return photos.filter(function (p) { return p.sheet; }); }
   function tapPhotos(i) { return photos.filter(function (p) { return p.tap === i; }); }
-  function genPhotos() { return photos.filter(function (p) { return p.tap == null && !p.sheet; }); } // zdjęcia ogólne (bez kranu / punktu, nie formularz)
+  function genPhotos() { return photos.filter(function (p) { return !przyPunkcie(p) && !p.sheet; }); } // zdjęcia ogólne (bez kranu / punktu / pomieszczenia, nie formularz)
   function recipientsFor(n) { return window.OESTSender && OESTSender.recipients ? OESTSender.recipients(n) : { list: cfg.email ? [cfg.email] : [], me: cfg.email }; }
   function renderFlush() {
     var F = cur.type && cur.type.flush;
