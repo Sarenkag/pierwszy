@@ -641,8 +641,8 @@ ion-item[data-ui~=naglowek] ion-label h2 { font-weight: 700; }
 ion-item[data-ui~=wiersz] { --min-height: 48px; }
 ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --border-color: var(--oest-ramka-mocna); --border-radius: 10px; --background: rgba(124, 132, 255, .18); --color: var(--ink); --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 36px; height: 36px; margin: 0 0 0 6px; }
 /* wiersz pytania (czesci/Pytanie.vue): przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
-/* kreska pod przyciskami pytania – wyraźniej oddziela pytania (Grzegorz 04/12/2026: „rozjaśnić, pogrubić tą kreskę”) */
-ion-item[data-ui~=pytanie-dol], ion-card[data-ui~=karta] ion-item[data-ui~=pytanie-dol] { --border-color: rgba(255, 255, 255, .4); --border-width: 0 0 2px 0; }
+/* pytania na zmianę z jaśniejszym tłem (lista „w paski”) – pytania nie zlewają się w jedną listę (Grzegorz 04/12/2026) */
+div[data-pytanie]:nth-of-type(even) ion-item { --background: rgba(255, 255, 255, .06); }
 ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 32px; height: 30px; margin: 0; }
 /* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;
