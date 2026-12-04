@@ -21,6 +21,7 @@
             needOn(sheet ? "f" : przyPunkcie(pkt) ? "t" : "p");
             if (sheet) { ph.sheet = true; photos.push(ph); } else { var at = photos.findIndex(function (q) { return q.sheet; }); if (at < 0) photos.push(ph); else photos.splice(at, 0, ph); }
             renderPhotos(); suggestDate(); if (!przyPunkcie(pkt) && !sheet) analyze(ph);
+            if (sheet) document.dispatchEvent(new CustomEvent("oest:kartka", { detail: ph })); // lista tygodnia (Water Feature): Gemma czyta kartkę (i-flushing.js); inne rodzaje – nic
           });
         });
       });

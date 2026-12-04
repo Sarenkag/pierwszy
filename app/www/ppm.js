@@ -110,6 +110,24 @@ window.OEST_PPM = {
         domyslne: { "L1 voltage (V)": "250", "L2 voltage (V)": "250", "L3 voltage (V)": "250", "Frequency (Hz)": "50", "Engine speed (RPM)": "1500" },
         odczyty: ["Fuel level (% / litres)", "L1 voltage (V)", "L2 voltage (V)", "L3 voltage (V)", "Frequency (Hz)", "Engine speed (RPM)"], // pole na liczbę otwarte od razu pod punktem
         taps: ["Fuel level (% / litres)", "Oil level", "Coolant level", "Water level", "No leaks", "Control panel – available to start in AUTO", "Start-up carried out – engine running smoothly and stable", "L1 voltage (V)", "L2 voltage (V)", "L3 voltage (V)", "Frequency (Hz)", "Engine speed (RPM)"] },
+      // Water Feature Checks (Grzegorz 04/12/2026, „budujemy” 16:04): kartka „WATER FEATURE TESTING & MAINTENANCE” jest miesięczna, wiersz na dzień.
+      // W apce tydzień = 7 kart dni (7 dni do daty inspekcji), w każdej 7 pytań = kolumny kartki bez Back Wash i Engineer Name (podpis jest na górze raportu).
+      // typ: "tak" = tylko Yes / No; "ph" = format X.XX (pH i brom); "temp" = pełne stopnie (liczba przed kropką, bez zaokrąglania).
+      // gemma = przedział dla odczytu Gemmy, reczny = przedział przy wpisie ręcznym (ten sam format, szerszy przedział, Grzegorz 04/12/2026).
+      // Po zdjęciu kartki („Formularz”) Gemma czyta 7 wierszy po dacie; czego nie jest pewna albo co nie pasuje – puste z „Sprawdź”;
+      // przed zapisem okienko z całym tygodniem do poprawy i „Zatwierdź”. Raport: tabela tydzień × pytania + zdjęcie kartki.
+      WF: { points: true, ui: "checks", raport: true, title: "Water Feature Testing & Maintenance – Weekly", building: "", wzorBasic: "wf-basic",
+        hint: ["Zrób zdjęcie kartki („Formularz”) – Gemma odczyta 7 dni i pokaże je do sprawdzenia. Puste pola z „Sprawdź” uzupełnij albo popraw ręcznie.",
+          "Take a photo of the sheet (“Form”) – Gemma reads the 7 days and shows them for checking. Fill in or correct the empty fields marked “Check” by hand."],
+        summary: ["Water feature checks recorded for the week", "check(s) answered No – record in the Fault and Remedial Actions Log"],
+        tydzien: { dni: 7, etykieta: "Day ", tytul: "WATER FEATURE TESTING & MAINTENANCE", kolumny: [
+          { nazwa: "Outside Grilles Cleaned", kartka: "Outside Grilles Cleaned", typ: "tak" },
+          { nazwa: "Strainer & Filters Cleaned", kartka: "Strainer & Filters Cleaned", typ: "tak" },
+          { nazwa: "Check Level pH & Bromine", kartka: "Check Level PH & Bromine", typ: "tak" },
+          { nazwa: "pH Test", kartka: "PH Test (Daily Test)", typ: "ph", gemma: [3, 9.99], reczny: [0, 9.99] },
+          { nazwa: "Bromine Test", kartka: "Bromine Test (Daily Test)", typ: "ph", gemma: [3, 9.99], reczny: [0, 9.99] },
+          { nazwa: "Water Temperature (°C)", kartka: "Water Temperature", typ: "temp", gemma: [6, 20], reczny: [0, 99] },
+          { nazwa: "UV Steriliser Checks", kartka: "UV Steriliser Checks", typ: "tak" }] } },
       "AOV-TB": { points: true, title: "AOV Operation Test – Tower B", building: "B", col: "Opened & reset",
         groups: [{ name: "Roof AOVs (R2)", n: 2 }, { name: "Upper Ground AOVs – by the lifts", n: 1 }],
         taps: ["Ground floor – main entrance doors (call point)", "Stairwell level 14 (call point)", "Upper Ground – by the lifts (call point)"] } },
@@ -130,7 +148,7 @@ window.OEST_PPM = {
     { id: "EFA-INS-004", form: "folder", flush: "TA", group: "water", name: "Weekly Flushing (TA)", freq: ["1W"] },
     { id: "EFA-INS-005", group: "fire", name: "Weekly Sprinkler Testing", freq: ["1W"], cfg: true },
     { id: "EFA-INS-006", form: "folder", group: "fire", name: "Weekly Fire Alarm Test (TA)", freq: ["1W"] },
-    { id: "EFA-INS-007", group: "water", name: "Water Feature Checks", freq: ["1W"], cfg: true },
+    { id: "EFA-INS-007", form: "folder", flush: "WF", group: "water", name: "Water Feature Checks", freq: ["1W"] },
     { id: "EFA-INS-008", form: "folder", flush: "SPA", group: "water", name: "Weekly Spa Checks", freq: ["1W"] },
     { id: "EFA-INS-009", form: "folder", group: "water", name: "Daily Spa Pool Sampling", freq: ["1W"] },
     { id: "EFA-INS-010", group: "water", name: "Monthly Tap Temperature Check (P)", freq: ["1M"], cfg: true },
@@ -211,6 +229,18 @@ window.OEST_PPM = {
     { id: "s-spa-maint", group: "sub", name: "(Sub) Monthly Spa Maintenance", freq: ["1M"] }
   ]
 };
+// Lista tygodnia (Water Feature): pytania = dni × kolumny kartki. Nazwa pytania „Day N – kolumna” (stała, po niej idą szkic i zdjęcia),
+// karta = dzień (nazwę z datą daje strona inspekcji), pola liczbowe (pH, brom, temperatura) otwarte od razu.
+(function (fl) {
+  Object.keys(fl).forEach(function (k) {
+    var F = fl[k], W = F.tydzien; if (!W) return;
+    F.taps = []; F.groups = []; F.odczyty = []; F.etykieta = "^" + W.etykieta + "\\d+ \u2013 ";
+    for (var d = 1; d <= W.dni; d++) {
+      F.groups.push({ name: W.etykieta + d, n: W.kolumny.length });
+      W.kolumny.forEach(function (c) { var n = W.etykieta + d + " \u2013 " + c.nazwa; F.taps.push(n); if (c.typ !== "tak") F.odczyty.push(n); });
+    }
+  });
+})(window.OEST_PPM.forms.flush);
 
 // Terminy jak w systemie (Ventify): stały harmonogram, nie „ostatnie wykonanie + częstotliwość”.
 // localStorage "oest.ppm.due" = { id: "RRRR-MM-DD" } — najbliższy termin. Update ustawia go ręcznie,

@@ -57,7 +57,8 @@
   // mapaKranow: stary indeks kranu → nowy indeks albo null (kranu już nie ma na liście); null, gdy szkicu nie da się przenieść.
   // Zdjęcia usuniętych kranów stają się zwykłymi zdjęciami (widoczne i usuwalne w edytorze), nie giną i nie wiszą bez podpisu.
   // nowa lista: wszystko Yes; domyslne (Generator) = wartość wpisana od razu, do poprawy (Grzegorz 21/11/2026)
-  function start(F) { var t = F.taps || []; return { on: false, week: 0, names: t.map(String), taps: t.map(function (nm) { return { state: "yes", note: (F.domyslne && F.domyslne[nm]) || "" }; }) }; }
+  // lista tygodnia (Water Feature): na start nic nie zaznaczone – wypełnia odczyt kartki albo inżynier (Grzegorz 04/12/2026)
+  function start(F) { var t = F.taps || []; return { on: false, week: 0, names: t.map(String), taps: t.map(function (nm) { return { state: F.tydzien ? "" : "yes", note: (F.domyslne && F.domyslne[nm]) || "" }; }) }; }
   function mapaKranow(dfl, names) {
     if (!dfl || !dfl.taps || !names) return null;
     var old = dfl.names;
@@ -73,6 +74,107 @@
     out.taps = taps; out.names = names.map(String); delete out.open; // rozwinięcie notatki trzyma klocek Pytanie, nie szkic (szkice sprzed 28.11.2026 miały „open”)
     return out;
   }
-  var api = { start: start, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
+  // ---- Water Feature (Grzegorz 04/12/2026): tydzień z miesięcznej kartki, wiersz na dzień ----
+  // W = F.tydzien { dni, tytul (tytuł kartki), kolumny: [{ nazwa, kartka, typ: "tak"|"ph"|"temp", gemma: [od, do], reczny: [od, do] }] }; pytanie nr d*kolumny+k = dzień d, kolumna k
+  // dni(data, n): n dni kończących się na dacie inspekcji, od najstarszego
+  function dni(data, n) { var o = []; for (var k = n - 1; k >= 0; k--) o.push(new Date(data.getFullYear(), data.getMonth(), data.getDate() - k)); return o; }
+  function dataKartki(d) { return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + String(d.getFullYear()).slice(-2); } // jak na kartce: 01.12.26
+  // pole liczbowe: format kolumny i przedział (zKartki = odczyt Gemmy, inaczej wpis ręczny – ten sam format, szerszy przedział) → tekst do zapisu albo null
+  // ph: jedna cyfra, kropka, dwie cyfry (6.91); temp: pełne stopnie – z kartki liczba przed kropką bez zaokrąglania (10.8 → 10), ręcznie sama liczba
+  function wartosc(c, v, zKartki) {
+    v = String(v == null ? "" : v).trim().replace(",", ".");
+    var p = zKartki ? c.gemma : c.reczny, m, n;
+    if (c.typ === "ph") { if (!/^\d\.\d{2}$/.test(v)) return null; n = +v; }
+    else if (c.typ === "temp") { m = (zKartki ? /^(\d{1,2})(?:\.\d+)?$/ : /^(\d{1,2})$/).exec(v); if (!m) return null; n = +m[1]; v = String(n); }
+    else return null;
+    return p && (n < p[0] || n > p[1]) ? null : v;
+  }
+  function takNie(v) { v = String(v == null ? "" : v).trim().toLowerCase(); return v === "yes" ? "yes" : v === "no" ? "no" : null; }
+  // pole w porządku: kolumna „tak” ma Yes/No, liczbowa – wartość w formacie i przedziale wpisu ręcznego
+  function poprawne(c, t) { return c.typ === "tak" ? !!takNie(t.state) : wartosc(c, t.note, false) !== null; }
+  // pole tygodnia nr i do sprawdzenia: po odczycie kartki puste / niepewne (fl.sprawdz) albo wpis ręczny poza formatem lub przedziałem; W = null → false
+  function doSprawdzenia(W, fl, i) {
+    var t = W && fl && fl.taps[i]; if (!t) return false;
+    var c = W.kolumny[i % W.kolumny.length];
+    return !poprawne(c, t) && (c.typ !== "tak" && !!t.note || !!(fl.sprawdz && fl.sprawdz[i]));
+  }
+  // przesun(W, fl, data): odczyty tygodnia trzymają się swoich dat (Codex do PR 280, „tak” Grzegorza 04/12/2026). fl.koniec = ostatni dzień tygodnia,
+  // do którego są wpisane; po zmianie daty inspekcji dni przesuwają się o różnicę – ta sama data zostaje z tym samym odczytem, nowe dni puste.
+  // Zwraca mapę: stary indeks pytania → nowy albo null (dzień wypadł z tygodnia), gdy coś przesunięto; inaczej null. W = null → null.
+  function przesun(W, fl, data) {
+    if (!W || !fl || !fl.taps) return null;
+    var nowy = Date.UTC(data.getFullYear(), data.getMonth(), data.getDate()), stary = fl.koniec, n = W.kolumny.length;
+    fl.koniec = nowy;
+    if (stary == null || stary === nowy) return null;
+    var o = Math.round((nowy - stary) / 864e5), taps = fl.taps, sp = fl.sprawdz || {}, nsp = {};
+    fl.taps = taps.map(function (t, i) {
+      var j = i + o * n; if (j < 0 || j >= taps.length) return { state: "", note: "" };
+      if (sp[j]) nsp[i] = 1; return taps[j];
+    });
+    fl.sprawdz = nsp;
+    return taps.map(function (t, j) { var i = j - o * n; return i < 0 || i >= taps.length ? null : i; });
+  }
+  // zdjęcia przy pytaniach idą za swoim pytaniem (mapa z przesun); dzień spoza tygodnia → zdjęcie ogólne (jak przy usuniętym kranie, migrujSzkic)
+  function przesunZdjecia(lista, mapa) {
+    if (mapa) (lista || []).forEach(function (p) { if (p && p.tap != null) { var i = mapa[p.tap]; if (i == null) delete p.tap; else p.tap = i; } });
+  }
+  // scal(W, odczyt, fl): drugie zdjęcie kartki (tydzień z dwóch miesięcznych kartek) – pole, którego Gemma nie odczytała, a w tygodniu jest
+  // już poprawna wartość (z pierwszej kartki albo wpisana), zostaje z tą wartością (reka = sprawdzana przedziałem wpisu ręcznego)
+  function scal(W, odczyt, fl) {
+    var n = W.kolumny.length;
+    return odczyt.map(function (dz, d) { return dz.map(function (x, k) {
+      var c = W.kolumny[k], t = fl && fl.taps[d * n + k];
+      if (x.v || !t || !poprawne(c, t)) return x;
+      return { v: c.typ === "tak" ? t.state : t.note, sprawdz: false, reka: true };
+    }); });
+  }
+  // opis kartki dla Gemmy (agent „kartka”, moduly/model): kolumny jak na kartce, tylko wiersze z datami tygodnia, dozwolone odpowiedzi
+  function promptKartki(W, daty) {
+    var kol = W.kolumny.map(function (c, k) {
+      var ma = c.typ === "tak" ? 'only "yes" or "no"' : c.typ === "ph" ? "a number with one digit, a dot and two digits, e.g. 7.05" : "the number exactly as written, e.g. 12.4";
+      return "- c" + (k + 1) + ' = column "' + c.kartka + '": ' + ma;
+    });
+    return "The photo shows a handwritten monthly sheet \"" + W.tytul + "\": a table with one row per day. " +
+      "Columns from left to right: Date (written as dd.mm.yy), " + W.kolumny.map(function (c) { return c.kartka; }).join(", ") + ", Back Wash, Engineer Name.\n" +
+      "Read only the rows with these dates: " + daty.map(dataKartki).join(", ") + ". Ignore all other rows and the Back Wash and Engineer Name columns.\n" +
+      "For each of these dates that has a row on the sheet, return one object with the key \"date\" (dd.mm.yy, as written) and these keys:\n" + kol.join("\n") +
+      "\nLeave out dates that have no row. Output a JSON array of these objects.";
+  }
+  // odpowiedź Gemmy → [dzień][kolumna] = { v, sprawdz }: v = "yes"/"no" albo liczba w formacie kolumny; niepewne, puste, poza formatem
+  // albo przedziałem → v "" i sprawdz; dzień bez wiersza na kartce – cały do sprawdzenia; null = odpowiedź bez tablicy JSON
+  function kartka(W, tekst, daty) {
+    var s = String(tekst || ""), a = s.indexOf("["), b = s.lastIndexOf("]"), lista;
+    if (a < 0 || b < a) return null;
+    try { lista = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+    if (!Array.isArray(lista)) return null;
+    var klucz = function (x) { var m = /^\s*(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{2}|\d{4})\s*$/.exec(String(x == null ? "" : x)); return m ? +m[1] + "." + +m[2] + "." + m[3].slice(-2) : ""; };
+    var wiersze = {};
+    lista.forEach(function (r) { var k = r && typeof r === "object" ? klucz(r.date) : ""; if (k && !wiersze[k]) wiersze[k] = r; });
+    return daty.map(function (d) {
+      var r = wiersze[d.getDate() + "." + (d.getMonth() + 1) + "." + String(d.getFullYear()).slice(-2)];
+      return W.kolumny.map(function (c, k) {
+        var x = r ? r["c" + (k + 1)] : null, v = r ? (c.typ === "tak" ? takNie(x) : wartosc(c, x, true)) : null;
+        return { v: v || "", sprawdz: !v };
+      });
+    });
+  }
+  // dane środka „wf-basic” (moduly/wzory): pasek z tygodniem, nagłówki kolumn h1…, wiersz na dzień (data, k1…), szara ramka:
+  // podsumowanie i notatki przy pytaniach (dzień · kolumna: notatka). f = flushReport (taps, tydzien, daty dd/mm/rrrr)
+  function tabela(f, podsumowanie) {
+    var W = f.tydzien, n = W.kolumny.length, o = { nazwa: "Week " + f.daty[0] + " \u2013 " + f.daty[f.daty.length - 1], dni: [] }, uwagi = [];
+    W.kolumny.forEach(function (c, k) { o["h" + (k + 1)] = c.nazwa; });
+    f.daty.forEach(function (dz, d) {
+      var r = { data: dz };
+      W.kolumny.forEach(function (c, k) {
+        var t = f.taps[d * n + k] || {};
+        r["k" + (k + 1)] = c.typ === "tak" ? LABEL[t.state] || "" : t.note || "";
+        if (c.typ === "tak" && t.note) uwagi.push(dz + " \u00b7 " + c.nazwa + ": " + t.note);
+      });
+      o.dni.push(r);
+    });
+    o.szare = [podsumowanie].concat(uwagi).filter(Boolean).map(function (t) { return { tekst: t }; });
+    return o;
+  }
+  var api = { start: start, dni: dni, wartosc: wartosc, poprawne: poprawne, doSprawdzenia: doSprawdzenia, promptKartki: promptKartki, kartka: kartka, przesun: przesun, przesunZdjecia: przesunZdjecia, scal: scal, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
   if (typeof module === "object" && module.exports) module.exports = api; else root.OESTFlush = api;
 })(this);

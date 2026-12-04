@@ -7,6 +7,7 @@
      Aparat: wspólny klocek AparatPunktu (okienko Z galerii / Zrób zdjęcie / Przejrzyj dodane (N)) z data-punkt = numer pytania,
      miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” (bez zdjęć: „Brak zdjęć”) albo „Przejrzyj dodane”
      w okienku aparatu (Grzegorz 04/12/2026); drugi wiersz (✓ ✗ –, aparat, notatka, podgląd) rozłożony równo na całą szerokość; co drugie pytanie ma jaśniejsze tło (data-pytanie), żeby pytania się nie zlewały; podgląd i notatka mają zieloną obwódkę (data-dodane), gdy są zdjęcia / notatka; zapis i podpis w raporcie robi strona inspekcji.
+     Pytanie bez przycisków (pole liczbowe listy tygodnia Water Feature, 04/12/2026) – bez przełącznika, zostaje pole odczytu, aparat, notatka i podgląd.
      p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
           notatka: { tekst, podpowiedz, zawsze, odczyt } }
      Zdarzenia: odpowiedz(stan), powod(id), notatka(tekst), zdjecie('usun'|'edytuj', nr zdjęcia); błąd zdjęcia – zdarzenie oest:blad-zdjec. -->
@@ -20,7 +21,7 @@
     </ion-item>
     <ion-item lines="full">
       <ion-grid class="ion-no-padding" data-ui="pytanie-przyciski"><ion-row class="ion-justify-content-evenly ion-align-items-center">
-        <ion-buttons data-ui="odpowiedzi" :aria-label="p.etykieta">
+        <ion-buttons v-if="p.przyciski.length" data-ui="odpowiedzi" :aria-label="p.etykieta">
           <ion-button v-for="b in p.przyciski" :key="b.stan" size="small" :fill="p.stan === b.stan ? 'solid' : 'clear'" :color="p.stan === b.stan ? KOLOR_ODPOWIEDZI[b.klasa] : 'medium'"
             :aria-label="b.etykieta || b.tekst" :aria-pressed="p.stan === b.stan" @click="emit('odpowiedz', b.stan)"><ion-icon slot="icon-only" :icon="IKONA_ODPOWIEDZI[b.klasa]" aria-hidden="true"></ion-icon></ion-button>
         </ion-buttons>

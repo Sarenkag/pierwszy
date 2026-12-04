@@ -62,3 +62,46 @@ test('przywracanie Flushing z danych raportu: tydzień, odpowiedzi, notatki i zd
   assert.match(szkic,/q\.snap && q\.snap\.fl/,'przywracanie z danych raportu w kolejce');
   assert.doesNotMatch(szkic+fs.readFileSync(path.join(__dirname,'../../inspekcje/flush.js'),'utf8'),/fromPdf/,'apka nie czyta PDF (PDF tylko z Worda silnikiem)');
 });
+// 04/12/2026: Water Feature Checks (Grzegorz „budujemy”): tydzień z kartki – Gemma czyta, apka sprawdza format i przedział, raport = tabela dzień × kolumny
+test('Water Feature: 7 dni × 7 kolumn kartki (bez Back Wash i Engineer Name), na start nic nie zaznaczone, zdjęcie kartki wymagane',()=>{
+  const t=P.tasks.find(x=>x.id==='EFA-INS-007'),f=P.forms.flush[t.flush],W=f.tydzien;
+  assert.equal(t.flush,'WF');assert.ok(!t.cfg);assert.equal(f.taps.length,49);assert.equal(f.groups.length,7);
+  assert.deepEqual(W.kolumny.map(c=>c.typ),['tak','tak','tak','ph','ph','temp','tak']);
+  assert.ok(!W.kolumny.some(c=>/Back Wash|Engineer/.test(c.kartka)));
+  assert.ok(F.start(f).taps.every(x=>x.state===''&&x.note===''));
+  const n=P.needsDefault(t);assert.equal(n.f,true);assert.equal(n.q,true);
+  assert.deepEqual(F.dni(new Date(2026,11,4),7).map(d=>d.getDate()),[28,29,30,1,2,3,4]);});
+test('Water Feature: odczyt Gemmy – Yes/No, pH i brom X.XX 3.00–9.99, temperatura przed kropką 6–20; reszta pusta z „Sprawdź”',()=>{
+  const W=P.forms.flush.WF.tydzien,daty=F.dni(new Date(2026,11,4),7);
+  const r=F.kartka(W,'Odczyt: [{"date":"01.12.26","c1":"yes","c2":"YES","c3":"maybe","c4":"6.91","c5":"3.4","c6":"10.8","c7":"no"},{"date":"4.12.2026","c4":"2.50","c6":"25"}]',daty);
+  assert.deepEqual(r[3].map(x=>x.v),['yes','yes','','6.91','','10','no']);assert.deepEqual(r[3].map(x=>x.sprawdz),[false,false,true,false,true,false,false]);
+  assert.ok(r[6].every(x=>x.v===''&&x.sprawdz),'poza przedziałem i braki → puste');assert.ok(r[0].every(x=>x.sprawdz),'dzień bez wiersza → do sprawdzenia');
+  assert.equal(F.kartka(W,'nie umiem',daty),null);
+  const c=W.kolumny;assert.equal(F.wartosc(c[3],'0.50',false),'0.50');assert.equal(F.wartosc(c[3],'0.50',true),null);assert.equal(F.wartosc(c[3],'6,9',false),null);
+  assert.equal(F.wartosc(c[5],'99',false),'99');assert.equal(F.wartosc(c[5],'10.2',false),null);assert.equal(F.wartosc(c[5],'19,9',true),'19');});
+test('Water Feature: raport wf-basic – tabela dzień × kolumny, notatka przy pytaniu w szarej ramce, bez nawiasów',()=>{
+  const f=P.forms.flush.WF,W=f.tydzien,taps=f.taps.map((nm,i)=>{const c=W.kolumny[i%7];return c.typ==='tak'?{state:i<7?'':'yes',note:''}:{state:'',note:i<7?'':c.typ==='ph'?'7.05':'11'};});
+  taps[48]={state:'no',note:'UV lamp off'};
+  const d=F.tabela({tydzien:W,daty:['28/11/2026','29/11/2026','30/11/2026','01/12/2026','02/12/2026','03/12/2026','04/12/2026'],taps},'Summary.');
+  assert.equal(d.dni.length,7);assert.equal(d.h4,'pH Test');assert.equal(d.dni[0].k1,'');assert.deepEqual([d.dni[6].k1,d.dni[6].k4,d.dni[6].k6,d.dni[6].k7],['Yes','7.05','11','No']);
+  assert.deepEqual(d.szare.map(x=>x.tekst),['Summary.','04/12/2026 · UV Steriliser Checks: UV lamp off']);
+  const z=new PizZip(OW.bajty(f.wzorBasic));const dt=new Docxtemplater(z,{paragraphLoop:true,linebreaks:true,nullGetter:()=>''});
+  dt.render(Object.assign({title:f.title,date:'04/12/2026'},d));const t=text(dt.getZip().file('word/document.xml').asText());
+  assert.match(t,/WEEK|Week 28\/11\/2026/);assert.match(t,/04\/12\/2026/);assert.match(t,/7\.05/);assert.doesNotMatch(t,/\{[a-z#\/]/i);});
+test('Water Feature: zmiana daty inspekcji – odczyty zostają przy swoich datach; druga kartka nie kasuje odczytów z pierwszej',()=>{
+  const W=P.forms.flush.WF.tydzien,fl=F.start(P.forms.flush.WF);
+  F.przesun(W,fl,new Date(2026,11,4));fl.taps[0].note='a';fl.taps[42].state='yes';fl.sprawdz={42:1};
+  assert.equal(F.przesun(W,fl,new Date(2026,11,4)),null);
+  const mapa=F.przesun(W,fl,new Date(2026,11,5)),zd=[{tap:42},{tap:3},{}];F.przesunZdjecia(zd,mapa);
+  assert.deepEqual(zd,[{tap:35},{},{}],'zdjęcie idzie za pytaniem; dzień spoza tygodnia → zdjęcie ogólne');
+  assert.equal(fl.taps[35].state,'yes','04/12 z dnia 7 na dzień 6');assert.ok(fl.sprawdz[35]&&!fl.sprawdz[42]);
+  assert.ok(fl.taps.slice(42).every(x=>x.state===''&&x.note===''),'nowy dzień pusty');assert.ok(!fl.taps.some(x=>x.note==='a'),'28/11 wypada z tygodnia');
+  const f2=F.start(P.forms.flush.WF);f2.taps[0].state='yes';f2.taps[3].note='7.05';f2.taps[5].note='99';
+  const r=F.scal(W,F.kartka(W,'[{"date":"02.12.26","c1":"no"}]',F.dni(new Date(2026,11,4),7)),f2);
+  assert.deepEqual([r[0][0].v,r[0][0].reka,r[0][3].v,r[0][5].v,r[0][5].sprawdz],['yes',true,'7.05','99',false]);
+  assert.ok(r[0][1].sprawdz&&r[0][1].v==='');assert.equal(r[4][0].v,'no');});
+test('Water Feature: odczyty z innej daty na swoje daty; zmiana daty bez odświeżenia listy też przesuwa',()=>{
+  const W=P.forms.flush.WF.tydzien,rp={koniec:Date.UTC(2026,11,4),taps:F.start(P.forms.flush.WF).taps};rp.taps[45].note='7.05';
+  F.przesun(W,rp,new Date(2026,11,5));assert.equal(rp.taps[38].note,'7.05','04/12 zostaje 04/12');assert.equal(rp.taps[45].note,'');
+  const fl=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/i-flushing.js'),'utf8');
+  assert.match(fl,/function flushReport\(w\) \{\s*var F = cur\.type\.flush;\s*OESTFlush\.przesunZdjecia\(photos, OESTFlush\.przesun\(F\.tydzien, fl, w\)\)/);assert.match(fl,/"ionValueChange"\]\.forEach\(function \(ev\) \{ \$\("dzien"\)/);});

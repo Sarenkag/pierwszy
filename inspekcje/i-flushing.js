@@ -24,31 +24,63 @@
     $("flHint").textContent = F.points ? window.OESTT("„Nasz raport” w ⚙ obok Wyślij wyłączony: do raportu idą tylko zdjęcia kartki. Włączony: w raporcie jest też tabela przycisków (Yes = klapy otworzyły się z tego przycisku i zamknęły po resecie) i zdjęcia przy przyciskach.", "“Our report” in ⚙ next to Send off: only photos of the paper form go to the report. On: the report also has a call point table (Yes = vents opened from this call point and closed after reset) and photos per call point.") :
       window.OESTT("„Nasz raport” w ⚙ obok Wyślij wyłączony: do raportu idą tylko zdjęcia wypełnionych kartek. Włączony: idzie wypełniony formularz Word, zdjęcia kartek są dodatkiem.", "“Our report” in ⚙ next to Send off: only photos of the filled-in forms go to the report. On: the filled-in Word form goes, with form photos as an extra.");
     }
-    var heads = {}, at = 0; (F.groups || []).forEach(function (g) { heads[at] = g.name; at += g.n; });
+    // lista tygodnia (Water Feature, Grzegorz 04/12/2026): karta = dzień z datą (7 dni do daty inspekcji), pytanie = kolumna kartki
+    var W = F.tydzien, daty = W ? OESTFlush.dni(reportDate(), W.dni) : null;
+    OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(W, fl, reportDate())); // odczyty i ich zdjęcia zostają przy swoich datach po zmianie daty inspekcji
+    var heads = {}, at = 0; (F.groups || []).forEach(function (g, k) { heads[at] = daty ? NZ.data(daty[k]) : g.name; at += g.n; });
     $("flWeek").value = fl.week;
     // układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): kran / punkt = klocek Pytanie, grupa = karta GrupaPytan
-    var przyciski = [{ stan: "yes", tekst: "Yes", klasa: "ok" }, { stan: "no", tekst: "No", klasa: "fail" }, { stan: "na", tekst: "N/A", klasa: "na" }];
+    var przyciski = [{ stan: "yes", tekst: "Yes", klasa: "ok" }, { stan: "no", tekst: "No", klasa: "fail" }, { stan: "na", tekst: "N/A", klasa: "na" }], takNie = przyciski.slice(0, 2);
     var edycja = !!(window.OESTAparat && OESTAparat.available()), grupy = [];
     F.taps.forEach(function (name, i) {
       var t = fl.taps[i], odczyt = (F.odczyty || []).indexOf(name) >= 0, tekst = F.etykieta ? name.replace(new RegExp(F.etykieta), "") : name;
+      var c = W ? W.kolumny[i % W.kolumny.length] : null; // kolumna kartki: „tak” = tylko Yes / No, liczba = samo pole odczytu
       if (heads[i] != null || !grupy.length) grupy.push({ nazwa: heads[i] || "", wiersze: [], rozwinieta: false });
-      var g = grupy[grupy.length - 1], r = { i: i, stan: t.state, tekst: tekst, etykieta: name, przyciski: przyciski, powody: [], edycja: edycja,
-        zdjecia: zdjeciaPytania(i),
-        notatka: { tekst: t.note, zawsze: odczyt, odczyt: odczyt, podpowiedz: odczyt ? window.OESTT("Odczyt", "Reading") : window.OESTT("Notatka (trafi do kolumny NOTES)", "Note (goes to the NOTES column)") } };
+      var g = grupy[grupy.length - 1], r = { i: i, stan: t.state, tekst: tekst, etykieta: name, przyciski: c ? (c.typ === "tak" ? takNie : []) : przyciski, powody: [], edycja: edycja,
+        zdjecia: zdjeciaPytania(i), sugestia: c && OESTFlush.doSprawdzenia(W, fl, i) ? window.OESTT("Sprawdź", "Check") : "",
+        notatka: { tekst: t.note, zawsze: odczyt, odczyt: odczyt, podpowiedz: c && odczyt ? (c.typ === "ph" ? window.OESTT("Odczyt, np. 7.05", "Reading, e.g. 7.05") : window.OESTT("Pełne stopnie, np. 12", "Whole degrees, e.g. 12")) :
+          odczyt ? window.OESTT("Odczyt", "Reading") : window.OESTT("Notatka (trafi do kolumny NOTES)", "Note (goes to the NOTES column)") } };
       g.wiersze.push(r);
-      if (t.state === "no" || r.zdjecia.length || t.note) g.rozwinieta = true; // na start rozwinięta tylko karta, w której coś jest
+      // na start rozwinięta tylko karta, w której coś jest; dzień tygodnia – gdy jest ✗ albo pole do sprawdzenia (liczby są w każdym dniu)
+      if (t.state === "no" || r.zdjecia.length || (c ? r.sugestia : t.note)) g.rozwinieta = true;
     });
     widokInspekcji("flList", "fragment", { rodzaj: "flush", grupy: grupy }, function (co, i, x, y) {
       var t = fl.taps[i]; if (!t) return;
       if (co === "zdjecie") akcjaZdjecia(x, y);
-      else if (co === "notatka") t.note = x; // bez odświeżania widoku (wpisywanie), szkic zapisuje się sam
+      else if (co === "notatka") { var W2 = cur.type.flush.tydzien, przed = OESTFlush.doSprawdzenia(W2, fl, i); t.note = x; if (OESTFlush.doSprawdzenia(W2, fl, i) !== przed) renderFlush(); } // bez odświeżania przy każdej literze (tylko gdy zmienia się „Sprawdź”), szkic zapisuje się sam
       else if (co === "odpowiedz") { t.state = x; renderFlush(); updateFormHint(); }
     });
   }
   $("flOn").addEventListener("change", function () { fl.on = this.checked; renderFlush(); updateFormHint(); });
+  // lista tygodnia: daty kart idą za datą inspekcji
+  ["change", "ionChange", "ionValueChange"].forEach(function (ev) { $("dzien").addEventListener(ev, function () { if (cur.type && cur.type.flush && cur.type.flush.tydzien) renderFlush(); }); });
+  // Odczyt kartki (Water Feature, Grzegorz 04/12/2026): po zdjęciu kartki („Formularz”, zdarzenie z i-zdjecia.js) Gemma czyta tydzień,
+  // okienko z całym tygodniem do poprawy (inspekcje/kartka.js); dopiero „Zatwierdź” wpisuje do pytań; pola niepoprawne – puste z „Sprawdź”
+  // kolejne zdjęcia kartki czekają w kolejce (tydzień z dwóch miesięcznych kartek); pola nieodczytane z drugiej kartki zostają z pierwszej (OESTFlush.scal)
+  var kolejkaKartek = Promise.resolve();
+  document.addEventListener("oest:kartka", function (e) {
+    var ph = e.detail, tok = formSeq; if (!ph || !ph.blob) return;
+    kolejkaKartek = kolejkaKartek.then(function () {
+      var W = cur.type && cur.type.flush && cur.type.flush.tydzien; if (!W || tok !== formSeq) return;
+      OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(W, fl, reportDate()));
+      var daty = OESTFlush.dni(reportDate(), W.dni);
+      return OESTKartka.czytaj(W, daty, ph.blob).then(function (odczyt) { if (tok === formSeq) return OESTKartka.okno(W, daty, OESTFlush.scal(W, odczyt, fl)); }).then(function (wynik) {
+        if (!wynik || tok !== formSeq) return;
+        var n = W.kolumny.length; fl.sprawdz = {};
+        wynik.forEach(function (dz, d) { dz.forEach(function (v, k) {
+          var i = d * n + k, t = fl.taps[i]; if (!t) return;
+          if (W.kolumny[k].typ === "tak") t.state = v || ""; else t.note = v || "";
+          if (v === null) fl.sprawdz[i] = 1;
+        }); });
+        renderFlush(); updateFormHint(); scheduleDraft();
+      }).catch(function (err) { if (tok === formSeq) $("sheetInfo").textContent = window.OESTBledy ? OESTBledy.text(err) : err.message; });
+    });
+  });
   function flushReport(w) {
     var F = cur.type.flush;
+    OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(F.tydzien, fl, w)); // lista tygodnia: odczyty na daty raportu, także po zmianie daty bez odświeżenia listy („Ustaw dziś”)
     return { points: !!F.points, ui: F.ui || "", summary: F.summary || null, statement: F.statement || null, dane: F.dane || null, etykieta: F.etykieta || "", col: F.col, groups: F.groups || null, strefy: F.strefy || null, wzorBasic: F.wzorBasic || "", building: F.building, title: F.title, year: w.getFullYear(), month: w.getMonth(), week: fl.week, date: w, noDate: !dateOn(), name: val("podpis"),
+      tydzien: F.tydzien || null, daty: F.tydzien ? OESTFlush.dni(w, F.tydzien.dni).map(NZ.data) : null, // lista tygodnia: daty wierszy tabeli w raporcie
       taps: F.taps.map(function (n, i) { return { name: n, state: fl.taps[i].state, note: (fl.taps[i].note || "").trim() }; }) };
   }
 

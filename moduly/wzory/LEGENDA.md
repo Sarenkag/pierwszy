@@ -24,10 +24,10 @@ Nawias spoza tej listy nie zostanie wypełniony (test go zatrzyma). „STARA” 
 | `{twr}` STARA | Flushing: wieża w tytule (kod skryptu) | Flushing: tower in title (script code) | flush |
 | `{podtytul}` | grupy: linia nad grupami | groups: line above the groups | grupy-basic |
 | `{grupy}` | grupy: lista grup | groups: group list | grupy-basic |
-| `{nazwa}` | grupy: nazwa grupy (pasek) | groups: group name (bar) | grupy-basic |
+| `{nazwa}` | grupy: nazwa grupy (pasek) | groups: group name (bar) | wf-basic, grupy-basic |
 | `{licznik}` | grupy: licznik w pasku (np. 5/6) | groups: count in the bar (e.g. 5/6) | grupy-basic |
 | `{wiersze}` | grupy: wiersz z 2 punktami | groups: row with 2 points | grupy-basic |
-| `{szare}` | grupy: akapity szarej ramki | groups: grey box paragraphs | grupy-basic |
+| `{szare}` | grupy: akapity szarej ramki | groups: grey box paragraphs | wf-basic, grupy-basic |
 | `{dwie}` | grupy: układ po 2 punkty w wierszu | groups: 2 points per row layout | grupy-basic |
 | `{jedna}` | grupy: układ jeden punkt pod drugim | groups: one point per row layout | grupy-basic |
 | `{n1}` | grupy: nazwa punktu 1 w wierszu | groups: point 1 name in row | grupy-basic |
@@ -127,6 +127,22 @@ Nawias spoza tej listy nie zostanie wypełniony (test go zatrzyma). „STARA” 
 | `{zone5}` | Flushing basic: przepłukane w strefie 5 (np. 7/7) | Flushing basic: flushed in zone 5 (e.g. 7/7) | — |
 | `{zone6}` | Flushing basic: przepłukane w strefie 6 (np. 7/7) | Flushing basic: flushed in zone 6 (e.g. 7/7) | — |
 | `{statement}` | Flushing basic: stałe zdanie pod strefami | Flushing basic: fixed statement below zones | flush-basic-ta, flush-basic-tb, flush-basic-p, gen-basic |
+| `{dni}` | tabela tygodnia: wiersz na dzień | week table: row per day | wf-basic |
+| `{data}` | tabela tygodnia: data dnia dd/mm/rrrr | week table: day date dd/mm/yyyy | wf-basic |
+| `{h1}` | tabela tygodnia: nagłówek kolumny 1 | week table: column 1 heading | wf-basic |
+| `{k1}` | tabela tygodnia: wartość kolumny 1 (Yes / No / liczba) | week table: column 1 value (Yes / No / number) | wf-basic |
+| `{h2}` | tabela tygodnia: nagłówek kolumny 2 | week table: column 2 heading | wf-basic |
+| `{k2}` | tabela tygodnia: wartość kolumny 2 (Yes / No / liczba) | week table: column 2 value (Yes / No / number) | wf-basic |
+| `{h3}` | tabela tygodnia: nagłówek kolumny 3 | week table: column 3 heading | wf-basic |
+| `{k3}` | tabela tygodnia: wartość kolumny 3 (Yes / No / liczba) | week table: column 3 value (Yes / No / number) | wf-basic |
+| `{h4}` | tabela tygodnia: nagłówek kolumny 4 | week table: column 4 heading | wf-basic |
+| `{k4}` | tabela tygodnia: wartość kolumny 4 (Yes / No / liczba) | week table: column 4 value (Yes / No / number) | wf-basic |
+| `{h5}` | tabela tygodnia: nagłówek kolumny 5 | week table: column 5 heading | wf-basic |
+| `{k5}` | tabela tygodnia: wartość kolumny 5 (Yes / No / liczba) | week table: column 5 value (Yes / No / number) | wf-basic |
+| `{h6}` | tabela tygodnia: nagłówek kolumny 6 | week table: column 6 heading | wf-basic |
+| `{k6}` | tabela tygodnia: wartość kolumny 6 (Yes / No / liczba) | week table: column 6 value (Yes / No / number) | wf-basic |
+| `{h7}` | tabela tygodnia: nagłówek kolumny 7 | week table: column 7 heading | wf-basic |
+| `{k7}` | tabela tygodnia: wartość kolumny 7 (Yes / No / liczba) | week table: column 7 value (Yes / No / number) | wf-basic |
 | `{c1}` STARA | Flushing: kolumna 1 (kod skryptu) | Flushing: column 1 (script code) | flush |
 | `{c2}` STARA | Flushing: kolumna 2 (kod skryptu) | Flushing: column 2 (script code) | flush |
 | `{c3}` STARA | Flushing: kolumna 3 (kod skryptu) | Flushing: column 3 (script code) | flush |
@@ -149,4 +165,5 @@ Nawias spoza tej listy nie zostanie wypełniony (test go zatrzyma). „STARA” 
 - **Weekly Flushing Pavilion – basic form middle** (`flush-basic-p`, plik `flush-p-srodek.docx`): `{statement}` `{ok1}` `{no1}` `{na1}` `{note1}` `{ok2}` `{no2}` `{na2}` `{note2}` `{zone1}`
 - **Generator Checks – Weekly – basic form middle** (`gen-basic`, plik `gen-srodek.docx`): `{statement}` `{ok1}` `{no1}` `{na1}` `{note1}` `{ok2}` `{no2}` `{na2}` `{note2}` `{ok3}` `{no3}` `{na3}` `{note3}` `{ok4}` `{no4}` `{na4}` `{note4}` `{ok5}` `{no5}` `{na5}` `{note5}` `{ok6}` `{no6}` `{na6}` `{note6}` `{ok7}` `{no7}` `{na7}` `{note7}` `{ok8}` `{no8}` `{na8}` `{note8}` `{ok9}` `{no9}` `{na9}` `{note9}` `{ok10}` `{no10}` `{na10}` `{note10}` `{ok11}` `{no11}` `{na11}` `{note11}` `{ok12}` `{no12}` `{na12}` `{note12}` `{zone1}` `{zone2}`
 - **Reactive Job Sheet – basic form middle (no Overall Condition)** (`reactive-basic`, plik `reactive-srodek.docx`): `{wstep}` `{sekcje}` `{tekstowa}` `{naglowek}` `{akapity}` `{tekst}` `{tabela}` `{pary}` `{l1}` `{w1}` `{l2}` `{w2}` `{koniec}`
+- **Water Feature Checks – weekly table – basic form middle** (`wf-basic`, plik `wf-srodek.docx`): `{nazwa}` `{h1}` `{h2}` `{h3}` `{h4}` `{h5}` `{h6}` `{h7}` `{dni}` `{data}` `{k1}` `{k2}` `{k3}` `{k4}` `{k5}` `{k6}` `{k7}` `{szare}` `{tekst}`
 - **Inspection groups – basic form middle** (`grupy-basic`, plik `grupy-srodek.docx`): `{podtytul}` `{tekst}` `{grupy}` `{nazwa}` `{licznik}` `{wiersze}` `{n1}` `{u1}` `{ok1}` `{no1}` `{na1}` `{n2}` `{u2}` `{ok2}` `{no2}` `{na2}` `{szare}` `{dwie}` `{jedna}`

@@ -37,7 +37,7 @@
     } else if (d.folder && d.flush) {
       var ff = d.flush;
       widok = { rodzaj: "flush", tytul: ff.title, podpis: (ff.points ? "" : OESTFlush.MONTHS[ff.month] + " " + ff.year + window.OESTT(" · tydzień ", " · week ") + ff.week + " · ") + d.data + " · " + ff.name, stan: d.stan_ogolny,
-        wiersze: ff.taps.map(function (t, ti) { var gh = 0, gname = ""; (ff.groups || []).forEach(function (g) { if (gh === ti) gname = g.name; gh += g.n; }); return { grupa: gname, nazwa: t.name, blad: t.state === "no", wartosc: OESTFlush.LABEL[t.state], uwaga: t.note }; }),
+        wiersze: ff.taps.map(function (t, ti) { var gh = 0, gname = ""; (ff.groups || []).forEach(function (g, k) { if (gh === ti) gname = ff.daty ? ff.daty[k] : g.name; gh += g.n; }); return { grupa: gname, nazwa: ff.etykieta ? t.name.replace(new RegExp(ff.etykieta), "") : t.name, blad: t.state === "no", wartosc: OESTFlush.LABEL[t.state] || "", uwaga: t.note }; }), // lista tygodnia: grupa = data dnia
         zdjecia: built.pics.map(function (p) { return { url: p.url, opis: p.tap != null && ff.taps[p.tap] ? ff.taps[p.tap].name : "" }; }) };
       $("prevSub").textContent = d.urzadzenie + " · " + d.data;
       if (!ff.points) plik(".docx", " " + company); plik(".pdf");

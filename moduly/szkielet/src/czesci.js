@@ -22,6 +22,7 @@ import NotatkaNowa from './czesci/NotatkaNowa.vue';
 import Nagrywanie from './czesci/Nagrywanie.vue';
 import Ladowanie from './czesci/Ladowanie.vue';
 import OdczytArkusz from './czesci/OdczytArkusz.vue';
+import OdczytKartki from './czesci/OdczytKartki.vue'; // tydzień z kartki do poprawy przed „Zatwierdź” (Water Feature, 04/12/2026)
 import KolejkaInsp from './czesci/KolejkaInsp.vue';
 import RozmiarZdjec from './czesci/RozmiarZdjec.vue';
 import PodgladUpdate from './czesci/PodgladUpdate.vue'; // podgląd przed wysłaniem do Vantify (Reactive, 26/11/2026)
@@ -29,7 +30,7 @@ import WynikVantify from './czesci/WynikVantify.vue'; // wynik zakładania w Van
 import Kroki from './czesci/Kroki.vue'; // lista kroków dłuższej operacji (Grzegorz 29/11/2026)
 import { WIDOKI_INSPEKCJI } from './ekrany/index.js';
 
-const CZESCI = { Aparat, EdytorZdjec, Notatki, NotatkiOkno, NotatkiPropozycja, NotatkaNowa, Nagrywanie, Ladowanie, OdczytArkusz, KolejkaInsp, RozmiarZdjec, PodgladUpdate, WynikVantify, Kroki };
+const CZESCI = { Aparat, EdytorZdjec, Notatki, NotatkiOkno, NotatkiPropozycja, NotatkaNowa, Nagrywanie, Ladowanie, OdczytArkusz, OdczytKartki, KolejkaInsp, RozmiarZdjec, PodgladUpdate, WynikVantify, Kroki };
 void IonSpinner; // <ion-spinner> zdefiniowany także dla napisów starego kodu (OESTLadowanie.ring())
 
 export function zainstaluj(w, OESTOkna, T) {
