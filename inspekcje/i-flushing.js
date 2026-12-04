@@ -26,7 +26,7 @@
     }
     // lista tygodnia (Water Feature, Grzegorz 04/12/2026): karta = dzień z datą (7 dni do daty inspekcji), pytanie = kolumna kartki
     var W = F.tydzien, daty = W ? OESTFlush.dni(reportDate(), W.dni) : null;
-    OESTFlush.przesun(W, fl, reportDate()); // odczyty zostają przy swoich datach po zmianie daty inspekcji
+    OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(W, fl, reportDate())); // odczyty i ich zdjęcia zostają przy swoich datach po zmianie daty inspekcji
     var heads = {}, at = 0; (F.groups || []).forEach(function (g, k) { heads[at] = daty ? NZ.data(daty[k]) : g.name; at += g.n; });
     $("flWeek").value = fl.week;
     // układ pytań, wariant B (Grzegorz 25.11.2026, „tak” 28.11.2026): kran / punkt = klocek Pytanie, grupa = karta GrupaPytan
@@ -62,7 +62,7 @@
     var ph = e.detail, tok = formSeq; if (!ph || !ph.blob) return;
     kolejkaKartek = kolejkaKartek.then(function () {
       var W = cur.type && cur.type.flush && cur.type.flush.tydzien; if (!W || tok !== formSeq) return;
-      OESTFlush.przesun(W, fl, reportDate());
+      OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(W, fl, reportDate()));
       var daty = OESTFlush.dni(reportDate(), W.dni);
       return OESTKartka.czytaj(W, daty, ph.blob).then(function (odczyt) { if (tok === formSeq) return OESTKartka.okno(W, daty, OESTFlush.scal(W, odczyt, fl)); }).then(function (wynik) {
         if (!wynik || tok !== formSeq) return;
@@ -78,7 +78,7 @@
   });
   function flushReport(w) {
     var F = cur.type.flush;
-    OESTFlush.przesun(F.tydzien, fl, w); // lista tygodnia: odczyty na daty raportu, także po zmianie daty bez odświeżenia listy („Ustaw dziś”)
+    OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(F.tydzien, fl, w)); // lista tygodnia: odczyty na daty raportu, także po zmianie daty bez odświeżenia listy („Ustaw dziś”)
     return { points: !!F.points, ui: F.ui || "", summary: F.summary || null, statement: F.statement || null, dane: F.dane || null, etykieta: F.etykieta || "", col: F.col, groups: F.groups || null, strefy: F.strefy || null, wzorBasic: F.wzorBasic || "", building: F.building, title: F.title, year: w.getFullYear(), month: w.getMonth(), week: fl.week, date: w, noDate: !dateOn(), name: val("podpis"),
       tydzien: F.tydzien || null, daty: F.tydzien ? OESTFlush.dni(w, F.tydzien.dni).map(NZ.data) : null, // lista tygodnia: daty wierszy tabeli w raporcie
       taps: F.taps.map(function (n, i) { return { name: n, state: fl.taps[i].state, note: (fl.taps[i].note || "").trim() }; }) };

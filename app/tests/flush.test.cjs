@@ -91,8 +91,9 @@ test('Water Feature: raport wf-basic – tabela dzień × kolumny, notatka przy 
 test('Water Feature: zmiana daty inspekcji – odczyty zostają przy swoich datach; druga kartka nie kasuje odczytów z pierwszej',()=>{
   const W=P.forms.flush.WF.tydzien,fl=F.start(P.forms.flush.WF);
   F.przesun(W,fl,new Date(2026,11,4));fl.taps[0].note='a';fl.taps[42].state='yes';fl.sprawdz={42:1};
-  assert.equal(F.przesun(W,fl,new Date(2026,11,4)),false);
-  assert.equal(F.przesun(W,fl,new Date(2026,11,5)),true);
+  assert.equal(F.przesun(W,fl,new Date(2026,11,4)),null);
+  const mapa=F.przesun(W,fl,new Date(2026,11,5)),zd=[{tap:42},{tap:3},{}];F.przesunZdjecia(zd,mapa);
+  assert.deepEqual(zd,[{tap:35},{},{}],'zdjęcie idzie za pytaniem; dzień spoza tygodnia → zdjęcie ogólne');
   assert.equal(fl.taps[35].state,'yes','04/12 z dnia 7 na dzień 6');assert.ok(fl.sprawdz[35]&&!fl.sprawdz[42]);
   assert.ok(fl.taps.slice(42).every(x=>x.state===''&&x.note===''),'nowy dzień pusty');assert.ok(!fl.taps.some(x=>x.note==='a'),'28/11 wypada z tygodnia');
   const f2=F.start(P.forms.flush.WF);f2.taps[0].state='yes';f2.taps[3].note='7.05';f2.taps[5].note='99';
@@ -108,5 +109,5 @@ test('Water Feature: raport z kolejki z innej daty – odczyty przywracane na sw
   const W=P.forms.flush.WF.tydzien,rp={koniec:Date.UTC(2026,11,4),taps:F.start(P.forms.flush.WF).taps};rp.taps[45].note='7.05';
   F.przesun(W,rp,new Date(2026,11,5));assert.equal(rp.taps[38].note,'7.05','04/12 zostaje 04/12');assert.equal(rp.taps[45].note,'');
   const s=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/przywroc.js'),'utf8'),fl=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/i-flushing.js'),'utf8');
-  assert.match(s,/koniec: sfl\.koniec/);assert.match(s,/OESTFlush\.przesun\(cur\.type\.flush\.tydzien, rp, reportDate\(\)\)/);
-  assert.match(fl,/function flushReport\(w\) \{\s*var F = cur\.type\.flush;\s*OESTFlush\.przesun\(F\.tydzien, fl, w\)/);assert.match(fl,/"ionValueChange"\]\.forEach\(function \(ev\) \{ \$\("dzien"\)/);});
+  assert.match(s,/koniec: sfl\.koniec/);assert.match(s,/OESTFlush\.przesunZdjecia\(rp\.photos, OESTFlush\.przesun\(cur\.type\.flush\.tydzien, rp, reportDate\(\)\)\)/);
+  assert.match(fl,/function flushReport\(w\) \{\s*var F = cur\.type\.flush;\s*OESTFlush\.przesunZdjecia\(photos, OESTFlush\.przesun\(F\.tydzien, fl, w\)\)/);assert.match(fl,/"ionValueChange"\]\.forEach\(function \(ev\) \{ \$\("dzien"\)/);});

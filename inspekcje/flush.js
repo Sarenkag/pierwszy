@@ -102,18 +102,23 @@
   }
   // przesun(W, fl, data): odczyty tygodnia trzymają się swoich dat (Codex do PR 280, „tak” Grzegorza 04/12/2026). fl.koniec = ostatni dzień tygodnia,
   // do którego są wpisane; po zmianie daty inspekcji dni przesuwają się o różnicę – ta sama data zostaje z tym samym odczytem, nowe dni puste.
-  // Zwraca true, gdy coś przesunięto. W = null → nic.
+  // Zwraca mapę: stary indeks pytania → nowy albo null (dzień wypadł z tygodnia), gdy coś przesunięto; inaczej null. W = null → null.
   function przesun(W, fl, data) {
-    if (!W || !fl || !fl.taps) return false;
+    if (!W || !fl || !fl.taps) return null;
     var nowy = Date.UTC(data.getFullYear(), data.getMonth(), data.getDate()), stary = fl.koniec, n = W.kolumny.length;
     fl.koniec = nowy;
-    if (stary == null || stary === nowy) return false;
+    if (stary == null || stary === nowy) return null;
     var o = Math.round((nowy - stary) / 864e5), taps = fl.taps, sp = fl.sprawdz || {}, nsp = {};
     fl.taps = taps.map(function (t, i) {
       var j = i + o * n; if (j < 0 || j >= taps.length) return { state: "", note: "" };
       if (sp[j]) nsp[i] = 1; return taps[j];
     });
-    fl.sprawdz = nsp; return true;
+    fl.sprawdz = nsp;
+    return taps.map(function (t, j) { var i = j - o * n; return i < 0 || i >= taps.length ? null : i; });
+  }
+  // zdjęcia przy pytaniach idą za swoim pytaniem (mapa z przesun); dzień spoza tygodnia → zdjęcie ogólne (jak przy usuniętym kranie, migrujSzkic)
+  function przesunZdjecia(lista, mapa) {
+    if (mapa) (lista || []).forEach(function (p) { if (p && p.tap != null) { var i = mapa[p.tap]; if (i == null) delete p.tap; else p.tap = i; } });
   }
   // scal(W, odczyt, fl): drugie zdjęcie kartki (tydzień z dwóch miesięcznych kartek) – pole, którego Gemma nie odczytała, a w tygodniu jest
   // już poprawna wartość (z pierwszej kartki albo wpisana), zostaje z tą wartością (reka = sprawdzana przedziałem wpisu ręcznego)
@@ -172,6 +177,6 @@
     o.szare = [podsumowanie].concat(uwagi).filter(Boolean).map(function (t) { return { tekst: t }; });
     return o;
   }
-  var api = { start: start, pusty: pusty, dni: dni, wartosc: wartosc, poprawne: poprawne, doSprawdzenia: doSprawdzenia, promptKartki: promptKartki, kartka: kartka, przesun: przesun, scal: scal, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
+  var api = { start: start, pusty: pusty, dni: dni, wartosc: wartosc, poprawne: poprawne, doSprawdzenia: doSprawdzenia, promptKartki: promptKartki, kartka: kartka, przesun: przesun, przesunZdjecia: przesunZdjecia, scal: scal, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
   if (typeof module === "object" && module.exports) module.exports = api; else root.OESTFlush = api;
 })(this);
