@@ -59,8 +59,6 @@
   // nowa lista: wszystko Yes; domyslne (Generator) = wartość wpisana od razu, do poprawy (Grzegorz 21/11/2026)
   // lista tygodnia (Water Feature): na start nic nie zaznaczone – wypełnia odczyt kartki albo inżynier (Grzegorz 04/12/2026)
   function start(F) { var t = F.taps || []; return { on: false, week: 0, names: t.map(String), taps: t.map(function (nm) { return { state: F.tydzien ? "" : "yes", note: (F.domyslne && F.domyslne[nm]) || "" }; }) }; }
-  // pusty(F, t): pole jeszcze nieruszone – stan startowy bez notatki (lista tygodnia: puste; reszta: domyślne Yes); przywracanie z raportu nadpisuje tylko takie
-  function pusty(F, t) { return !!t && t.state === (F && F.tydzien ? "" : "yes") && !t.note; }
   function mapaKranow(dfl, names) {
     if (!dfl || !dfl.taps || !names) return null;
     var old = dfl.names;
@@ -177,6 +175,6 @@
     o.szare = [podsumowanie].concat(uwagi).filter(Boolean).map(function (t) { return { tekst: t }; });
     return o;
   }
-  var api = { start: start, pusty: pusty, dni: dni, wartosc: wartosc, poprawne: poprawne, doSprawdzenia: doSprawdzenia, promptKartki: promptKartki, kartka: kartka, przesun: przesun, przesunZdjecia: przesunZdjecia, scal: scal, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
+  var api = { start: start, dni: dni, wartosc: wartosc, poprawne: poprawne, doSprawdzenia: doSprawdzenia, promptKartki: promptKartki, kartka: kartka, przesun: przesun, przesunZdjecia: przesunZdjecia, scal: scal, tabela: tabela, fill: fill, migrujSzkic: migrujSzkic, mapaKranow: mapaKranow, header: header, summary: summary, basicPola: basicPola, STATEMENT: STATEMENT, MONTHS: MONTHS, LABEL: LABEL };
   if (typeof module === "object" && module.exports) module.exports = api; else root.OESTFlush = api;
 })(this);
