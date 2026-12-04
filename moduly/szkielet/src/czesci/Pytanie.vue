@@ -5,7 +5,8 @@
      jako kwadraciki (data-ui="kwadrat" – ten sam wygląd co ⚙ ⋮ i kalendarz w karcie inspekcji; zawsze wprost w ion-item ze slot="end",
      nie w ion-buttons – ion-buttons zmienia wygląd przycisku i kwadraciki wyglądały różnie, Grzegorz 28/11/2026).
      Aparat: wspólny klocek AparatPunktu (okienko Z galerii / Zrób zdjęcie / Przejrzyj dodane (N)) z data-punkt = numer pytania,
-     miniatury: PrzegladZdjec; zapis i podpis w raporcie robi strona inspekcji.
+     miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” obok aparatu i notatki albo „Przejrzyj dodane”
+     w okienku aparatu (Grzegorz 04/12/2026); kreska pod przyciskami (data-ui="pytanie-dol") wyraźniej oddziela pytania; zapis i podpis w raporcie robi strona inspekcji.
      p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
           notatka: { tekst, podpowiedz, zawsze, odczyt } }
      Zdarzenia: odpowiedz(stan), powod(id), notatka(tekst), zdjecie('usun'|'edytuj', nr zdjęcia); błąd zdjęcia – zdarzenie oest:blad-zdjec. -->
@@ -17,12 +18,16 @@
         <p v-if="p.poprzednio"><ion-text color="danger">{{ p.poprzednio }}</ion-text></p>
       </ion-label>
     </ion-item>
-    <ion-item lines="full">
+    <ion-item data-ui="pytanie-dol" lines="full">
       <ion-buttons slot="end" data-ui="odpowiedzi" :aria-label="p.etykieta">
         <ion-button v-for="b in p.przyciski" :key="b.stan" size="small" :fill="p.stan === b.stan ? 'solid' : 'clear'" :color="p.stan === b.stan ? KOLOR_ODPOWIEDZI[b.klasa] : 'medium'"
           :aria-label="b.etykieta || b.tekst" :aria-pressed="p.stan === b.stan" @click="emit('odpowiedz', b.stan)"><ion-icon slot="icon-only" :icon="IKONA_ODPOWIEDZI[b.klasa]" aria-hidden="true"></ion-icon></ion-button>
       </ion-buttons>
       <AparatPunktu slot="end" :data-punkt="p.i" :liczba="p.zdjecia.length" :tytul="p.tekst" v-model:przeglad="przeglad" :T="T" />
+      <ion-button slot="end" data-ui="kwadrat" fill="outline" :color="przeglad && p.zdjecia.length ? 'primary' : undefined" :disabled="!p.zdjecia.length"
+        :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="przeglad = !przeglad">
+        <ion-icon slot="icon-only" :icon="images" aria-hidden="true"></ion-icon>
+      </ion-button>
       <ion-button slot="end" data-ui="kwadrat" fill="outline" :color="widacNotatke ? 'primary' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
         <ion-icon slot="icon-only" :icon="documentText" aria-hidden="true"></ion-icon>
       </ion-button>
@@ -39,7 +44,7 @@
 <script setup>
 import { IonItem, IonLabel, IonBadge, IonText, IonButtons, IonButton, IonIcon, IonCheckbox, IonInput } from '@ionic/vue';
 import { ref, computed, watch, nextTick } from 'vue';
-import { documentText } from 'ionicons/icons';
+import { documentText, images } from 'ionicons/icons';
 import AparatPunktu from './AparatPunktu.vue';
 import PrzegladZdjec from './PrzegladZdjec.vue';
 import { klasaOdpowiedzi, KOLOR_ODPOWIEDZI, IKONA_ODPOWIEDZI } from './pytania.js';
