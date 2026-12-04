@@ -99,3 +99,8 @@ test('Water Feature: zmiana daty inspekcji – odczyty zostają przy swoich data
   const r=F.scal(W,F.kartka(W,'[{"date":"02.12.26","c1":"no"}]',F.dni(new Date(2026,11,4),7)),f2);
   assert.deepEqual([r[0][0].v,r[0][0].reka,r[0][3].v,r[0][5].v,r[0][5].sprawdz],['yes',true,'7.05','99',false]);
   assert.ok(r[0][1].sprawdz&&r[0][1].v==='');assert.equal(r[4][0].v,'no');});
+test('Przywracanie z raportu: nieruszone pole = stan startowy (lista tygodnia puste, reszta Yes bez notatki)',()=>{
+  const WF=P.forms.flush.WF,TA=P.forms.flush.TA||{};
+  assert.ok(F.pusty(WF,{state:'',note:''}));assert.ok(!F.pusty(WF,{state:'yes',note:''}));assert.ok(!F.pusty(WF,{state:'',note:'7.05'}));
+  assert.ok(F.pusty(TA,{state:'yes',note:''}));assert.ok(!F.pusty(TA,{state:'',note:''}));
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/przywroc.js'),'utf8'),/OESTFlush\.pusty\(cur\.type\.flush, c\)/);});

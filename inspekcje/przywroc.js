@@ -34,7 +34,7 @@
       var have = {}, loose = false; photos.forEach(function (p) { if (p.tap != null) have[p.tap] = 1; else loose = true; });
       var rp = rs[1]; if (rp) rp.photos = rp.photos.filter(function (p) { return p.tap != null ? !have[p.tap] : !loose; });
       // odpowiedzi też się liczą: jest co przywrócić, gdy raport ma zdjęcia brakujących kranów albo odpowiedź / notatkę / tydzień, których tu jeszcze nie ma
-      var ans = rp && (rp.taps.some(function (x, i) { var c = fl.taps[i]; return c && c.state === "yes" && !c.note && (x.state !== "yes" || x.note); }) || (rp.week && !fl.week));
+      var ans = rp && (rp.taps.some(function (x, i) { var c = fl.taps[i]; return OESTFlush.pusty(cur.type.flush, c) && !OESTFlush.pusty(cur.type.flush, x); }) || (rp.week && !fl.week));
       restoreSnap = rp && (rp.photos.length || ans) ? rp : null;
       if (photos.length && !restoreSnap) return;
       restoreList = photos.length ? [] : all.filter(function (r) { return r.hasBlob && r.category === ctx.category && r.code === ctx.code && r.day >= from; })
@@ -57,8 +57,8 @@
     var gotowe = function () { draftOn = true; b.hidden = true; b.disabled = false; restoreList = []; restoreSnap = null; };
     if (rp) { // z raportu w kolejce: odpowiedzi, tydzień, notatki i zdjęcia przy tych samych kranach co w raporcie
       fl.on = true; if (PPM.setNeeds && cur.ppm) PPM.setNeeds(cur.ppm, { q: true, t: true }); applyNeeds(); if (rp.week && !fl.week) fl.week = rp.week; // wybrany już tydzień zostaje
-      // odpowiedź z raportu tylko tam, gdzie w inspekcji jest jeszcze domyślne Yes bez notatki (nic, co już wpisane, się nie nadpisuje)
-      rp.taps.forEach(function (x, i) { var c = fl.taps[i]; if (c && c.state === "yes" && !c.note) { c.state = x.state; c.note = x.note; } });
+      // odpowiedź z raportu tylko tam, gdzie pole jest jeszcze nieruszone (OESTFlush.pusty: domyślne Yes, w liście tygodnia puste) – nic, co już wpisane, się nie nadpisuje
+      rp.taps.forEach(function (x, i) { var c = fl.taps[i]; if (OESTFlush.pusty(cur.type.flush, c)) { c.state = x.state; c.note = x.note; } });
       renderFlush(); updateFormHint();
       // zdjęcia: te same zdjęcia z modułu zdjęć (po id), bez drugiego zapisu
       Promise.all(rp.photos.map(function (sp) { return photoFromSaved(sp).then(function (p) { if (sp.tap != null) p.tap = sp.tap; return p; }, function () { return null; }); })).then(function (ps) {
