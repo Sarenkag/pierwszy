@@ -172,7 +172,7 @@
   function formSig() {
     try {
       var sn = draftSnap(); sn.t = 0;
-      sn.photos = sn.photos.map(function (p) { return [p.when, p.tap, p.width, p.height, p.sheet ? 1 : 0, p.blob ? p.blob.size : 0]; });
+      sn.photos = sn.photos.map(function (p) { return [p.when, p.tap, p.room, p.width, p.height, p.sheet ? 1 : 0, p.blob ? p.blob.size : 0]; });
       var str = JSON.stringify(sn) + (cur.mode === "sum" ? JSON.stringify(batch.items) : "");
       return cur.mode + ":" + NZ.skrot(str) + ":" + str.length; // odcisk: moduly/narzedzia
     } catch (e) { return ""; }

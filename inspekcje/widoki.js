@@ -44,7 +44,8 @@
         notatka: { tekst: qNotes[c.key] || "", podpowiedz: window.OESTT("Notatka (trafi do raportu)", "Note (goes to the report)") }
       };
       var id = !pytania && c.room ? c.room : "", g = grupy[grupy.length - 1];
-      if (!g || g.id !== id) grupy.push(g = { id: id, nazwa: id ? c.roomName : "", miejsce: id ? c.roomLoc : "", wiersze: [], uwaga: null, rozwinieta: false });
+      if (!g || g.id !== id) grupy.push(g = { id: id, nazwa: id ? c.roomName : "", miejsce: id ? c.roomLoc : "", wiersze: [], uwaga: null, rozwinieta: false, zdjecia: id ? zdjeciaPomieszczenia(id) : [], edycja: edycja });
+        if (g.zdjecia.length) g.rozwinieta = true;
       g.wiersze.push(r);
       if (st === "fail" || r.zdjecia.length || r.notatka.tekst) g.rozwinieta = true; // na start rozwinięta tylko karta, w której coś jest
     });

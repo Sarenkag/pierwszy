@@ -104,7 +104,7 @@
     var small = !!(cur.type.folder && !cur.type.flush); // inspekcja z kartki (Fire Test itp.)
     function file(suffix, bytes) { return { name: name + suffix + ".docx", mime: OESTNarzedzia.DOCX, bytes: bytes }; }
     function pdfZ(suffix, docs) { return { name: name + suffix + ".pdf", mime: "application/pdf", z: docs }; }
-    function pick(pics) { return pics.filter(function (p) { return p.sheet ? n.f : p.tap != null ? n.t : n.p; }); }
+    function pick(pics) { return pics.filter(function (p) { return p.sheet ? n.f : przyPunkcie(p) ? n.t : n.p; }); }
     // Word samych zdjęć: przy kranach / punktach / pytaniach podpisane ich nazwą (fin); formularz (kartka) pierwszy
     function zdjecia(pics) {
       return OESTWord.zdjeciaKartki(pics.filter(function (p) { return p.sheet; }).concat(pics.filter(function (p) { return !p.sheet; })), small);
@@ -129,7 +129,7 @@
       }
       r.files = files; return r;
     }
-    function fin(ph) { return finalPhoto(small && ph.tap == null && !ph.sheet ? Object.assign({}, ph, { small: true }) : ph, d).then(function (f) { f.tap = ph.tap; f.sheet = ph.sheet; if (ph.tap != null && tapName(ph.tap)) f.caption = tapName(ph.tap); if (ph.code && ph.tap == null && !ph.sheet) f.caption = ph.code + (ph.where ? " · " + ph.where : ""); return f; }); }
+    function fin(ph) { return finalPhoto(small && !przyPunkcie(ph) && !ph.sheet ? Object.assign({}, ph, { small: true }) : ph, d).then(function (f) { f.tap = ph.tap; f.room = ph.room; f.sheet = ph.sheet; if (nazwaPunktu(ph)) f.caption = nazwaPunktu(ph); if (ph.code && !przyPunkcie(ph) && !ph.sheet) f.caption = ph.code + (ph.where ? " · " + ph.where : ""); return f; }); }
     if (cur.type.temp) return Promise.resolve().then(function () {
       // ramka basic + środek „grupy” (Grzegorz 27/11/2026, zamiast formularza firmy QHS-031): Word, PDF z niego
       var docx = OESTWord.wypelnij(templateBytes(), d, []);

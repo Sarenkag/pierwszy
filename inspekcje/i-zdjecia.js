@@ -3,12 +3,12 @@
 // Korzysta ze wspólnych nazw całej strony (pliki 2–16 z tabeli w docs/podzial-modulow.md); ładować w kolejności z index.html.
 // Nie ruszać: rozmiary zdjęć są w moduly/zdjecia, nie tutaj.
   // ---------- zdjęcia ----------
-  function addFiles(input, tap, sheet) {
+  function addFiles(input, tap, sheet, room) {
     var files = Array.isArray(input) ? input : Array.prototype.slice.call(input.files || []); if (!Array.isArray(input)) input.value = "";
     if (!files.length) return;
     var tok = formSeq, ctx = copyCtx(); pendingPh++; updateFormHint();
-    ctx.point = tap != null ? tapName(tap) : ""; // zdjęcie przy kranie / punkcie: nazwa punktu w folderze OEST
-    ctx.kind = photoKind(tap, sheet);
+    var pkt = { tap: tap, room: room }; ctx.point = nazwaPunktu(pkt); // zdjęcie przy kranie / punkcie / pomieszczeniu: nazwa w folderze OEST
+    ctx.kind = photoKind(przyPunkcie(pkt) ? 0 : null, sheet);
     $("photoInfo").textContent = window.OESTT("Zmniejszam…", "Reducing…");
     files.reduce(function (p, f) {
       return p.then(function () {
@@ -16,11 +16,11 @@
           var when = ex || (f.lastModified && f.lastModified <= Date.now() + 60000 ? new Date(f.lastModified) : new Date());
           return storePhoto(f, when, ctx).then(function (ph) {
             if (tok !== formSeq) { URL.revokeObjectURL(ph.url); return; } // formularz zmienił się w trakcie: zdjęcie nie trafia do innego urządzenia
-            ph.exif = !!ex; if (tap != null) ph.tap = tap;
+            ph.exif = !!ex; if (tap != null) ph.tap = tap; if (room != null) ph.room = room;
             // zdjęcia formularza zawsze na końcu (ostatnie strony raportu), zwykłe przed nimi
-            needOn(sheet ? "f" : tap != null ? "t" : "p");
+            needOn(sheet ? "f" : przyPunkcie(pkt) ? "t" : "p");
             if (sheet) { ph.sheet = true; photos.push(ph); } else { var at = photos.findIndex(function (q) { return q.sheet; }); if (at < 0) photos.push(ph); else photos.splice(at, 0, ph); }
-            renderPhotos(); suggestDate(); if (tap == null && !sheet) analyze(ph);
+            renderPhotos(); suggestDate(); if (!przyPunkcie(pkt) && !sheet) analyze(ph);
           });
         });
       });
@@ -32,16 +32,16 @@
   }
   // Jeden wybór zdjęć (czesci/wyborZdjec.js: kafelki DodajZdjecie.vue i aparat przy pytaniu Pytanie.vue z data-punkt); tu wyłącznie kontekst i zapis istniejącą ścieżką.
   document.addEventListener("oest:wybor-zdjec", function (e) {
-    var id = e.target.id, pt = e.target.getAttribute && e.target.getAttribute("data-punkt");
-    if (["camIn", "galIn", "shCamIn"].indexOf(id) < 0 && pt == null) return;
+    var id = e.target.id, pt = e.target.getAttribute && e.target.getAttribute("data-punkt"), pom = e.target.getAttribute && e.target.getAttribute("data-pomieszczenie");
+    if (["camIn", "galIn", "shCamIn"].indexOf(id) < 0 && pt == null && pom == null) return;
     var sheet = id === "shCamIn", tap = pt != null ? +pt : null;
-    e.detail.seq = formSeq; e.detail.tap = tap; e.detail.sheet = sheet;
-    e.detail.opcje = camOpts(photoKind(tap, sheet));
+    e.detail.seq = formSeq; e.detail.tap = tap; e.detail.room = pom; e.detail.sheet = sheet;
+    e.detail.opcje = camOpts(photoKind(tap != null || pom != null ? 0 : null, sheet));
   });
   document.addEventListener("oest:zdjecia", function (e) {
     var c = e.detail.kontekst;
     if (c.seq !== formSeq) return;
-    addFiles(e.detail.lista, c.tap, c.sheet);
+    addFiles(e.detail.lista, c.tap, c.sheet, c.room);
   });
   document.addEventListener("oest:blad-zdjec", function (e) {
     if (e.detail.kontekst.seq !== formSeq) return;
@@ -55,11 +55,11 @@
       var tok = formSeq; pendingPh++; updateFormHint(); // zapis wstrzymany, dopóki poprawione zdjęcie nie wróci
       OESTAparat.edit(p.blob, camOpts()).then(function (nb) {
         if (!nb) return;
-        var ectx = copyCtx(); ectx.point = p.tap != null ? tapName(p.tap) : ""; ectx.kind = photoKind(p.tap, p.sheet);
+        var ectx = copyCtx(); ectx.point = nazwaPunktu(p); ectx.kind = photoKind(przyPunkcie(p) ? 0 : null, p.sheet);
         return storePhoto(nb, p.when, ectx).then(function (np) {
           var at = photos.indexOf(p);
           if (tok !== formSeq || at < 0) { URL.revokeObjectURL(np.url); return; } // formularz się zmienił: nie podmieniamy cudzego zdjęcia
-          URL.revokeObjectURL(p.url); np.code = p.code; np.where = p.where; if (p.tap != null) np.tap = p.tap; np.sugs = p.sugs; np.exif = p.exif; photos[at] = np; renderPhotos(); ppmTrack(false, true); // poprawione zdjęcie = zmiana
+          URL.revokeObjectURL(p.url); np.code = p.code; np.where = p.where; if (p.tap != null) np.tap = p.tap; if (p.room != null) np.room = p.room; np.sugs = p.sugs; np.exif = p.exif; photos[at] = np; renderPhotos(); ppmTrack(false, true); // poprawione zdjęcie = zmiana
         });
       }).catch(function (e) { say(e.message); }).then(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } });
     }
@@ -69,7 +69,7 @@
     [false, true].forEach(function (sheet) {
       widokInspekcji(sheet ? "sheetPhotos" : "photos", "fragment", { rodzaj: "zdjecia", edycja: !!(window.OESTAparat && OESTAparat.available()), lista: photos.map(function (p, i) {
         return { i: i, sheet: !!p.sheet, tap: p.tap, url: p.url, sugestie: p.sugs || [], alt: window.OESTT("Zdjęcie ", "Photo ") + (i + 1), usun: window.OESTT("Usuń zdjęcie ", "Delete photo ") + (i + 1), edytuj: window.OESTT("Edytuj zdjęcie ", "Edit photo ") + (i + 1) };
-      }).filter(function (p) { return p.tap == null && p.sheet === sheet; }) }, akcjaZdjecia);
+      }).filter(function (p) { return !przyPunkcie(photos[p.i]) && p.sheet === sheet; }) }, akcjaZdjecia);
     });
     var shn = sheetPhotos().length, Z = window.OESTZnacznik, nd = typeof needsNow === "function" ? needsNow() : null, req = !!(nd && nd.f);
     var fst = shn ? "ok" : req ? "blad" : "";
@@ -79,7 +79,7 @@
     if (fst === "blad") fb.dataset.alarm = ""; else delete fb.dataset.alarm; // czerwona ramka kafelka (czesci/KafelZdjecia.vue)
     $("sheetInfo").textContent = shn ? window.OESTT("Dodane: ", "Added: ") + shn + window.OESTT(" — w raporcie na końcu.", " — at the end of the report.") : window.OESTT("Zrób zdjęcie wypełnionego formularza (kartki). Idzie na koniec raportu.", "Take a photo of the filled-in paper form. It goes at the end of the report.");
     photoSizeShow();
-    var fp = photos.filter(function (q) { return q.tap == null && !q.sheet; }).length;
+    var fp = photos.filter(function (q) { return !przyPunkcie(q) && !q.sheet; }).length;
     // zielona ramka kafelka, gdy ma zawartość (Grzegorz 25.11.2026): zdjęcia → Z galerii i Zrób zdjęcie, zdjęcie formularza → Formularz
     [[$("galIn"), fp], [$("camIn"), fp], [fb, shn]].forEach(function (k) { if (k[1]) k[0].dataset.ok = ""; else delete k[0].dataset.ok; });
     widokInspekcji("photoCount", "fragment", { rodzaj: "znacznik", html: window.OESTZnacznik ? OESTZnacznik.licznik(fp, "accent inline") : fp ? "(" + fp + ")" : "" });

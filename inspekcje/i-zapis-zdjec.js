@@ -29,7 +29,7 @@
     if (!x) return "";
     return F ? (x.name != null ? x.name : String(x)) : (x.roomName ? x.roomName + " – " : "") + punkt(x);
   }
-  function savedPhoto(p) { return { zid: p.zid || undefined, blob: p.zid ? undefined : p.blob, width: p.width, height: p.height, when: p.when, exif: p.exif, tap: p.tap, sheet: p.sheet || undefined }; }
+  function savedPhoto(p) { return { zid: p.zid || undefined, blob: p.zid ? undefined : p.blob, width: p.width, height: p.height, when: p.when, exif: p.exif, tap: p.tap, room: p.room, sheet: p.sheet || undefined }; }
   function bitmap(blob) { return Zd.wczytaj(blob); } // wczytanie zdjęcia: jedno miejsce w apce (moduly/zdjecia)
   // miniatury po kolei (jedno duże zdjęcie naraz w pamięci); przy błędzie podgląd z samego pliku
   function thumbUrl(blob) {
@@ -95,7 +95,7 @@
   // (rozmiar, jakość); inne ustawienie = nowe zmniejszenie. Usunięte / poprawione zdjęcie = inny blob, stary wynik znika sam.
   var finalCache = typeof WeakMap === "function" ? new WeakMap() : null;
   function finalOpts(p, d) {
-    var general = !p.sheet && p.tap == null && !p.code && !p.small, rs = general ? { px: HALF_PX, q: HALF_Q } : reportSize();
+    var general = !p.sheet && !przyPunkcie(p) && !p.code && !p.small, rs = general ? { px: HALF_PX, q: HALF_Q } : reportSize();
     var px = p.sheet ? SHEET_PX : Math.round(rs.px * reportShrink), q = p.sheet ? SHEET_Q : rs.q;
     return { px: px, q: q, key: px + "|" + q }; // bez daty na zdjęciu (Grzegorz 25.11.2026)
   }
