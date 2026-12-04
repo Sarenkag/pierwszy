@@ -98,7 +98,7 @@
         <ion-button data-rx="kr-done" @click="A.akcja('kr-done')">{{ d.gotowe }}</ion-button>
       </div>
       <div v-else-if="d.ekran === 'podglad'">
-        <ion-button v-for="b in d.przyciski" :key="b.rx" expand="block" :fill="b.go ? 'solid' : 'outline'" :data-rx="b.rx" @click="A.akcja(b.rx, { zPodgladu: b.zPodgladu })">{{ b.tekst }}</ion-button>
+        <ion-button v-for="b in d.przyciski" :key="b.rx" expand="block" :fill="b.go ? 'solid' : 'outline'" :data-rx="b.rx" :disabled="!!b.zablokowany" @click="A.akcja(b.rx, { zPodgladu: b.zPodgladu })">{{ b.tekst }}</ion-button>
       </div>
       <ion-button v-else-if="d.powrot && d.ekran !== 'karta'" data-rx="home" @click="A.akcja('home')">{{ d.powrot }}</ion-button>
     </div>

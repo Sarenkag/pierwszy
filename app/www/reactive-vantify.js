@@ -327,7 +327,8 @@
     return done();
   }
   function label(j, L) { return j.final ? L('zamknięte', 'closed') : j.status === 'approval_pending' ? L('czeka na zatwierdzenie', 'awaiting approval') : j.status === 'acknowledged' ? L('zatwierdzone – można zamknąć', 'approved – ready to close') : j.status === 'commenced' ? L('rozpoczęte', 'commenced') : j.status; }
-  async function update(x, j, extra) { const v = x.draft.vantify; if (v.status === j.status && !!v.final === !!j.final && !extra) return; x.draft.vantify = { ...v, status: j.status, final: !!j.final, ...(j.final && !v.closedAt ? { closedAt: new Date().toISOString() } : {}), ...(extra || {}) }; await x.persist(); x.render(); }
+  /* zamknięte w Vantify = w apce Zakończone (Grzegorz 03/12/2026): karta (szkic) i zlecenie na liście – ten sam zapis co odczyt w tle (setReactiveVantify) */
+  async function update(x, j, extra) { const v = x.draft.vantify, konczy = !!j.final && x.draft.status !== 'completed'; if (v.status === j.status && !!v.final === !!j.final && !extra && !konczy) return; x.draft.vantify = { ...v, status: j.status, final: !!j.final, ...(j.final && !v.closedAt ? { closedAt: new Date().toISOString() } : {}), ...(extra || {}) }; if (konczy) { x.draft.status = 'completed'; x.draft.temporary = false; } await x.persist(); if (j.final && w.OESTHandover?.repository) await w.OESTHandover.repository.setReactiveVantify([{ id: v.id, status: j.status, final: true }]).catch(() => 0); x.render(); }
 
   /* status z Vantify dla wszystkich zleceń Reactive z numerem, jeszcze niezamkniętych (Grzegorz 26/11/2026: „w apce W trakcie, a w Vantify
      od dawna zamknięte”): po każdym udanym pobraniu z Vantify (ręcznym i co 4 h) ten sam odczyt co „Sprawdź” na karcie, po 20 numerów */
@@ -338,8 +339,9 @@
     if (!P || !H) return Promise.resolve(0);
     refreshing = (async () => {
       const s = await H.get(), ids = new Set();
-      const add = v => { if (v?.id && !v.final && !v.closedAt) ids.add(Number(v.id)); };
-      (s.jobs || []).forEach(j => add(j.reactive?.vantify)); Object.values(s.reactiveDrafts || {}).forEach(d => add(d?.vantify));
+      /* też zamknięte w Vantify, które w apce nie są jeszcze Zakończone (Grzegorz 03/12/2026) */
+      const add = (v, st) => { if (v?.id && (!v.final && !v.closedAt || st !== 'completed')) ids.add(Number(v.id)); };
+      (s.jobs || []).forEach(j => add(j.reactive?.vantify, j.reactive?.status)); Object.values(s.reactiveDrafts || {}).forEach(d => add(d?.vantify, d?.status));
       const all = [...ids], got = [];
       for (let i = 0; i < all.length; i += 20) { const r = await act(P, { op: 'status', ids: all.slice(i, i + 20) }, true); if (r.status !== 'ok') break; got.push(...(r.jobs || [])); }
       const n = got.length ? await H.setReactiveVantify(got) : 0;
