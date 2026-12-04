@@ -19,11 +19,8 @@
 <script setup>
 import { IonGrid, IonRow, IonCol, IonButtons, IonButton } from '@ionic/vue';
 import MiniaturaInspekcji from './MiniaturaInspekcji.vue';
+import { czyUsunacZdjecie } from './wyborZdjec.js';
 const props = defineProps({ zdjecia: { type: Array, default: () => [] }, edycja: Boolean, T: { type: Function, default: (pl) => pl } });
 const emit = defineEmits(['zdjecie']);
-// × usuwa zdjęcie dopiero po „Tak” (Grzegorz 04/12/2026: „Czy chcesz usunąć zdjęcie? Tak, nie”)
-async function usun(i) {
-  const T = props.T;
-  if (await window.OESTOkna.pytaj({ tytul: T('Czy chcesz usunąć zdjęcie?', 'Do you want to delete the photo?'), ok: T('Tak', 'Yes'), anuluj: T('Nie', 'No'), niebezpieczne: true })) emit('zdjecie', 'usun', i);
-}
+async function usun(i) { if (await czyUsunacZdjecie(props.T)) emit('zdjecie', 'usun', i); }
 </script>

@@ -30,3 +30,7 @@ export async function wybierzZdjecia(el, tryb, T) {
     throw blad;
   } finally { el.dispatchEvent(new CustomEvent('oest:koniec-wyboru-zdjec', { bubbles: true, detail: { kontekst } })); }
 }
+// × na miniaturze: usuwa dopiero po „Tak” (Grzegorz 04/12/2026: „Czy chcesz usunąć zdjęcie? Tak, nie”) – jedno pytanie dla wszystkich miniatur inspekcji
+export function czyUsunacZdjecie(T) {
+  return window.OESTOkna.pytaj({ tytul: T('Czy chcesz usunąć zdjęcie?', 'Do you want to delete the photo?'), ok: T('Tak', 'Yes'), anuluj: T('Nie', 'No'), niebezpieczne: true });
+}
