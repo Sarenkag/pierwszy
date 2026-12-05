@@ -126,11 +126,13 @@ export function zainstaluj(w, OESTOkna, T) {
       otwarte: () => otwarte,
       zakonczone: () => !!stan.koniec,
       // problem w trakcie (np. „nie udało się pobrać priorytetów – zostaje ostatni”): bieżący krok ✗ z opisem, praca idzie dalej; ostatniProblem() go zwraca
-      uwaga(t) { let b = biezacy(); if (!b) { b = { tekst: opisBledu(t), stan: 'blad', opis: '' }; stan.kroki.push(b); } else { b.stan = 'blad'; b.opis = opisBledu(t); } problem = opisBledu(t); otworz(); s.emit(); },
+      uwaga(t) { let b = biezacy(); if (!b) { b = { tekst: opisBledu(t), stan: 'blad', opis: '', zUwagi: true }; stan.kroki.push(b); } else { b.stan = 'blad'; b.opis = opisBledu(t); } problem = opisBledu(t); otworz(); s.emit(); },
       ostatniProblem: () => problem,
       odhacz() { const b = biezacy(); if (b) { b.stan = 'ok'; s.emit(); } }, // bieżący krok zrobiony, następny jeszcze nie ruszył (np. pytanie)
       gotowe(t) { const b = biezacy(); if (b) b.stan = 'ok'; stan.koniec = { ok: true, tekst: t || T('Gotowe.', 'Done.') }; otworz(); s.emit(); },
-      blad(t) { const b = biezacy(); if (b) { b.stan = 'blad'; } stan.koniec = { ok: false, tekst: opisBledu(t) }; otworz(); s.emit(); },
+      // ten sam tekst co uwaga (uwaga → ostatniProblem → blad) tylko raz, w wyniku na dole (Grzegorz 05/12/2026: „Update zdjęć”, „Update notatek”):
+      // opis kroku znika (krok zostaje z samym ✗), a wiersz, który uwaga sama dodała (bez bieżącego kroku), wypada
+      blad(t) { const b = biezacy(), m = opisBledu(t); if (b) { b.stan = 'blad'; } stan.kroki = stan.kroki.filter(k => !(k.zUwagi && k.tekst === m)); stan.kroki.forEach(k => { if (k.opis === m) k.opis = ''; }); stan.koniec = { ok: false, tekst: m }; otworz(); s.emit(); },
       zamknij() { if (!otwarte) return; stan.zamknij = true; s.emit(); }
     };
     return api;

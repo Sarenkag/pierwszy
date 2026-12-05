@@ -84,6 +84,11 @@
       .then(function () { return tx('notes', 'readwrite', function (s, m) { if (m) delete m[n.id]; else s.delete(n.id); }); })
       .then(function () { emit(n.scope); });
   }
+  // notatki, które poszły do Vantify (Grzegorz 05/12/2026): znacznik vant = czas wysyłki; w okienku bez „Popraw” i usuwania, nowe można dopisywać
+  function wyslane(scope, ids, at) {
+    var set = {}; (ids || []).forEach(function (id) { set[id] = 1; });
+    return list(scope).then(function (a) { return a.filter(function (n) { return set[n.id] && !n.vant; }).reduce(function (p, n) { return p.then(function () { n.vant = at || new Date().toISOString(); return put(n); }); }, Promise.resolve()); });
+  }
   function clear(scope) { delete szkice[scope]; return list(scope).then(function (a) { return a.reduce(function (p, n) { return p.then(function () { return remove(n); }); }, Promise.resolve()); }); }
   // szkic inspekcji przechodzi do archiwum (nowy termin): jego notatki idą razem z nim
   function move(from, to) { return list(from).then(function (a) { return Promise.all(a.map(function (n) { n.scope = to; return put(n); })).then(function () { emit(from); }); }); }
@@ -243,7 +248,8 @@
         .then(function (a) {
           if (!a || k !== m.scope()) return;
           // o.tekst (pole, do którego „Połącz” wstawia): przycisk tylko, gdy jest gotowa notatka, której tekstu (PL albo EN) nie ma jeszcze w polu (Grzegorz 27/11/2026)
-          if (o.tekst) { var t = nk(o.tekst()); st.polacz = a.some(function (n) { var s = state(n); return (s === 'ready' || s === 'check') && !(t && ((nk(n.pl) && t.indexOf(nk(n.pl)) >= 0) || (nk(n.en) && t.indexOf(nk(n.en)) >= 0))); }); S.emit(); }
+          if (o.zablokowane && o.zablokowane()) { st.polacz = false; S.emit(); } // pole już w Vantify: nic do niego nie wstawiamy
+          else if (o.tekst) { var t = nk(o.tekst()); st.polacz = a.some(function (n) { var s = state(n); return (s === 'ready' || s === 'check') && !(t && ((nk(n.pl) && t.indexOf(nk(n.pl)) >= 0) || (nk(n.en) && t.indexOf(nk(n.en)) >= 0))); }); S.emit(); }
           if (!o.icons) return;
           // ponumerowane ikonki notatek: rodzaj (nagranie / pisana) i stan (busy = zamieniam, ready = gotowa, w = do sprawdzenia)
           st.ikony = a.map(function (n, i) { var s = state(n); return { id: n.id, nr: i + 1, rodzaj: n.audio && n.audio.length ? 'glos' : 'tekst', stan: s === 'busy' ? 'busy' : s === 'ready' ? 'ready' : 'w' }; });
@@ -342,7 +348,7 @@
         var s = state(n), miss = s === 'check' ? missing(n.pl, n.en) : [];
         return { id: n.id, meta: hhmm(n.at) + (n.ctx ? ' · ' + n.ctx : '') + (n.audio && n.audio.length ? ' · ' + clock(n.ms) : ''), stan: s, tag: tag(s), en: n.en || '', pl: n.pl ? '„' + n.pl + '”' : '',
           brak: miss.length ? w.OESTT('W oryginale jest: ', 'The original has: ') + miss.join(', ') + w.OESTT(' – w tekście EN tego brak.', ' – missing in the English text.') : '',
-          blad: n.err && !n.pl ? n.err : '', audio: !!(n.audio && n.audio.length), gra: playing === n.id, czas: clock(n.ms), pewne: sure === n.id, zajeta: s === 'busy' };
+          blad: n.err && !n.pl ? n.err : '', audio: !!(n.audio && n.audio.length), gra: playing === n.id, czas: clock(n.ms), pewne: sure === n.id, zajeta: s === 'busy', wVantify: !!n.vant };
       });
       return d;
     }
@@ -402,6 +408,7 @@
       list(scope).then(function (all) {
         var n = all.filter(function (x) { return x.id === id; })[0]; if (!n) return;
         if (o.readonly && a !== 'play') return;
+        if (n.vant && a !== 'play') return; // już w Vantify: bez poprawiania i usuwania
         if (a === 'edit') { stop(); redoing = false; redoTok++; editing = n; tab = n.en ? 'en' : 'pl'; drawEdit(); return; }
         if (a === 'del') { if (sure !== n.id) { sure = n.id; draw(); return; } sure = ''; if (playing === n.id) stop(); remove(n).then(draw); return; }
         if (a === 'play') graj(n);
@@ -429,5 +436,5 @@
     return UI().okno('NotatkiOkno', ctrl, { tytul: w.OESTT('Notatki', 'Notes'), ok: w.OESTT('Zamknij', 'Close'), anuluj: false }).then(function () {});
   }
 
-  w.OESTNotatki = { WORDS: WORDS, fix: fix, missing: missing, state: state, list: list, put: put, remove: remove, clear: clear, move: move, summary: summary, on: on, bind: bind, mount: mount, pasek: pasek, busy: busy, media: media, combine: combine, propose: propose, offer: offer, open: open, addAudio: addAudio, addText: addText, write: write, english: english, odswiez: function (scope) { emit(scope); } };
+  w.OESTNotatki = { WORDS: WORDS, fix: fix, missing: missing, state: state, list: list, put: put, remove: remove, clear: clear, move: move, summary: summary, on: on, bind: bind, mount: mount, pasek: pasek, busy: busy, media: media, combine: combine, propose: propose, offer: offer, open: open, wyslane: wyslane, addAudio: addAudio, addText: addText, write: write, english: english, odswiez: function (scope) { emit(scope); } };
 })(window);

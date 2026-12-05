@@ -88,7 +88,7 @@
     <div>
       <template v-if="d.ekran === 'zamkniete'">
         <!-- zadanie zakończone w apce, a zlecenie w Vantify nadal otwarte: przyciski Vantify zostają (przegląd Codex #146) -->
-        <template v-if="d.vantify"><ion-button v-for="b in [d.vantify.open, d.vantify.close]" :key="b.rx + b.tekst" expand="block" :fill="b.ton === 'go' ? 'solid' : 'outline'" :color="b.ton === 'done' ? 'success' : undefined" data-akcja="vantify" @click="A.akcja(b.rx)">{{ b.tekst }}</ion-button></template>
+        <template v-if="d.vantify"><ion-button v-for="b in [d.vantify.open, d.vantify.close]" :key="b.rx + b.tekst" expand="block" :fill="b.ton === 'go' ? 'solid' : 'outline'" :color="b.ton === 'done' ? 'success' : undefined" data-akcja="vantify" @click="A.akcja(b.rx)"><ion-spinner v-if="b.ton === 'czeka'" slot="start" name="crescent" aria-hidden="true"></ion-spinner>{{ b.tekst }}</ion-button></template>
         <ion-button data-rx="send" @click="A.akcja('send')">{{ d.wyslij }}</ion-button>
         <ion-button fill="outline" data-rx="home" @click="A.akcja('home')">{{ d.powrot }}</ion-button>
       </template>
@@ -107,7 +107,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { IonButton, IonCard, IonItem, IonCheckbox, IonTextarea } from '@ionic/vue';
+import { IonButton, IonCard, IonItem, IonCheckbox, IonTextarea, IonSpinner } from '@ionic/vue';
 import Filtr from '../czesci/Filtr.vue';
 import Klocek from '../czesci/Klocek.vue';
 import Kafelki from '../czesci/Kafelki.vue';
