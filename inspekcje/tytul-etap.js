@@ -14,7 +14,11 @@ function tytul() {
 var klocekNazwa = "";
 function renderKlocek(nazwa) {
   if (nazwa != null) klocekNazwa = nazwa;
-  widokInspekcji("iKlocek", "fragment", { rodzaj: "klocek", k: OESTPpmUI.klocekInspekcji(cur.ppm, klocekNazwa) });
+  // stuknięcie w klocek ze zleceniem Vantify: wybór Chrome albo okno Vantify w OEST (PROD-060, ten sam wybór co w Reactive)
+  widokInspekcji("iKlocek", "fragment", { rodzaj: "klocek", k: OESTPpmUI.klocekInspekcji(cur.ppm, klocekNazwa) }, function (co, k) {
+    var V = window.OESTReactiveVantify; if (co !== "wybierz" || !k || !k.vantify || !V) return;
+    V.przegladarka({ vantify: { id: k.vantify } }, window.OESTT).then(function (t) { if (t && window.OESTOkna && window.OESTOkna.toast) window.OESTOkna.toast(t); });
+  });
 }
 
 // etap w nagłówku inspekcji: wybór w klocku StatusInspekcji (czesci/StatusInspekcji.vue, przez Fragment „etap”, i-start.js)
