@@ -59,7 +59,7 @@ dependencies {
     implementation 'com.google.mlkit:translate:17.0.3'
     // model tekstowy na telefonie (Gemma 4 E2B/E4B, plik .litertlm pobierany raz przez Wi-Fi); biblioteka skompilowana Kotlinem 2.4
     implementation 'com.google.ai.edge.litertlm:litertlm-android:0.19.0'
-    // mowa → tekst na telefonie (Parakeet TDT 0.6B v3, plik .litertlm w folderze Modele; MediaPipe AudioTranscriber, minSdk 26)
+    // mowa → tekst na telefonie (Parakeet TDT 0.6B PL (shefowl/parakeet-tdt-0.6b-pl), plik .litertlm w folderze Modele; MediaPipe AudioTranscriber, minSdk 26)
     implementation 'com.google.mediapipe:tasks-audio:1.2.3'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
     implementation fileTree(include: ['*.jar'], dir: 'libs')

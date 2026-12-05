@@ -13,7 +13,7 @@ import com.google.mediapipe.tasks.core.Delegate
 import java.util.concurrent.Executors
 
 /**
- * Mowa → tekst na telefonie (Grzegorz 28/11/2026): model Parakeet TDT 0.6B v3 (MediaPipe AudioTranscriber, CPU),
+ * Mowa → tekst na telefonie (Grzegorz 28/11/2026): model Parakeet TDT 0.6B PL – shefowl/parakeet-tdt-0.6b-pl (MediaPipe AudioTranscriber, CPU),
  * jeden plik w folderze Modele, czytany bez kopii. Ładowany przy otwarciu OEST, zwalniany przy wyjściu z apki.
  * Wejście: nagranie WAV z HandoverTools (PCM 16 bit, mono, 16 kHz). Język, interpunkcję i wielkie litery dobiera model.
  */
@@ -71,7 +71,7 @@ class MowaPlugin : Plugin() {
     override fun handleOnDestroy() { worker.execute { try { transcriber?.close() } catch (_: Throwable) {}; transcriber = null }; worker.shutdown(); super.handleOnDestroy() }
 
     companion object {
-        const val NAME = "parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm"
+        const val NAME = "parakeet_tdt_0.6b_pl_5s_i8_stateful.litertlm"
         private const val RATE = 16000
         private const val MAX_PCM = RATE * 2 * 120 // 2 min nagrania (limit OESTVoice)
     }
