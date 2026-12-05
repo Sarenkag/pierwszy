@@ -85,7 +85,7 @@
   // obraz = zdjęcie w base64 (tylko agent „zdjecie”)
   function run(prompt, id, obraz) {
     var p = plugin(); if (!p) return Promise.reject(Error(w.OESTT('Model działa tylko w apce na telefonie.', 'The model works only in the phone app.')));
-    var o = { name: model().name, system: system(id), prompt: prompt, temperature: 0.2 }; if (obraz) o.image = obraz;
+    var o = { name: model().name, system: system(id), prompt: prompt, temperature: 0.2 }; if (obraz) { o.image = obraz; o.powiadomienie = w.OESTT('Gemma czyta zdjęcie…', 'Gemma is reading the photo…'); } // powiadomienie w trakcie odczytu (ModelService: wyjście z apki go nie przerywa)
     return p.generate(o).then(function (r) { return clean(r && r.text); }, blad);
   }
   function blad(e) {

@@ -471,7 +471,9 @@ window.OEST_PPM = {
     // t: zdjęcia przy kranie / punkcie / pytaniu (aparat przy każdym pytaniu – układ pytań, wariant B, „tak” Grzegorza 28.11.2026)
     return { q: (!folder && !t.cfg) || noSheet || !!(F && F.raport), p: true, t: pts || !folder, f: folder && !noSheet, sp: false, sm: true, se: false, sg: false, xp: true, xw: true, one: true };
   };
-  P.needs = function (t) { return Object.assign(P.needsDefault(t), needsAll()[t.id] || {}); };
+  // lista tygodnia (Water Feature): lista dni to cała inspekcja – zawsze włączona; zapis „pytania wyłączone” z czasu, gdy było tylko zdjęcie kartki,
+  // nie wyłącza jej (Grzegorz 05/12/2026: raport poszedł bez tabeli)
+  P.needs = function (t) { var n = Object.assign(P.needsDefault(t), needsAll()[t.id] || {}), F = t.flush && P.forms && P.forms.flush ? P.forms.flush[t.flush] : null; if (F && F.tydzien) n.q = true; return n; };
   P.setNeeds = function (t, patch) {
     var a = needsAll(); a[t.id] = Object.assign(P.needs(t), patch);
     try { LS.setItem(NK, JSON.stringify(a)); } catch (e) {}

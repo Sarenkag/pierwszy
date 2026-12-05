@@ -52,6 +52,15 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
         <receiver android:name=".UpdateStatusReceiver" android:exported="false" />
+        <!-- Gemma czyta zdjęcie (odczyt kartki Water Feature, 05/12/2026): usługa na pierwszym planie na czas odczytu, żeby wyjście z apki go nie przerwało -->
+        <service
+            android:name=".ModelService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="On-device AI model reading a photo the user just took (inspection sheet); runs only while the reading lasts" />
+        </service>
         <uses-native-library android:name="libvndksupport.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
     </application>
@@ -66,6 +75,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- model AI z folderu „Modele” (jeden plik na telefon, Grzegorz 25/11/2026); zgodę włącza się w ustawieniach Androida -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- usługa na czas odczytu zdjęcia przez Gemmę (ModelService) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <queries>
