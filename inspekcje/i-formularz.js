@@ -127,7 +127,7 @@
     function cb(k, label, dis, note) { return { klucz: k, tekst: label, blokada: !!dis, wybrane: !!(n[k] && !dis), uwaga: note }; }
     var box = document.createElement("ion-list");
     widokInspekcji(box, "wysylka", { sekcje: [
-      { tytul: window.OESTT("Co wysłać", "What to send"), pola: [cb("f", window.OESTT("Zdjęcia formularza (całość, strona po stronie)", "Form photos (whole form, page by page)")), cb("q", sp.qLabel, !sp.q), cb("p", window.OESTT("Zdjęcia z inspekcji (ogólne)", "Inspection photos (general)")), cb("t", window.OESTT("Zdjęcia do pytań (z nazwą punktu)", "Question photos (with the point name)"), !sp.t)] },
+      { tytul: window.OESTT("Co wysłać", "What to send"), pola: [cb("f", window.OESTT("Zdjęcia formularza (całość, strona po stronie)", "Form photos (whole form, page by page)")), cur.type.flush && cur.type.flush.tydzien ? { klucz: "q", tekst: sp.qLabel, blokada: true, wybrane: true } : cb("q", sp.qLabel, !sp.q), /* lista tygodnia zawsze w raporcie (P.needs) */ cb("p", window.OESTT("Zdjęcia z inspekcji (ogólne)", "Inspection photos (general)")), cb("t", window.OESTT("Zdjęcia do pytań (z nazwą punktu)", "Question photos (with the point name)"), !sp.t)] },
       { tytul: window.OESTT("Jak", "How"), pola: [
         { radio: true, wartosc: "1", wybrane: !!n.one, tekst: window.OESTT("Scalone w jeden dokument", "Merged into one document") },
         { radio: true, wartosc: "0", wybrane: !n.one, tekst: window.OESTT("Osobne pliki (formularz, raport, zdjęcia)", "Separate files (form, report, photos)") }

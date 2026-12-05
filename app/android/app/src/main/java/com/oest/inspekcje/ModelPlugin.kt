@@ -130,7 +130,8 @@ class ModelPlugin : Plugin() {
         } catch (e: Throwable) { call.reject("MODEL_ACCESS: " + e.message) }
     }
 
-    /** {name, system, prompt, image?, temperature?} → {text}; image = zdjęcie JPEG/PNG w base64 (opis zdjęcia, Grzegorz 28/11/2026) */
+    /** {name, system, prompt, image?, temperature?, powiadomienie?} → {text}; image = zdjęcie JPEG/PNG w base64 (opis zdjęcia, Grzegorz 28/11/2026);
+     *  powiadomienie = tekst powiadomienia w trakcie odczytu zdjęcia (ModelService) */
     @PluginMethod fun generate(call: PluginCall) {
         val name: String; val system = call.getString("system", "")!!; val prompt = call.getString("prompt", "")!!
         try { name = safeName(call.getString("name", "")!!) } catch (e: Throwable) { call.reject("MODEL_NAME"); return }
@@ -139,6 +140,9 @@ class ModelPlugin : Plugin() {
         val image64 = call.getString("image")
         if (image64 != null && (image64.isBlank() || image64.length > 40_000_000)) { call.reject("MODEL_INPUT"); return }
         val temperature = call.getDouble("temperature") ?: 0.2
+        // ze zdjęciem (odczyt trwa minutę i dłużej): usługa na pierwszym planie, żeby wyjście z apki nie przerwało odczytu (ModelService)
+        val fgs = image64 != null
+        if (fgs) ModelService.start(context, call.getString("powiadomienie", "Gemma")!!)
         worker.execute {
             try {
                 val file = fileFor(name)
@@ -156,7 +160,7 @@ class ModelPlugin : Plugin() {
                 val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
             } catch (e: Throwable) {
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
-            }
+            } finally { if (fgs) ModelService.stop() }
         }
     }
 

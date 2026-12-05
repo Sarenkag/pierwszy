@@ -50,6 +50,8 @@
       <ion-grid data-ui="label"><ion-text data-en="Form photo">Zdjęcie formularza</ion-text> <ion-text id="sheetState"></ion-text></ion-grid>
       <ion-grid data-ui="photos" id="sheetPhotos"></ion-grid>
       <ion-note data-ui="hint" id="sheetInfo"></ion-note>
+      <!-- lista tygodnia (Water Feature, Grzegorz 05/12/2026): odczyt kartki jeszcze raz, bez dodawania zdjęcia (np. po przerwanym odczycie) -->
+      <ion-button type="button" id="sheetRead" hidden fill="outline" expand="block" data-en="Read the sheet again">Odczytaj kartkę jeszcze raz</ion-button>
     </ion-card>
 
 

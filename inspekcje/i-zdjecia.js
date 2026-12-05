@@ -79,6 +79,7 @@
     var fb = $("shCamIn"); // sama czerwona ramka, bez ⊗ (Grzegorz 25.11.2026)
     if (fst === "blad") fb.dataset.alarm = ""; else delete fb.dataset.alarm; // czerwona ramka kafelka (czesci/KafelZdjecia.vue)
     $("sheetInfo").textContent = shn ? window.OESTT("Dodane: ", "Added: ") + shn + window.OESTT(" — w raporcie na końcu.", " — at the end of the report.") : window.OESTT("Zrób zdjęcie wypełnionego formularza (kartki). Idzie na koniec raportu.", "Take a photo of the filled-in paper form. It goes at the end of the report.");
+    $("sheetRead").hidden = !(shn && cur.type && cur.type.flush && cur.type.flush.tydzien); // odczyt kartki jeszcze raz (Water Feature)
     photoSizeShow();
     var fp = photos.filter(function (q) { return !przyPunkcie(q) && !q.sheet; }).length;
     // zielona ramka kafelka, gdy ma zawartość (Grzegorz 25.11.2026): zdjęcia → Z galerii i Zrób zdjęcie, zdjęcie formularza → Formularz

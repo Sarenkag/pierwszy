@@ -429,6 +429,22 @@
     if (!r.closed) return x.message(L('Vantify nie potwierdził zamknięcia. Sprawdź zlecenie w Vantify.', 'Vantify did not confirm the job is closed. Check the job in Vantify.'));
     ok(x, r.fileSeen ? L('✓ Zamknięte w Vantify z Job Sheet.', '✓ Closed in Vantify with the Job Sheet.') : L('✓ Zamknięte w Vantify, ale nie widzę pliku przy zleceniu – sprawdź w Vantify.', '✓ Closed in Vantify, but I do not see the file on the job – check in Vantify.'));
   }
+  /* raport inspekcji do jej zlecenia Vantify (Grzegorz 05/12/2026: po „Wyślij” „Oba, ale zostaw opcję dodania raportu bez zamykania zlecenia…
+     w każdej inspekcji”): ta sama droga co Reactive – op „sheet” (plik do Files, zlecenie otwarte) albo „close” (Commence jeśli trzeba,
+     Complete z plikiem) w vantify-akcje.js. o = { id, pdf (bajty), name, title, zamknij, data } → { ok, tekst } */
+  async function raport(o) {
+    const L = w.OESTT, P = plugin(), nr = 'Vantify #' + o.id + ': ';
+    if (!P) return { ok: false, tekst: L('Vantify działa w aplikacji na telefonie.', 'Vantify works in the phone app.') };
+    const file = { b64: await w.OESTVoice.base64(new Blob([o.pdf], { type: 'application/pdf' })), name: o.name, title: o.title, type: 'application/pdf' };
+    const d = clampDay(o.data instanceof Date ? o.data : new Date()).toISOString();
+    const r = await act(P, o.zamknij ? { op: 'close', id: o.id, onSite: d, done: d, file } : { op: 'sheet', id: o.id, file });
+    if (r.status === 'differs') return { ok: false, tekst: nr + (r.why === 'final' ? L('zlecenie jest już zamknięte.', 'the job is already closed.') : r.why === 'approval' ? L('zlecenie czeka na zatwierdzenie. Nic nie wysłałem.', 'the job is awaiting approval. Nothing was sent.') : L('zlecenie w Vantify nie pozwala na to (', 'the job in Vantify does not allow it (') + r.why + L('). Nic nie wysłałem.', '). Nothing was sent.')) };
+    if (r.status === 'nowzor') return { ok: false, tekst: nr + L('Vantify nie przyjął tego z apki (', 'Vantify did not accept it from the app (') + (r.msg || r.code || r.why || '') + L('). Dokończ w Vantify ręcznie.', '). Finish it in Vantify by hand.') };
+    if (r.status !== 'ok') return { ok: false, tekst: nr + why(r, L) };
+    if (o.zamknij && !r.closed) return { ok: false, tekst: nr + L('Vantify nie potwierdził zamknięcia. Sprawdź zlecenie w Vantify.', 'Vantify did not confirm the job is closed. Check the job in Vantify.') };
+    const plik = r.fileSeen ? '' : L(' Nie widzę jeszcze pliku przy zleceniu – sprawdź w Vantify.', ' I do not see the file on the job yet – check in Vantify.');
+    return { ok: true, tekst: '✓ ' + nr + (o.zamknij ? L('zamknięte z raportem.', 'closed with the report.') : L('raport dodany, zlecenie otwarte.', 'report added, the job stays open.')) + plik };
+  }
   /* daty do Vantify: start = pierwsze zdjęcie przed, koniec = ostatnie zdjęcie po (jak Job Sheet); nie wcześniej niż założenie, nie w przyszłości */
   function clampDay(d, from) { const now = new Date(), f = from ? new Date(from) : null; if (!(d instanceof Date) || isNaN(d) || d > now) d = now; if (f && !isNaN(f) && d < f) d = new Date(Math.min(now, +f + 60000)); return d; }
   /* zlecenie w Chrome (Grzegorz 03/12/2026): stuknięcie w klocek zlecenia z numerem → pytanie Tak/Nie → nowa karta Chrome z tym zleceniem
@@ -439,5 +455,5 @@
     const P = plugin(); if (!P) return L('To działa w telefonie.', 'This works on the phone.');
     try { await P.chrome({ url: 'https://savillsuk.cafm.vantify.com/' + jobHash(id, 'status') }); return ''; } catch (e) { return L('Nie udało się otworzyć Chrome.', 'Could not open Chrome.'); }
   }
-  w.OESTReactiveVantify = { przegladarka, odswiez, przyciski, nazwaEn, wyslane, open, close, sheet, bot, check, zdjecia, notatki, state, photosMissing, clampDay, groupOrder, UPDATE_TEXT };
+  w.OESTReactiveVantify = { przegladarka, odswiez, przyciski, nazwaEn, wyslane, open, close, sheet, bot, check, zdjecia, notatki, state, photosMissing, clampDay, groupOrder, raport, UPDATE_TEXT };
 })(window);

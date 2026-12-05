@@ -105,3 +105,15 @@ test('Water Feature: odczyty z innej daty na swoje daty; zmiana daty bez odświe
   F.przesun(W,rp,new Date(2026,11,5));assert.equal(rp.taps[38].note,'7.05','04/12 zostaje 04/12');assert.equal(rp.taps[45].note,'');
   const fl=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../inspekcje/i-flushing.js'),'utf8');
   assert.match(fl,/function flushReport\(w\) \{\s*var F = cur\.type\.flush;\s*OESTFlush\.przesunZdjecia\(photos, OESTFlush\.przesun\(F\.tydzien, fl, w\)\)/);assert.match(fl,/"ionValueChange"\]\.forEach\(function \(ev\) \{ \$\("dzien"\)/);});
+test('Water Feature: lista dni zawsze włączona – zapisane „pytania wyłączone” jej nie wyłącza; odczyt kartki jeszcze raz i usługa na czas odczytu',()=>{
+  const t=P.tasks.find(x=>x.id==='EFA-INS-007'),fs=require('node:fs'),path=require('node:path'),r=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8');
+  const gi=localStorage.getItem;localStorage.getItem=k=>k==='oest.ppm.needs'?JSON.stringify({'EFA-INS-007':{q:false}}):null;try{assert.equal(P.needs(t).q,true);}finally{localStorage.getItem=gi;}
+  assert.match(r('inspekcje/i-flushing.js'),/if \(F\.tydzien\) fl\.on = true;/);assert.match(r('inspekcje/i-flushing.js'),/\$\("sheetRead"\)\.addEventListener\("click"/);
+  assert.match(r('moduly/szkielet/src/ekrany/inspekcja/Formularz.vue'),/id="sheetRead"/);
+  assert.match(r('app/android/app/src/main/AndroidManifest.xml'),/android:name="\.ModelService"[\s\S]*foregroundServiceType="specialUse"/);
+  assert.match(r('app/android/app/src/main/java/com/oest/inspekcje/ModelPlugin.kt'),/finally \{ if \(fgs\) ModelService\.stop\(\) \}/);});
+test('Po „Wyślij” w każdej inspekcji: zamknij zlecenie Vantify / dodaj raport bez zamykania / tylko wyślij (PROD-057)',()=>{
+  const fs=require('node:fs'),path=require('node:path'),r=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8'),k=r('inspekcje/vantify-klocek.js');
+  assert.match(r('inspekcje/i-kolejka.js'),/if \(po\) OESTVantifyKlocek\.poWyslaniu\(it0, mailState\(it0\), function \(\) \{ \$\("finishIns"\)\.click\(\); \}/);
+  ['zamknij','dodaj','gotowa','nic'].forEach(v=>assert.match(k,new RegExp("wartosc: '"+v+"'")));
+  assert.match(k,/zamknij: v === 'zamknij'/);assert.match(r('app/www/reactive-vantify.js'),/o\.zamknij \? \{ op: 'close'[^}]*\} : \{ op: 'sheet'/);});
