@@ -164,6 +164,7 @@
      wysyła tylko to, czego jeszcze nie ma w Vantify. Najpierw świeży odczyt: zamknięte albo inna nazwa = nic nie wysyła. */
   const UPDATE_TEXT = 'Works completed. Please approve so the job can be closed.';
   /* notatka z rekomendacją zawsze z nagłówkiem w pierwszej linii (Grzegorz 26/11/2026: „zawsze nad tym recommendation”, wpisuje tak ręcznie w Vantify) */
+  const UPDATE_HEAD = 'Update:';
   const REC_HEAD = 'Recommendation:', recText = t => { t = String(t || '').trim(); return !t || t.toLowerCase().startsWith(REC_HEAD.toLowerCase()) ? t : REC_HEAD + '\n' + t; };
   /* Dodatkowe informacje (Grzegorz 27/11/2026): osobna wiadomość po rekomendacji, z nagłówkiem jak rekomendacja */
   const INFO_HEAD = 'Additional information:', infoText = t => { t = String(t || '').trim(); return !t || t.toLowerCase().startsWith(INFO_HEAD.toLowerCase()) ? t : INFO_HEAD + '\n' + t; };
@@ -217,23 +218,37 @@
     if (!n.done?.at && hasDone) msgs.push({ id: 'done', etykieta: et.done, tekst: n.done?.text || await x.english('end', d.endNote || '') });
     if (!n.rec?.at && hasRec) msgs.push({ id: 'rec', etykieta: et.rec, tekst: recText(n.rec?.text || await x.english('rec', d.recNote || '')) });
     if (!n.info?.at && hasInfo) msgs.push({ id: 'info', etykieta: et.info, tekst: infoText(n.info?.text || await x.english('info', d.infoNote || '')) });
+    /* notatki dopisane po wysłaniu rubryki (Grzegorz 05/12/2026): osobna wiadomość, przy Co zrobione z „Update:”; prośba o zatwierdzenie drugi raz nie idzie */
+    for (const [k, ui] of [['done', 'end'], ['rec', 'rec'], ['info', 'info']]) {
+      if (!n[k]?.at || !x.nowe) continue;
+      const nowe = await x.nowe(ui); if (!nowe.length) continue;
+      const t = []; for (const q of nowe) t.push(String(q.en || await x.english(q.pl || '')).trim());
+      const body = t.filter(Boolean).join('\n'); if (!body) continue;
+      msgs.push({ id: k, dopisek: nowe.map(q => q.id), etykieta: et[k] + ' – Update', tekst: k === 'done' ? UPDATE_HEAD + '\n' + body : body });
+    }
     if (!n.final?.at && (n.done?.at || msgs.some(m => m.id === 'done'))) msgs.push({ id: 'final', etykieta: et.final, tekst: n.final?.text || UPDATE_TEXT });
     x.message('');
     if (!msgs.length) return x.message(n.final?.at ? L('Wszystkie notatki są już w Vantify.', 'All notes are already in Vantify.') : L('Najpierw wpisz albo nagraj „Co zrobione”.', 'First type or record “Work done”.'));
-    const list = await podglad(x, 'Update #' + v.id, { wiadomosci: msgs });
+    const list = (await podglad(x, 'Update #' + v.id, { wiadomosci: msgs.map(({ dopisek, ...m }) => m) }))?.map((m, i) => ({ ...m, dopisek: msgs[i]?.dopisek }));
     if (!list) return;
     if (list.some(m => !String(m.tekst || '').trim())) return x.message(L('Wiadomość nie może być pusta.', 'The message cannot be empty.'));
     if (!await fresh(x, P)) return;
     const save = async (id, o) => { x.draft.vantify = { ...x.draft.vantify, notes: { ...(x.draft.vantify.notes || {}), [id]: o } }; await x.persist(); x.render(); };
+    /* wysłana wiadomość: rubryka zapisana z godziną, a jej notatki w okienku Notatki dostają znacznik „w Vantify” (bez poprawiania i usuwania) */
+    const done = async (m, o) => { if (!m.dopisek) await save(m.id, o); if (x.oznacz && m.id !== 'final') await x.oznacz(m.id === 'done' ? 'end' : m.id, m.dopisek || []); };
+    let juz = 0;
     for (const m of list) {
-      const text = m.id === 'rec' ? recText(m.tekst) : m.id === 'info' ? infoText(m.tekst) : String(m.tekst).trim(), prev = (x.draft.vantify.notes || {})[m.id];
-      /* poprzednia próba bez odpowiedzi: najpierw odczyt wiadomości przy zleceniu (bez dublowania) */
-      if (prev?.sentAt && !prev.at) {
-        const c = await act(P, { op: 'status', ids: [v.id], messageText: prev.text }), j2 = c.status === 'ok' ? (c.jobs || [])[0] : null;
-        if (j2 && !j2.error && j2.messageSeen === true) { await save(m.id, { ...prev, at: new Date().toISOString() }); continue; }
+      const text = m.id === 'rec' ? recText(m.tekst) : m.id === 'info' ? infoText(m.tekst) : String(m.tekst).trim(), prev = m.dopisek ? null : (x.draft.vantify.notes || {})[m.id];
+      /* przed każdą wysyłką odczyt wiadomości przy zleceniu (Grzegorz 05/12/2026: bez duplikatów): ten sam tekst już jest = ✓ i nie idzie drugi raz; zgubiona odpowiedź = sprawdzamy tekst poprzedniej próby */
+      x.message(L('Sprawdzam, co już jest w Vantify: ', 'Checking what is already in Vantify: ') + m.etykieta + '…');
+      let byl = false;
+      for (const t of [...new Set([text, prev?.sentAt && !prev.at ? prev.text : ''].filter(Boolean))]) {
+        const c = await act(P, { op: 'status', ids: [v.id], messageText: t }), j2 = c.status === 'ok' ? (c.jobs || [])[0] : null;
+        if (j2 && !j2.error && j2.messageSeen === true) { await done(m, { ...(prev || {}), text: t, sentAt: prev?.sentAt || new Date().toISOString(), at: new Date().toISOString() }); byl = true; break; }
         if (!j2 || j2.error || j2.messageSeen !== false) return x.message(L('Nie udało się odczytać wiadomości przy zleceniu – spróbuj później.', 'Could not read the messages on the job – try later.'));
       }
-      await save(m.id, { text, sentAt: new Date().toISOString() });
+      if (byl) { juz++; continue; }
+      if (!m.dopisek) await save(m.id, { text, sentAt: new Date().toISOString() });
       x.message(L('Wysyłam do Vantify: ', 'Sending to Vantify: ') + m.etykieta + '…');
       const r = await act(P, { op: 'update', id: v.id, text, summary: v.summary || '', anyStatus: true });
       if (r.status === 'nowzor' && r.built) {
@@ -242,14 +257,14 @@
         try { await P.open({ lang: L('pl', 'en'), hash: jobHash(v.id, 'status'), text }); } catch (e) { return x.message(why({ code: e?.code || e?.message }, L)); }
         const c = await act(P, { op: 'status', ids: [v.id], messageText: text }), j2 = c.status === 'ok' ? (c.jobs || [])[0] : null;
         if (!(j2 && !j2.error && j2.messageSeen === true)) return x.message(L('Nie widzę wiadomości przy zleceniu w Vantify. Stuknij Update, żeby sprawdzić znowu.', 'I do not see the message on the job in Vantify. Tap Update to check again.'));
-        await save(m.id, { text, sentAt: new Date().toISOString(), at: new Date().toISOString() });
+        await done(m, { text, sentAt: new Date().toISOString(), at: new Date().toISOString() });
         return notatki(x);
       }
-      if (r.status === 'differs' || r.status === 'nowzor') { await save(m.id, prev || null); if (r.job) await update(x, r.job); return x.message(r.why === 'summary' ? L('W Vantify zlecenie ma inną nazwę. Nic nie wysłałem.', 'In Vantify the job has a different name. Nothing was sent.') : 'Vantify #' + v.id + ': ' + label(r.job || {}, L) + L('. Nie wysłane.', '. Not sent.')); }
+      if (r.status === 'differs' || r.status === 'nowzor') { if (!m.dopisek) await save(m.id, prev || null); if (r.job) await update(x, r.job); return x.message(r.why === 'summary' ? L('W Vantify zlecenie ma inną nazwę. Nic nie wysłałem.', 'In Vantify the job has a different name. Nothing was sent.') : 'Vantify #' + v.id + ': ' + label(r.job || {}, L) + L('. Nie wysłane.', '. Not sent.')); }
       if (r.status !== 'ok') return x.message(why(r, L) + L(' Stuknij Update, żeby sprawdzić, czy doszło.', ' Tap Update to check whether it arrived.'));
-      await save(m.id, { text, sentAt: new Date().toISOString(), at: new Date().toISOString(), seen: r.seen === true });
+      await done(m, { text, sentAt: new Date().toISOString(), at: new Date().toISOString(), seen: r.seen === true });
     }
-    ok(x, L('✓ Notatki w Vantify #', '✓ Notes on Vantify #') + v.id + '.');
+    ok(x, L('✓ Notatki w Vantify #', '✓ Notes on Vantify #') + v.id + (juz ? L(' (już były: ', ' (already there: ') + juz + ')' : '') + '.');
   }
   /* lista priorytetów z Vantify raz na sesję apki; błąd = bez wyboru (zostaje priorytet ze wzoru), z krótką informacją */
   let prioCache = null;
