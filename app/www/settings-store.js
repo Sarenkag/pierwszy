@@ -6,7 +6,12 @@
     root.OESTSettingsCore = api;
     root.OESTSettings = api.createStore({storage: root.localStorage, account: function () {
       return root.OESTKonto.get(); // moduly/konto
-    }, changed: function () { root.dispatchEvent(new CustomEvent('oest:settings-changed')); }});
+    }, changed: function () { root.dispatchEvent(new CustomEvent('oest:settings-changed')); var S = globalThis.OESTSynchronizacja; if (S) S.zmiana('ustawienia'); }});
+    // Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; moduly/synchronizacja): profil, grafik, kontakty, poczta, kalendarz,
+    // raporty, wygląd, AI. Zostaje w telefonie: konto, licznik zmian, stary profil, kalendarz telefonu (id, konto) i wybrane modele AI.
+    var Sy = globalThis.OESTSynchronizacja;
+    if (Sy) Sy.dokument('ustawienia', { czytaj: function () { return root.OESTSettings.get(); }, zmien: function (fn) { root.OESTSettings.update(function (s) { fn(s); }); },
+      tablice: ['schedules', 'contacts'], pomin: ['owner', 'revision', 'legacyProfile'], pominPola: { calendar: ['nativeCalendarId', 'accountName'], ai: ['visionModel', 'textModel'] } });
   }
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';

@@ -321,6 +321,8 @@
   }
 
   /* ---- przeglądarka / Android WebView ---- */
+  // zapis zatwierdzony → synchronizacja telefon ↔ tablet (moduly/synchronizacja; bez modułu – nic)
+  function zgloszenie(n) { var S = globalThis.OESTSynchronizacja; if (S) S.zmiana(n); }
   function idb(win) {
     var open = NZ.baza(win.indexedDB, 'oest-zdjecia', function (d) { d.createObjectStore('photos', { keyPath: 'id' }); }); // moduly/narzedzia
     function tx(mode, fn) {
@@ -335,8 +337,8 @@
     return {
       all: function () { return tx('readonly', function (s) { return s.getAll(); }).then(function (x) { return x || []; }); },
       get: function (id) { return tx('readonly', function (s) { return s.get(id); }); },
-      put: function (r) { return tx('readwrite', function (s) { s.put(r); }); },
-      del: function (id) { return tx('readwrite', function (s) { s.delete(id); }); }
+      put: function (r) { return tx('readwrite', function (s) { s.put(r); }).then(function (x) { zgloszenie('zdjecia'); return x; }); },
+      del: function (id) { return tx('readwrite', function (s) { s.delete(id); }).then(function (x) { zgloszenie('zdjecia'); return x; }); }
     };
   }
   /* Kompresja (07/11/2026, audyt wydajności): dekodowanie, zmniejszanie i JPEG idą w Web Workerze (OffscreenCanvas),
@@ -434,6 +436,42 @@
     api.last = '';
     return api;
   }
+  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; logika: moduly/synchronizacja). Rekord zdjęcia jedzie bez
+     pliku; plik zdjęcia z innego urządzenia pobierany jest raz z jego kopii w folderze OEST na Dysku (driveId). Usunięcie z innego
+     urządzenia nie kasuje zdjęcia, którego plik jest w tym telefonie (jedyna kopia). Ustawienia zdjęć bez folderu i czasu wysyłki. */
+  function synchronizacja(store, baza, who, KEY) {
+    var S = globalThis.OESTSynchronizacja; if (!S) return;
+    function bez(r) { var o = Object.assign({}, r); delete o.blob; delete o.upTry; delete o.zInnego; return o; }
+    async function moje() { var o = who(); return (await baza.all()).filter(function (r) { return (r.owner || '') === o; }); }
+    S.zarejestruj('zdjecia', {
+      odczyt: async function () { var out = {}; (await moje()).forEach(function (r) { out[r.id] = bez(r); }); return out; },
+      zapis: async function (zmiany) {
+        var ok = [], ks = Object.keys(zmiany);
+        for (var i = 0; i < ks.length; i++) {
+          var k = ks[i], v = zmiany[k], old = await baza.get(k);
+          if (v === null) { if (old && old.blob) continue; if (old) await baza.del(k); ok.push(k); continue; }
+          var rec = Object.assign({}, v, { owner: who() });
+          if (old && old.blob) rec.blob = old.blob; else if (!old || old.zInnego) { rec.blob = null; rec.zInnego = 1; } else rec.blob = null;
+          await baza.put(rec); ok.push(k);
+        }
+        return ok;
+      },
+      // tylko zdjęcia z innego urządzenia, których pliku tu jeszcze nie było (zdjęcie usunięte z telefonu przez limit nie wraca)
+      uzupelnij: async function (pobierz) {
+        var all = (await moje()).filter(function (r) { return r.zInnego && !r.blob && r.driveId && !r.driveDeleted; });
+        for (var i = 0; i < all.length; i++) {
+          var b; try { b = await pobierz(all[i].driveId); } catch (e) { continue; }
+          var x = await baza.get(all[i].id); if (!x || x.blob) continue;
+          x.blob = new Blob([b], { type: 'image/jpeg' }); delete x.zInnego; await baza.put(x);
+        }
+      }
+    });
+    S.dokument('zdjecia-ustawienia', {
+      czytaj: function () { try { return JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { return {}; } },
+      zmien: function (fn) { var o; try { o = JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } store.setSettings(fn(o)); },
+      pomin: ['rootId', 'lastSync']
+    });
+  }
   function createBrowser(win) {
     function who() { return win.OESTKonto.email(); } // moduly/konto
     function KEY() { return 'oest.zdjecia.v1.' + who(); }
@@ -462,13 +500,14 @@
       }
       return compress(file, preset, kind);
     }
+    var baza = idb(win);
     var store = createStore({
       owner: who,
-      db: idb(win),
+      db: baza,
       settings: {
         // folder telefonu 200 MB, ostrzeżenia od 100 MB (Grzegorz 05/11/2026): stary domyślny 1024 MB zamieniamy raz na 200 MB
         load: function () { var o; try { o = JSON.parse(win.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } if (!o.limitV2) { if (o.phoneLimitMB === 1024) o.phoneLimitMB = 200; o.limitV2 = 1; try { win.localStorage.setItem(KEY(), JSON.stringify(o)); } catch (_) {} } return o; },
-        save: function (s) { try { win.localStorage.setItem(KEY(), JSON.stringify(s)); } catch (_) {} }
+        save: function (s) { try { win.localStorage.setItem(KEY(), JSON.stringify(s)); } catch (_) {} zgloszenie('zdjecia-ustawienia'); }
       },
       compress: compressPrepared,
       wifi: NZ.wifi, // moduly/narzedzia (jedno miejsce)
@@ -505,6 +544,7 @@
     store.preparedHits = function () { return hits; }; // ile zapisów wzięło gotowy wynik z podglądu – do testów
     store.compressedIn = function () { return compress.last; }; // 'worker' | 'main' – do testów i pomiarów
     store.wczytaj = wczytajIn(win); store.plotno = plotnoIn(win); store.zmniejsz = zmniejszIn(win); // jedno wczytanie i zmniejszanie zdjęć w apce
+    synchronizacja(store, baza, who, KEY);
     store.PRESETS = PRESETS; store.GENERAL = GENERAL; store.place = place; store.exifDate = exifDate; store.stats = stats; store.search = search;
     return store;
   }

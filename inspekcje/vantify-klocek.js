@@ -16,8 +16,17 @@
       if (draft.vantify) { w.localStorage.setItem(klucz(s), JSON.stringify(draft.vantify)); if (draft.vantify.priority) w.localStorage.setItem('oest-vt-prio', draft.vantify.priority); }
       else w.localStorage.removeItem(klucz(s));
     } catch (e) {}
+    var S = w.OESTSynchronizacja; if (S) S.zmiana('vantify-klocek'); // synchronizacja telefon ↔ tablet (moduly/synchronizacja)
     return Promise.resolve();
   }
+  // Synchronizacja przez Dysk (Grzegorz 05/12/2026): stan zleceń Vantify z klocków (oest-vt-…) i ostatni priorytet – tablet nie założy drugi raz tego samego
+  (function () {
+    var S = w.OESTSynchronizacja; if (!S) return;
+    S.zarejestruj('vantify-klocek', {
+      odczyt: function () { var out = {}; for (var i = 0; i < w.localStorage.length; i++) { var k = w.localStorage.key(i); if (k && k.indexOf('oest-vt-') === 0) out[k] = w.localStorage.getItem(k); } return out; },
+      zapis: function (zmiany) { Object.keys(zmiany).forEach(function (k) { if (k.indexOf('oest-vt-') !== 0) return; try { if (zmiany[k] === null) w.localStorage.removeItem(k); else w.localStorage.setItem(k, String(zmiany[k])); } catch (e) {} }); }
+    });
+  })();
   function render() {
     if (!o) return;
     var s = o.stan(), b = o.$('vtBtn'); b.hidden = o.$('vtHint').hidden = !on(s); if (b.hidden) return; // bez klocka z Vantify ani przycisku, ani miejsca na komunikat

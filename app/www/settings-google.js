@@ -85,11 +85,16 @@
       if(sessions[kind]&&!(await opts.ask(kind,'expired')))throw Error('GOOGLE_CANCELLED'); // pierwsze połączenie w sesji: od razu okno Google
       await connect(kind);
     }
-    // Jedno żądanie naraz (GOOGLE_BUSY). Wyjątek (audyt zdjęć, punkt 8, 09/11/2026): wysyłka plików na Dysk (options.parallel)
+    // Jedno żądanie naraz. Wyjątek (audyt zdjęć, punkt 8, 09/11/2026): wysyłka plików na Dysk (options.parallel)
     // do PAR_MAX naraz – ale nigdy razem z innym żądaniem.
+    // Grzegorz 05/12/2026 (synchronizacja w tle): zajęte = żądanie czeka na swoją kolej zamiast błędu „Trwa inna operacja Google”.
+    var czekaja=[];
+    function wolne(shared){return !(busy||(shared?par>=PAR_MAX:par>0));}
+    async function zajmij(shared){while(!wolne(shared))await new Promise(function(r){czekaja.push(r);});if(shared)par++;else busy=true;}
+    function zwolnij(shared){if(shared)par--;else busy=false;var w=czekaja;czekaja=[];w.forEach(function(r){r();});}
     async function once(kind,url,options){
       var shared=!!(options&&options.parallel);
-      if(busy||(shared?par>=PAR_MAX:par>0))throw Error('GOOGLE_BUSY');if(shared)par++;else busy=true;
+      await zajmij(shared);
       var session=sessions[kind],controller=new AbortController(),timer=setTimeout(function(){controller.abort();},(options&&options.timeout)||30000);
       try{
         var hdrs=Object.assign({Authorization:'Bearer '+session.token},options&&options.headers),response;
@@ -102,7 +107,7 @@
         var result=response.status===204?{}:options&&options.binary?new Uint8Array(await response.arrayBuffer()):await response.json();
         if(session.email!==accountEmail())throw Error('GOOGLE_ACCOUNT_MISMATCH');
         return result;
-      }finally{clearTimeout(timer);if(shared)par--;else busy=false;}
+      }finally{clearTimeout(timer);zwolnij(shared);}
     }
     async function request(kind,url,options){
       await ensure(kind);
@@ -135,7 +140,7 @@
       await folder(folderId);
       var boundary='oest_'+Date.now(),meta={name:'OEST-settings-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',parents:[folderId]};
       var body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(backup)+'\r\n--'+boundary+'--';
-      return request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body});
+      return request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body});
     }
     /* Moduł zdjęć: foldery i pliki tworzone przez apkę (zakres drive.file widzi tylko je). */
     async function ensureFolder(name,parentId){
@@ -152,7 +157,7 @@
       var ap=cleanProps(props),m={name:name,parents:[parentId]};if(ap)m.appProperties=ap;
       var boundary='oest_'+Date.now(),meta=JSON.stringify(m);
       var body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: '+(blob.type||'image/jpeg')+'\r\n\r\n',blob,'\r\n--'+boundary+'--']);
-      return request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body,parallel:true});
+      return request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body,parallel:true});
     }
     /* Moduł raportów: ten sam raport = ten sam plik (Grzegorz 08/11/2026: na Dysku tylko ostatnia wersja). */
     /* props (opcjonalnie): szukanie po appProperties; wtedy nazwa może być pusta (zdjęcia: tylko po id zdjęcia, nazwa bywa > 200 znaków) */
@@ -168,14 +173,15 @@
     /* name (opcjonalnie): nowa nazwa pliku razem z treścią (np. Reactive wysłany ponownie z nową datą) */
     async function updateFile(id,blob,name){
       if(!/^[\w-]+$/.test(id||''))throw Error('FILE_ID');
-      if(!name)return request('drive','https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media&fields=id,name',{method:'PATCH',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
+      if(!name)return request('drive','https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media&fields=id,name,modifiedTime,md5Checksum,size',{method:'PATCH',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
       var boundary='oest_'+Date.now(),body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:name})+'\r\n--'+boundary+'\r\nContent-Type: '+(blob.type||'application/octet-stream')+'\r\n\r\n',blob,'\r\n--'+boundary+'--']);
-      return request('drive','https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=multipart&fields=id,name',{method:'PATCH',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body});
+      return request('drive','https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size',{method:'PATCH',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body});
     }
+    /* czas zmiany i suma kontrolna plików: synchronizacja (moduly/synchronizacja) pobiera plik magazynu tylko, gdy się zmienił */
     async function listFiles(parentId){
       if(!/^[\w-]+$/.test(parentId||''))throw Error('FOLDER_ID');
       var out=[],page='';
-      do{var p=new URLSearchParams({q:"trashed=false and '"+parentId+"' in parents",fields:'files(id,name,mimeType),nextPageToken',pageSize:'100'});if(page)p.set('pageToken',page);
+      do{var p=new URLSearchParams({q:"trashed=false and '"+parentId+"' in parents",fields:'files(id,name,mimeType,modifiedTime,md5Checksum,size),nextPageToken',pageSize:'100'});if(page)p.set('pageToken',page);
         var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+p);out=out.concat(r.files||[]);page=r.nextPageToken||'';
       }while(page);return out;
     }

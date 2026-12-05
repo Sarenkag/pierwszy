@@ -261,6 +261,7 @@ window.OEST_PPM = {
       return JSON.stringify(a);
     },
     setItem: function (k, v) {
+      var S = window.OESTSynchronizacja; if (S) S.zmiana("ppm"); // synchronizacja telefon ↔ tablet (moduly/synchronizacja)
       if (!box) { localStorage.setItem(k, v); return; }
       var a = obj(v); if (!a) return; // mapy PPM to zawsze obiekty { id: … }
       box[k] = a[boxId];
@@ -499,4 +500,28 @@ window.OEST_PPM = {
   P.freqNow = function (t, due) { var j = due ? P.jobFor(t, iso(due)) : null; return j && j.f ? j.f : (t.freq[0] || ""); };
   // zadanie Vantify dla częstotliwości: { no: numer zadania (Task Frequency ID), name: pełna nazwa jak w eksporcie } albo null
   P.vantifyTask = function (t, f) { var V = window.OEST_VANTIFY, l = (V && V.tasks && V.tasks[t.id]) || []; return l.filter(function (x) { return x.f === f; })[0] || l[0] || null; };
+
+  // Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; moduly/synchronizacja): terminy, zakończone okresy, etapy klocków,
+  // „Nie rozpoczęta” i ⚙ wysyłki – rekord = wpis jednej karty w jednej mapie. Zapis z odzyskanej inspekcji (sandbox) i tak nie trafia do telefonu.
+  (function () {
+    var S = window.OESTSynchronizacja; if (!S) return;
+    var MAPY = ["oest.ppm.due", DK, SK, UK, NK];
+    S.zarejestruj("ppm", {
+      odczyt: function () {
+        var out = {};
+        MAPY.forEach(function (m) { var a = obj(localStorage.getItem(m)) || {}; Object.keys(a).forEach(function (id) { out[m.slice(9) + "|" + id] = a[id]; }); });
+        return out;
+      },
+      zapis: function (zmiany) {
+        var mapy = {};
+        Object.keys(zmiany).forEach(function (k) {
+          var i = k.indexOf("|"), m = "oest.ppm." + k.slice(0, i), id = k.slice(i + 1);
+          if (MAPY.indexOf(m) < 0) return;
+          var a = mapy[m] || (mapy[m] = obj(localStorage.getItem(m)) || {});
+          if (zmiany[k] === null) delete a[id]; else a[id] = zmiany[k];
+        });
+        Object.keys(mapy).forEach(function (m) { try { localStorage.setItem(m, JSON.stringify(mapy[m])); } catch (e) {} });
+      }
+    });
+  })();
 })(window.OEST_PPM);

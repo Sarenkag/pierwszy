@@ -25,12 +25,15 @@
       });
     });
   }
+  // zapis w kv zatwierdzony → synchronizacja telefon ↔ tablet (moduly/synchronizacja). Kolejka raportów (queue) zostaje w telefonie (Grzegorz 05/12/2026).
+  function zgloszenie() { var S = globalThis.OESTSynchronizacja; if (S) S.zmiana("inspekcje"); }
   function tx(mode, fn) { return sklep("queue", mode, fn).then(function (r) { return r === undefined && mode === "readonly" ? null : r; }); }
   var baza = {
     dostepna: function () { return dbP.then(function (db) { return !!db; }); }, // czy telefon zapisuje dane na stałe
     kvGet: function (k) { return sklep("kv", "readonly", function (s) { return s.get(k); }); },
     kvAll: function () { return sklep("kv", "readonly", function (s) { return s.getAll(); }).then(function (a) { return a || []; }); },
-    kvSet: function (k, v) { return sklep("kv", "readwrite", function (s) { s.put(v, k); }); },
+    kvSet: function (k, v) { return sklep("kv", "readwrite", function (s) { s.put(v, k); }).then(function (r) { zgloszenie(); return r; }); },
+    kvKlucze: function () { return sklep("kv", "readonly", function (s) { return s.getAllKeys(); }).then(function (a) { return a || []; }); }, // synchronizacja: klucze szkiców i ustawień
     qAll: function () { return sklep("queue", "readonly", function (s) { return s.getAll(); }).then(function (a) { return a || []; }); },
     qPut: function (it) { return sklep("queue", "readwrite", function (s) { s.put(it); }); },
     qDel: function (id) { return sklep("queue", "readwrite", function (s) { s.delete(id); }); }
@@ -303,4 +306,17 @@
   }
   root.OESTSender = { baza: baza, init: init, run: run, count: function () { return pending().length; }, toConfirm: function () { return unconfirmed().length; } /* „przekazano · niepotwierdzone” – nie „Wszystko wysłane” */, expand: function () { open = true; render(); }, stan: function () { return stan; }, akcja: akcja, enqueue: enqueue, active: active, busy: function () { return sending || !!lock; } /* też w trakcie sprawdzania połączenia: raportu z kolejki nie da się wtedy usunąć */, whenIdle: whenIdle, refresh: refresh, render: render, _errText: errText, recipients: recipients, myEmail: myEmail, reachable: reachable, syncReports: syncReports, update: update };
   root.OESTSender.configure = configure;
+  // Synchronizacja (Grzegorz 05/12/2026): szkice, szablon i stan strony inspekcji (kv) – rekord = klucz; null = usunięty
+  (function () {
+    var S = globalThis.OESTSynchronizacja; if (!S) return;
+    S.zarejestruj("inspekcje", {
+      odczyt: function () {
+        return baza.kvKlucze().then(function (ks) {
+          var out = {};
+          return ks.reduce(function (p, k) { return p.then(function () { return baza.kvGet(k).then(function (v) { if (v !== null && v !== undefined) out[String(k)] = v; }); }); }, Promise.resolve()).then(function () { return out; });
+        });
+      },
+      zapis: function (zmiany) { return Object.keys(zmiany).reduce(function (p, k) { return p.then(function () { return baza.kvSet(k, zmiany[k]); }); }, Promise.resolve()); }
+    });
+  })();
 })(window);

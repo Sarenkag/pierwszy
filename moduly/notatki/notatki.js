@@ -76,13 +76,15 @@
       .then(function (a) { return (a || []).slice().sort(function (x, y) { return x.at - y.at || (x.seq || 0) - (y.seq || 0); }); });
   }
   function cp(n) { return JSON.parse(JSON.stringify(n)); } // pamięć testowa oddaje kopie jak IndexedDB
-  function put(n) { return tx('notes', 'readwrite', function (s, m) { if (m) m[n.id] = cp(n); else s.put(n); }).then(function () { emit(n.scope); return n; }); }
+  function put(n) { return tx('notes', 'readwrite', function (s, m) { if (m) m[n.id] = cp(n); else s.put(n); }).then(function () { emit(n.scope); zgloszenie(); return n; }); }
   function audioGet(id) { return tx('audio', 'readonly', function (s, m) { return m ? m[id] : s.get(id); }); }
-  function audioPut(id, blob) { return tx('audio', 'readwrite', function (s, m) { if (m) m[id] = blob; else s.put(blob, id); }); }
+  function audioPut(id, blob) { return tx('audio', 'readwrite', function (s, m) { if (m) m[id] = blob; else s.put(blob, id); }).then(function (x) { zgloszenie(); return x; }); }
+  // zapis zatwierdzony → synchronizacja telefon ↔ tablet (moduly/synchronizacja; bez modułu – nic)
+  function zgloszenie() { var S = w.OESTSynchronizacja; if (S) S.zmiana('notatki'); }
   function remove(n) {
     return tx('audio', 'readwrite', function (s, m) { (n.audio || []).forEach(function (a) { if (m) delete m[a]; else s.delete(a); }); })
       .then(function () { return tx('notes', 'readwrite', function (s, m) { if (m) delete m[n.id]; else s.delete(n.id); }); })
-      .then(function () { emit(n.scope); });
+      .then(function () { emit(n.scope); zgloszenie(); });
   }
   // notatki, które poszły do Vantify (Grzegorz 05/12/2026): znacznik vant = czas wysyłki; w okienku bez „Popraw” i usuwania, nowe można dopisywać
   function wyslane(scope, ids, at) {
@@ -436,5 +438,27 @@
     return UI().okno('NotatkiOkno', ctrl, { tytul: w.OESTT('Notatki', 'Notes'), ok: w.OESTT('Zamknij', 'Close'), anuluj: false }).then(function () {});
   }
 
+  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; logika: moduly/synchronizacja): notatka = rekord (po id),
+     nagranie = osobny plik, wysyłany raz i pobierany, gdy go brak. Notatki z obu urządzeń sumują się. */
+  (function () {
+    var S = w.OESTSynchronizacja; if (!S) return;
+    function wszystkie() { return tx('notes', 'readonly', function (s, m) { return m ? Object.keys(m).map(function (k) { return cp(m[k]); }) : s.getAll(); }).then(function (a) { return a || []; }); }
+    function nagrania() { return tx('audio', 'readonly', function (s, m) { return m ? Object.keys(m) : s.getAllKeys(); }).then(function (a) { return a || []; }); }
+    S.zarejestruj('notatki', {
+      odczyt: function () { return wszystkie().then(function (a) { var out = {}; a.forEach(function (n) { out[n.id] = n; }); return out; }); },
+      zapis: function (zmiany) {
+        return wszystkie().then(function (a) {
+          var by = {}; a.forEach(function (n) { by[n.id] = n; });
+          return Object.keys(zmiany).reduce(function (p, id) { return p.then(function () { var v = zmiany[id]; return v === null ? (by[id] ? remove(by[id]) : null) : put(v); }); }, Promise.resolve());
+        });
+      },
+      pliki: {
+        lista: nagrania,
+        potrzebne: function () { return Promise.all([wszystkie(), nagrania()]).then(function (r) { var mam = r[1].map(String), out = []; r[0].forEach(function (n) { (n.audio || []).forEach(function (a) { if (mam.indexOf(String(a)) < 0 && out.indexOf(a) < 0) out.push(a); }); }); return out; }); },
+        czytaj: audioGet,
+        zapisz: audioPut
+      }
+    });
+  })();
   w.OESTNotatki = { WORDS: WORDS, fix: fix, missing: missing, state: state, list: list, put: put, remove: remove, clear: clear, move: move, summary: summary, on: on, bind: bind, mount: mount, pasek: pasek, busy: busy, media: media, combine: combine, propose: propose, offer: offer, open: open, wyslane: wyslane, addAudio: addAudio, addText: addText, write: write, english: english, odswiez: function (scope) { emit(scope); } };
 })(window);

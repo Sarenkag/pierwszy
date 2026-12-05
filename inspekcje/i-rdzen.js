@@ -9,7 +9,33 @@
 
   // ---------- pamięć lokalna (tylko w tej przeglądarce) ----------
   function load(k, d) { try { var v = localStorage.getItem("insp." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function save(k, v) { try { localStorage.setItem("insp." + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function save(k, v) { try { localStorage.setItem("insp." + k, JSON.stringify(v)); } catch (e) { return false; } var S = window.OESTSynchronizacja; if (S) S.zmiana("inspekcje-pamiec"); return true; }
+  // Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; moduly/synchronizacja): wykonane, postęp zbiorczych, historia,
+  // własne i ustawienia strony inspekcji (insp.*). Adres i klucz skryptu Google zostają w telefonie. Otwarta strona widzi zmiany po ponownym wejściu.
+  (function () {
+    var S = window.OESTSynchronizacja; if (!S) return;
+    var TYLKO_TU = ["api", "key"];
+    S.zarejestruj("inspekcje-pamiec", {
+      odczyt: function () {
+        var out = {};
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i); if (!k || k.indexOf("insp.") !== 0) continue;
+          var v = load(k.slice(5), null); if (v === null) continue;
+          if (k === "insp.cfg" && v && typeof v === "object") { v = Object.assign({}, v); TYLKO_TU.forEach(function (x) { delete v[x]; }); }
+          out[k.slice(5)] = v;
+        }
+        return out;
+      },
+      zapis: function (zmiany) {
+        Object.keys(zmiany).forEach(function (k) {
+          var v = zmiany[k];
+          if (v === null) { try { localStorage.removeItem("insp." + k); } catch (e) {} return; }
+          if (k === "cfg" && v && typeof v === "object") { var tu = load("cfg", {}); v = Object.assign({}, v); TYLKO_TU.forEach(function (x) { if (tu[x] !== undefined) v[x] = tu[x]; }); }
+          save(k, v);
+        });
+      }
+    });
+  })();
 
   var DEFAULTS = {
     v: 5, email: "", folder: "",

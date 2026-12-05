@@ -8,7 +8,10 @@
         </ion-label>
       </ion-item>
       <ion-item lines="none">
-        <ion-note>{{ T('Połączenia Google są osobne od logowania. Zapisany podpis i kontakty pozostają na telefonie; używaj blokady ekranu systemu.', 'Google service connections are separate from sign-in. Signature and contacts remain on this phone; use the system screen lock.') }}</ion-note>
+        <ion-note>{{ T('Synchronizacja: ', 'Sync: ') }}<strong>{{ d.sync }}</strong></ion-note>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-note>{{ T('Połączenia Google są osobne od logowania. Zapisany podpis i kontakty synchronizują się przez Twój Dysk Google. Używaj blokady ekranu systemu.', 'Google service connections are separate from sign-in. Your saved signature and contacts sync through your Google Drive. Use the system screen lock.') }}</ion-note>
       </ion-item>
       <ion-button expand="block" fill="outline" @click="rozlacz">{{ T('Rozłącz sesje usług Google', 'Disconnect Google service sessions') }}</ion-button>
       <ion-button expand="block" fill="outline" @click="S.kontoWyloguj()">{{ T('Wyloguj z aplikacji', 'Sign out') }}</ion-button>
@@ -36,12 +39,13 @@ const props = defineProps({ T: Function, wersja: Number });
 const S = window.OESTSettingsUI;
 const U = window.OESTUpdate;
 const odswiez = ref(0);
-const d = computed(() => (props.wersja, S.kontoDane()));
+const d = computed(() => (props.wersja, odswiez.value, S.kontoDane()));
 // stan aktualizacji zmienia się w tle (sprawdzanie, postęp pobierania) – moduł ogłasza to zdarzeniem „oest:update-stan”
 const u = computed(() => (props.wersja, odswiez.value, U ? U.dane() : {}));
 const wynik = ref(null);
 function rozlacz() { wynik.value = S.kontoRozlacz(); }
 function stan() { odswiez.value++; }
-onMounted(() => { window.addEventListener('oest:update-stan', stan); });
-onUnmounted(() => { window.removeEventListener('oest:update-stan', stan); });
+// czas synchronizacji telefon ↔ tablet zmienia się w tle – moduł ogłasza go zdarzeniem „oest:synchronizacja”
+onMounted(() => { window.addEventListener('oest:update-stan', stan); window.addEventListener('oest:synchronizacja', stan); });
+onUnmounted(() => { window.removeEventListener('oest:update-stan', stan); window.removeEventListener('oest:synchronizacja', stan); });
 </script>

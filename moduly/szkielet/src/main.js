@@ -240,6 +240,8 @@ function setLang() {
   catch (e) { w.dispatchEvent(new CustomEvent('oest:lang')); }
 }
 w.addEventListener('oest:lang', () => { if (!tryb) return; const t = stan.tytul, m = stan.meta; if (m.pl && (t === m.pl || t === m.en)) stan.tytul = T(m.pl, m.en); stan.wersja++; });
+// dane z drugiego urządzenia (moduly/synchronizacja, Grzegorz 05/12/2026): ekrany Vue liczą dane od wersja – czytają je od nowa, bez przeładowania strony
+w.addEventListener('oest:synchronizacja', e => { if (tryb && e.detail && e.detail.dane && e.detail.dane.length) stan.wersja++; });
 
 function montuj(zRama) {
   const host = d.createElement('div'); host.id = 'oest-szkielet';

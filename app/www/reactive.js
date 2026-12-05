@@ -129,7 +129,9 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
      najczęstsze na górze, „＋ Dodaj” własną. Wybory w draft.kreator, typ pracy w draft.jobType; teksty EN składa moduł OESTKreator. */
   const KR_KEY='oest.reactive.kreator';
   function krData(){try{const x=JSON.parse(localStorage.getItem(KR_KEY)||'null');if(x&&typeof x==='object')return {stats:x.stats||{},added:x.added||{}};}catch(e){}return {stats:{},added:{}};}
-  function krSave(x){try{localStorage.setItem(KR_KEY,JSON.stringify(x));}catch(e){}}
+  function krSave(x){try{localStorage.setItem(KR_KEY,JSON.stringify(x));}catch(e){}const S=window.OESTSynchronizacja;if(S)S.zmiana('reactive-kreator');}
+  /* synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; moduly/synchronizacja): najczęstsze i własne pozycje kreatora */
+  {const S=window.OESTSynchronizacja;if(S)S.dokument('reactive-kreator',{czytaj:krData,zmien:fn=>{const kd=krData();fn(kd);try{localStorage.setItem(KR_KEY,JSON.stringify(kd));}catch(e){}},mapy:['stats','added']});}
   function krItems(){return (draft.kreator?.items||[]).slice();}
   function kreator(){const sel=new Set(krItems()),kd=krData(),label=e=>lang()==='en'?e.en:e.pl+' · '+e.en;
     if(!kr.gid)return {ekran:'kreator',tytul:L('Co','What'),podpis:L('Wybierz grupę','Pick a group'),kafelki:K.GROUPS.map(g=>({id:g.id,tytul:L(g.pl,g.en)+(g.items.some(i=>sel.has(i.en))?' ✓':''),rx:'kr-group'})),gotowe:L('Gotowe','Done')};
@@ -390,4 +392,6 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
   let vtZaleg=false;function vtPoAkcji(){if(!vtZaleg)return;vtZaleg=false;vtSync();w.OESTReactiveVantify?.pilnujTeraz?.();}
   function vtSync(){if(busy){vtZaleg=true;return;}if(!route.startsWith('reactive'))return;if(!draft){open(route);return;}const v=draft.vantify;if(!v?.id)return;repo.get().then(s=>{const k=draft.jobId,f=(k&&s.reactiveDrafts?.[k]?.vantify)||s.jobs.find(j=>j.id===k)?.reactive?.vantify;const pliki=o=>JSON.stringify([o.photos?.seen||null,o.sheet?.seen??null,o.czekaDo||null,!!o.nieDotarlo]);/* sprawdzanie plików w tle (reactive-vantify.js runda): widoczne zdjęcia/Job Sheet i stan „sprawdzam” także na otwartej karcie */if(draft&&f&&f.id===v.id&&(f.status!==v.status||!!f.final!==!!v.final||(f.final&&draft.status!=='completed')||pliki(f)!==pliki(v))){draft.vantify={...v,status:f.status,final:f.final,checkedAt:f.checkedAt,...(f.closedAt?{closedAt:f.closedAt}:{}),...(f.photos&&v.photos?{photos:{...v.photos,seen:f.photos.seen}}:{}),...(f.sheet&&v.sheet?{sheet:{...v.sheet,seen:f.sheet.seen}}:{}),czekaDo:f.czekaDo||null,nieDotarlo:!!f.nieDotarlo};if(f.final){draft.status='completed';draft.temporary=false;data=s;}/* zamknięte w Vantify = Zakończone także na otwartej karcie (Grzegorz 03/12/2026) – następny zapis nie cofa zakończenia */render();}}).catch(()=>{});}
   w.addEventListener('oest:reactive-vantify',vtSync);
+  /* dane z drugiego urządzenia (moduly/synchronizacja): otwarta lista wczytuje się od nowa; otwarta karta (szkic w edycji) zostaje nietknięta */
+  w.addEventListener('oest:synchronizacja',e=>{const m=e.detail?.dane||[];if(m.includes('reactive')&&!busy&&!draft&&route.startsWith('reactive')&&w.OESTEkrany?.trasa()===route)open(route);});
 })(window);
