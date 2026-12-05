@@ -69,6 +69,8 @@
     if (insp.today || insp.late) out.push({ ikona: "insp", cel: "insp", tytul: X("inspekcje-na-dzis"),
       opis: X("do-zrobienia", { n: insp.today }) + (insp.late ? ", " + X("po-terminie", { n: insp.late }) : "") });
     if (rxOpen) out.push({ ikona: "rx", cel: "reactive", tytul: "Reactive", opis: X("otwarte-zadania", { n: rxOpen }) });
+    // pliki w Vantify sprawdzane w tle albo niedotarłe (reactive-vantify.js, Grzegorz 05/12/2026)
+    if (w.OESTReactiveVantify && w.OESTReactiveVantify.dzwonek) out.push.apply(out, w.OESTReactiveVantify.dzwonek());
     var q = w.OESTSender && w.OESTSender.count ? w.OESTSender.count() : 0;
     if (q) out.push({ ikona: "mail", cel: "queue", tytul: X("wysylka-raportow"), opis: X("raporty-w-kolejce-n", { n: q }) });
     if (photo.pending) out.push({ ikona: "drive", cel: "drive", tytul: X("zdjecia-na-dysk"), opis: X("czeka-na-wyslanie", { n: photo.pending }) });
@@ -178,6 +180,7 @@
   }
 
   w.addEventListener("oest:update", zmiana);
+  w.addEventListener("oest:vantify-czeka", zmiana);
   // powrót do apki (np. następnego dnia): odśwież datę, pasek dni i liczniki, także bez sieci
   ["pageshow", "focus"].forEach(function (ev) { w.addEventListener(ev, function () { if (!d.hidden) odswiez(false); }); });
   d.addEventListener("visibilitychange", function () { if (!d.hidden) odswiez(false); });
