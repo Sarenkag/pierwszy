@@ -20,9 +20,9 @@
     async function stats(){const account=owner(),s=await b.read(account);same(account);return {total:s.trials.length,top1:s.trials.filter(t=>t.rankIds[0]===t.expectedId).length,top3:s.trials.filter(t=>t.rankIds.includes(t.expectedId)).length};}
     return {all,save,remove,exportJSON,importJSON,recordTest,stats};
   }
-  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026): klucze (ze zdjęciami) i próby rozpoznania (po id). */
+  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026): klucze i próby rozpoznania (po id); zdjęcia kluczy jako osobne pliki (wysłane raz, pobrane raz). */
   (function(){const S=globalThis.OESTSynchronizacja;if(!S)return;const b=backend();
     const own=()=>{const U=globalThis.OESTSettings,x=U?String(U.get().owner||''):'';if(!x)throw Error('KEY_ACCOUNT_REQUIRED');return x;};
-    S.dokument('klucze',{czytaj:()=>b.read(own()),zmien:async fn=>{await b.update(own(),s=>{fn(s);});},tablice:['records','trials']});})();
+    S.dokument('klucze',{czytaj:()=>b.read(own()),zmien:async fn=>{await b.update(own(),s=>{fn(s);});},tablice:['records','trials'],plikiOsobno:true});})();
   return {createRepository,record,merge,media,encodeMedia:encode,decodeMedia:decode};
 });

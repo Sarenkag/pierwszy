@@ -50,5 +50,7 @@
     case 'delete':if(await w.OESTPytaj(X("usunac-rozdzielnie-jej-obwody-znaczniki")))operate(async check=>{await repo.removeBoard(b.dataset.id);check();busy=false;navigate('powertrace');});return;
     case 'export':operate(async check=>{const result=await w.OESTKeys.saveJSONFile(await repo.exportJSON(),'powertrace',check);message(result.saved?X("zapisano-plik-json-ze-zdjeciami"):X("przygotowano-plik-json-sprawdz-zapisany"));});return;
   }}
+/* dane z drugiego urządzenia (moduly/synchronizacja): otwarty ekran bez niezapisanych zmian wczytuje się od nowa */
+  w.addEventListener('oest:synchronizacja',e=>{const m=(e.detail&&e.detail.dane)||[];if(m.includes('power-trace')&&!busy&&!dirty&&w.OESTEkrany&&w.OESTEkrany.trasa()===route)open(route);});
   w.OESTPowerTrace={open,canLeave,setNavigate:fn=>navigate=fn};w.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 })(window);

@@ -64,5 +64,7 @@
     else if(a==='archive'){const payload=await saveDraft();if(!await w.OESTPytaj(L('Zamknąć zmianę? Archiwum będzie tylko do odczytu. To nie potwierdza wysyłki.','Close this shift? Archive is read only. This does not confirm sending.')))return;await repo.archive(shiftId,payload.body,payload.recipients);shiftId=null;dirty=false;navigate('handover');}
   }catch(e){status(error(e),true);if(a==='job'&&target){const saved=(await repo.get()).jobs.find(j=>j.id===target.dataset.job);if(saved)target.value=saved.status;}}finally{busy=false;}}
   w.addEventListener('beforeunload',e=>{if(dirty||recording()){e.preventDefault();e.returnValue='';}});
+/* dane z drugiego urządzenia (moduly/synchronizacja): otwarty ekran bez niezapisanych zmian wczytuje się od nowa */
+  w.addEventListener('oest:synchronizacja',e=>{const m=(e.detail&&e.detail.dane)||[];if(m.includes('reactive')&&!busy&&!dirty&&!pending.length&&!recording()&&w.OESTEkrany&&w.OESTEkrany.trasa()===route)open(route);});
   w.OESTHandover={open,canLeave,setNavigate:fn=>{navigate=fn;},registerAdapters:a=>Object.assign(adapters,a),repository:repo};
 })(window);

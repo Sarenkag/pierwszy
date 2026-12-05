@@ -12,11 +12,15 @@
  *       pliki: { lista(), potrzebne(), czytaj(id), zapisz(id, blob) },  // opcjonalnie: nagrania i inne pliki jako osobne pliki na Dysku
  *       uzupelnij: (pobierz) => Promise                 // opcjonalnie: brakujące pliki, które już są na Dysku (zdjęcia, raporty)
  *     })
- *   OESTSynchronizacja.dokument(nazwa, { czytaj, zmien, tablice, mapy, pomin, pominPola })  – to samo dla magazynu „jeden dokument
- *       na konto” (Reactive, Klucze, Power trace, Pytania, Ustawienia): rekord = element tablicy z id, wpis mapy albo pole dokumentu
+ *   OESTSynchronizacja.dokument(nazwa, { czytaj, zmien, tablice, mapy, pomin, pominPola, plikiOsobno })  – to samo dla magazynu
+ *       „jeden dokument na konto” (Reactive, Klucze, Power trace, Pytania, Ustawienia): rekord = element tablicy z id, wpis mapy
+ *       albo pole dokumentu; plikiOsobno: zdjęcia (Blob) nie w JSON, tylko jako osobne pliki (wysłane raz, pobrane raz)
  *   OESTSynchronizacja.zmiana(nazwa)  – właściciel zapisał coś u siebie (po zatwierdzeniu zapisu)
  *   OESTSynchronizacja.teraz()        – synchronizacja wszystkich magazynów (start apki, powrót do apki, powrót sieci robi moduł sam)
  *   OESTSynchronizacja.ostatnia()     – czas ostatniej udanej synchronizacji (ISO) albo ''
+ *   OESTSynchronizacja.lampka()       – 'ok' (wszystko na Dysku) | 'czeka' (zmiany niewysłane) | 'limit' (dzienny limit przekroczony)
+ *   OESTSynchronizacja.wypchnij()     – zgłoszone zmiany od razu (wyjście z apki robi moduł sam)
+ *   zdarzenie „oest:synchronizacja” { ostatnia, lampka, dane: [magazyny zmienione z innego urządzenia] } – Konto, lampka, ekrany
  *
  * Zasady (Grzegorz 05/12/2026):
  *  - każdy rekord ma czas ostatniej zmiany (liczony tutaj przy każdym zapisie właściciela, trzymany w bazie „oest-synchronizacja”);
@@ -26,7 +30,10 @@
  *  - dane z różnych urządzeń się sumują: nowe rekordy z obu zostają,
  *  - pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika,
  *  - cicho w tle: tylko cichy token (OESTGoogle.ready / background) – bez okna logowania; bez sieci nic nie wychodzi, zmiany czekają,
- *  - na Dysku folder apki „OEST – dane” (tworzy go apka; zakres drive.file), w nim jeden plik JSON na magazyn i podfolder „pliki”.
+ *  - na Dysku folder apki „OEST – dane” (tworzy go apka; zakres drive.file), w nim jeden plik JSON na magazyn i podfolder „pliki”;
+ *    plik magazynu pobierany tylko, gdy zmienił się od ostatniego razu (czas zmiany i suma z listy folderu),
+ *  - bezpieczniki: plik leci raz (najpierw szukamy go na Dysku), najmniej 30 s między synchronizacjami, najwyżej 50 MB ruchu
+ *    na dzień (licznik od zera o północy czasu telefonu; po przekroczeniu stop do jutra i czerwona lampka).
  * Nie przenosi: konta i tokenów Google, haseł, modeli AI, kolejki raportów do wysłania (raport wysyła urządzenie, które go zleciło)
  * – tego właściciele w ogóle tu nie zgłaszają.
  */
@@ -39,6 +46,8 @@
   var N = function () { return root.OESTNarzedzia || require('../narzedzia/narzedzia.js'); }; // baza, base64, skrót, sieć: moduly/narzedzia
   var FOLDER = 'OEST – dane', PLIKI = 'pliki', TYP = 'application/vnd.google-apps.folder'; // i18n-ok: nazwy folderów na Dysku (stałe, nie tekst ekranu)
   var CISZA = 2000; // ms po ostatnim zapisie, zanim zmiany pójdą na Dysk (seria zapisów = jedna synchronizacja)
+  var ODSTEP = 30000; // ms: najmniejszy odstęp między synchronizacjami (bezpiecznik, Grzegorz 05/12/2026)
+  var LIMIT = 50 * 1024 * 1024; // bajtów ruchu synchronizacji na dzień (wysłane + pobrane); po przekroczeniu stop do jutra
 
   // ---------- wartości: JSON z plikami w środku (Blob, bajty, daty) – takie same na każdym urządzeniu ----------
   function stabilny(v) {
@@ -48,23 +57,30 @@
   }
   function odcisk(tekst) { return N().skrot(tekst) + '.' + tekst.length; }
   function bajty(v) { return v instanceof Uint8Array ? v : ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v); }
-  async function koduj(v) {
+  // pliki: gdy podany (magazyn z plikiOsobno: Klucze, Power trace), Blob nie idzie w JSON, tylko jako odnośnik { $oestPlik: id } –
+  // plik leci osobno (raz) do folderu „pliki”; id = sha256 treści, więc ten sam plik ma to samo id na każdym urządzeniu
+  async function koduj(v, pliki) {
     if (v === null || typeof v !== 'object') return v;
-    if (typeof Blob !== 'undefined' && v instanceof Blob) return { $oestBlob: N().bytesToB64(new Uint8Array(await v.arrayBuffer())), typ: v.type || '' };
+    if (typeof Blob !== 'undefined' && v instanceof Blob) {
+      if (!pliki) return { $oestBlob: N().bytesToB64(new Uint8Array(await v.arrayBuffer())), typ: v.type || '' };
+      var id = 'f' + await N().sha256(v); pliki[id] = v; return { $oestPlik: id, typ: v.type || '' };
+    }
     if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) return { $oestBajty: N().bytesToB64(bajty(v)) };
     if (v instanceof Date) return { $oestData: isNaN(v) ? '' : v.toISOString() };
-    if (Array.isArray(v)) { var a = []; for (var i = 0; i < v.length; i++) a.push(await koduj(v[i])); return a; }
+    if (Array.isArray(v)) { var a = []; for (var i = 0; i < v.length; i++) a.push(await koduj(v[i], pliki)); return a; }
     var o = {}, k = Object.keys(v);
-    for (var j = 0; j < k.length; j++) if (v[k[j]] !== undefined && typeof v[k[j]] !== 'function') o[k[j]] = await koduj(v[k[j]]);
+    for (var j = 0; j < k.length; j++) if (v[k[j]] !== undefined && typeof v[k[j]] !== 'function') o[k[j]] = await koduj(v[k[j]], pliki);
     return o;
   }
-  function dekoduj(v) {
+  // pliki: { id: Blob } dla odnośników $oestPlik (pobrane wcześniej); brak pliku = błąd SYNC_FILE (rekord poczeka)
+  function dekoduj(v, pliki) {
     if (v === null || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return v.map(dekoduj);
+    if (Array.isArray(v)) return v.map(function (x) { return dekoduj(x, pliki); });
+    if (typeof v.$oestPlik === 'string') { if (!pliki || !pliki[v.$oestPlik]) throw Error('SYNC_FILE'); return pliki[v.$oestPlik]; }
     if (typeof v.$oestBlob === 'string') return new Blob([N().b64ToBytes(v.$oestBlob)], { type: v.typ || '' });
     if (typeof v.$oestBajty === 'string') return N().b64ToBytes(v.$oestBajty);
     if (typeof v.$oestData === 'string') return new Date(v.$oestData);
-    var o = {}; Object.keys(v).forEach(function (k) { o[k] = dekoduj(v[k]); });
+    var o = {}; Object.keys(v).forEach(function (k) { o[k] = dekoduj(v[k], pliki); });
     return o;
   }
 
@@ -152,11 +168,34 @@
     return zmiana;
   }
 
+  // ---------- bezpieczniki (Grzegorz 05/12/2026): odstęp między synchronizacjami i dzienny limit ruchu ----------
+  // ile ms jeszcze czekać na następną synchronizację (0 = można teraz); ostatni = czas startu poprzedniej (ms)
+  function zaIle(ostatni, teraz) { return ostatni ? Math.max(0, ostatni + ODSTEP - teraz) : 0; }
+  // licznik ruchu (wysłane + pobrane bajty) tego dnia; nowy dzień (północ czasu telefonu) = od zera
+  function dolicz(r, dzien, n) { return { d: dzien, b: (r && r.d === dzien ? r.b || 0 : 0) + Math.max(0, n || 0) }; }
+  function ponadLimit(r, dzien) { return !!(r && r.d === dzien && r.b >= LIMIT); }
+  // znak plików magazynu na Dysku (id, czas zmiany, suma kontrolna): ten sam znak = plik się nie zmienił, nie trzeba go pobierać
+  function znakPlikow(pliki) {
+    var z = (pliki || []).map(function (f) { return f && f.id && (f.modifiedTime || f.md5Checksum) ? [f.id, f.modifiedTime || '', f.md5Checksum || '', f.size || ''].join(':') : ''; });
+    return z.indexOf('') >= 0 ? '' : z.sort().join('|');
+  }
+  // id plików ($oestPlik), do których odnosi się wartość
+  function odnosniki(v, out) {
+    out = out || [];
+    if (v && typeof v === 'object') {
+      if (typeof v.$oestPlik === 'string') { if (out.indexOf(v.$oestPlik) < 0) out.push(v.$oestPlik); }
+      else Object.keys(v).forEach(function (k) { odnosniki(v[k], out); });
+    }
+    return out;
+  }
+
   // ---------- przebieg z Dyskiem ----------
   function create(deps) {
     var adaptery = {}, kolej = N().poKolei(), czekaj = {}, foldery = { konto: '' }, ostatniaCzas = '', blad = '';
+    var ostatniStart = 0, odlozone = null, niewyslane = {}, ruch = null, ogloszone = '';
     function google() { return deps.google ? deps.google() : null; }
     function konto() { return deps.konto(); }
+    function dzis() { return N().dzienIso(new Date(deps.teraz())); }
     function baza(mode, fn) {
       return deps.baza().then(function (db) {
         return new Promise(function (res, rej) {
@@ -169,6 +208,20 @@
     function czytajStan(k) { return baza('readonly', function (s) { return s.get(k); }); }
     function zapiszStan(k, v) { return baza('readwrite', function (s) { s.put(v, k); }); }
 
+    // lampka „Dysk”: limit = dzienny limit przekroczony; czeka = są zmiany niewysłane na Dysk (też bez sieci); ok = wszystko na Dysku
+    function lampka() { return ponadLimit(ruch, dzis()) ? 'limit' : Object.keys(niewyslane).length || Object.keys(czekaj).length || (odlozone && odlozone.zmiana) ? 'czeka' : 'ok'; }
+    function oglos(dane) {
+      var l = lampka(), znak = l + '|' + ostatniaCzas;
+      if (!dane && znak === ogloszone) return;
+      ogloszone = znak;
+      deps.zmienione({ ostatnia: ostatniaCzas, lampka: l, dane: dane || [] });
+    }
+    // ruch: każde wysłanie i pobranie liczone do dziennego limitu; po przekroczeniu reszta czeka do jutra
+    async function wczytajRuch() { if (!ruch) ruch = (await czytajStan('ruch').catch(function () { return null; })) || null; return ruch; }
+    async function policz(n) { ruch = dolicz(await wczytajRuch(), dzis(), n); await zapiszStan('ruch', ruch).catch(function () {}); }
+    function pilnuj() { if (ponadLimit(ruch, dzis())) throw Error('SYNC_LIMIT'); }
+    function rozmiar(b) { return b ? b.byteLength != null ? b.byteLength : b.size != null ? b.size : b.length || 0 : 0; }
+
     async function folderDanych(G) {
       var kto = konto();
       if (foldery.konto !== kto) foldery = { konto: kto };
@@ -179,93 +232,132 @@
       return foldery.dane;
     }
     async function folderPlikow(G) { if (!foldery.pliki) foldery.pliki = (await G.ensureFolder(PLIKI, await folderDanych(G))).id; return foldery.pliki; }
+    async function listaFolderu(G) { var l = await G.listFiles(await folderDanych(G)); await policz(JSON.stringify(l).length); return l; }
+    async function pobierz(G, id) { pilnuj(); var b = await G.downloadFile(id); await policz(rozmiar(b)); return b; }
     function tekst(b) { return typeof b === 'string' ? b : new TextDecoder().decode(bajty(b)); }
     async function pobierzDokument(G, id) {
-      try { var d = JSON.parse(tekst(await G.downloadFile(id))); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
+      try { var d = JSON.parse(tekst(await pobierz(G, id))); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
       catch (e) { if (/404/.test(String(e && e.message))) return null; if (e instanceof SyntaxError) return { v: 1, r: {}, p: {} }; throw e; }
     }
+    // jeden plik do folderu „pliki” – raz: najpierw szukamy pliku z tym znacznikiem na Dysku, potem wysyłamy; id zapisane w indeksie p
+    async function wyslijPlik(G, p, id, blob) {
+      if (p[id]) return false;
+      var folder = await folderPlikow(G), znak = /^[\w-]{1,100}$/.test(id) ? id : 'h' + N().skrot(id);
+      var up = await G.findFile(folder, '', { oestPlik: znak });
+      if (!up) { pilnuj(); up = await G.uploadFile(folder, N().nazwaPliku(id, 120), blob, { oestPlik: znak }); await policz(rozmiar(blob)); }
+      if (!up || !up.id) return false;
+      p[id] = { d: up.id, t: blob.type || '' }; return true;
+    }
+    async function pobierzPlik(G, p, id) { return new Blob([await pobierz(G, p[id].d)], { type: p[id].t || '' }); }
 
     async function jeden(nazwa, powod, lista) {
       var a = adaptery[nazwa], kto = konto();
       if (!a || !kto) return 'brak';
       var klucz = 'meta|' + kto + '|' + nazwa, st = (await czytajStan(klucz)) || { r: {} };
-      var lok = await koduj((await a.odczyt()) || {});
+      var moje = a.plikiOsobno ? {} : null, lok = await koduj((await a.odczyt()) || {}, moje);
       if (konto() !== kto) return 'konto';
       if (roznice(st.r, lok, deps.teraz(), !st.byl)) st.wyslij = 1;
       st.byl = 1;
       await zapiszStan(klucz, st);
+      if (st.wyslij) niewyslane[nazwa] = 1; else delete niewyslane[nazwa];
       if (powod === 'zmiana' && !st.wyslij) return 'bez-zmian'; // zapis z innego urządzenia wrócił do właściciela – nic nowego do wysłania
+      if (ponadLimit(await wczytajRuch(), dzis())) return 'limit';
       var G = google();
       if (!G || !N().online() || !(await G.ready('drive'))) return 'czeka'; // bez sieci albo bez pozwolenia: zmiany czekają, bez okna
       return G.background(async function () {
         var folder = await folderDanych(G), nazwaPliku = nazwa + '.json';
-        var pliki = (lista || await G.listFiles(folder)).filter(function (f) { return f.name === nazwaPliku && f.mimeType !== TYP; }).map(function (f) { return f.id; }).sort();
-        var zd = { v: 1, r: {}, p: {} }, glowny = '', zbedne = [];
-        for (var i = 0; i < pliki.length; i++) {
-          var d = await pobierzDokument(G, pliki[i]);
+        var naDysku = (lista || await listaFolderu(G)).filter(function (f) { return f.name === nazwaPliku && f.mimeType !== TYP; }).sort(function (x, y) { return x.id < y.id ? -1 : 1; });
+        var znak = znakPlikow(naDysku), zd = { v: 1, r: {}, p: {} }, glowny = '', zbedne = [];
+        if (znak && znak === st.znak && st.zd && naDysku.length === 1) { zd = st.zd; glowny = naDysku[0].id; } // plik bez zmian od ostatniego razu: bez pobierania
+        else for (var i = 0; i < naDysku.length; i++) {
+          var d = await pobierzDokument(G, naDysku[i].id);
           if (!d) continue;
-          if (!glowny) { glowny = pliki[i]; zd = d; } else { zd = scalZdalne(zd, d); zbedne.push(pliki[i]); }
+          if (!glowny) { glowny = naDysku[i].id; zd = d; } else { zd = scalZdalne(zd, d); zbedne.push(naDysku[i].id); }
         }
         if (konto() !== kto) return 'konto';
-        var w = scal(st.r, lok, zd), doLok = {};
-        Object.keys(w.doLokalnie).forEach(function (k) { doLok[k] = w.doLokalnie[k] === null ? null : dekoduj(w.doLokalnie[k]); });
+        var w = scal(st.r, lok, zd), doLok = {}, zmienione = [];
+        for (var k in w.doLokalnie) {
+          var v = w.doLokalnie[k];
+          if (v === null) { doLok[k] = null; continue; }
+          try {
+            var ref = odnosniki(v), mapa = {};
+            for (var j = 0; j < ref.length; j++) mapa[ref[j]] = moje && moje[ref[j]] || (w.zdalny.p[ref[j]] ? await pobierzPlik(G, w.zdalny.p, ref[j]) : null);
+            doLok[k] = dekoduj(v, mapa);
+          } catch (e) { if (!/SYNC_FILE/.test(String(e && e.message))) throw e; } // plik jeszcze nie dotarł na Dysk: rekord poczeka
+        }
         if (Object.keys(doLok).length) {
           var przyjete = await a.zapis(doLok);
-          (przyjete || Object.keys(doLok)).forEach(function (k) { if (w.zdalny.r[k]) w.przyjmij[k] = wpis(w.zdalny.r[k]); });
+          zmienione = przyjete || Object.keys(doLok);
+          zmienione.forEach(function (k) { if (w.zdalny.r[k]) w.przyjmij[k] = wpis(w.zdalny.r[k]); });
         }
         var zmien = w.zmienZdalny || zbedne.length > 0;
+        if (moje) for (var id in moje) if (konto() === kto && await wyslijPlik(G, w.zdalny.p, id, moje[id])) zmien = true;
         if (a.pliki && await pliki_(G, a, w.zdalny.p, kto)) zmien = true;
         if (konto() !== kto) return 'konto';
+        var nowyZnak = znak;
         if (zmien || !glowny) {
+          pilnuj();
           var tresc = new Blob([JSON.stringify(w.zdalny)], { type: 'application/json' });
-          if (glowny) await G.updateFile(glowny, tresc); else await G.uploadFile(folder, nazwaPliku, tresc, { oestDane: nazwa });
+          var wynik = glowny ? await G.updateFile(glowny, tresc) : await G.uploadFile(folder, nazwaPliku, tresc, { oestDane: nazwa });
+          await policz(tresc.size);
           for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {});
+          nowyZnak = znakPlikow([wynik]); // Dysk oddaje czas zmiany i sumę: następnym razem bez pobierania, jeśli nikt nie zmienił
         }
         // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
         Object.keys(w.przyjmij).forEach(function (k) { st.r[k] = w.przyjmij[k]; });
-        st.wyslij = 0;
+        st.wyslij = 0; st.znak = nowyZnak; st.zd = nowyZnak ? w.zdalny : null;
         await zapiszStan(klucz, st);
-        if (a.uzupelnij) await a.uzupelnij(function (id) { return G.downloadFile(id); }).catch(function () {});
-        return 'ok';
+        delete niewyslane[nazwa];
+        if (a.uzupelnij) await a.uzupelnij(function (id) { return pobierz(G, id); }).catch(function () {});
+        return zmienione.length ? 'dane' : 'ok';
       });
     }
 
     // pliki (nagrania): wysyłane raz, pobierane, gdy ich brak; indeks w dokumencie magazynu: p = { id: { d: id na Dysku, t: typ } }
     async function pliki_(G, a, p, kto) {
-      var zmiana = false, folder = null, mam = ((await a.pliki.lista()) || []).map(String), potrzebne = (await a.pliki.potrzebne()) || [];
+      var zmiana = false, mam = ((await a.pliki.lista()) || []).map(String), potrzebne = (await a.pliki.potrzebne()) || [];
       for (var i = 0; i < mam.length; i++) {
         var id = String(mam[i]);
         if (p[id] || konto() !== kto) continue;
         var blob = await a.pliki.czytaj(id); if (!blob) continue;
-        folder = folder || await folderPlikow(G);
-        var znak = /^[\w-]{1,100}$/.test(id) ? id : 'h' + N().skrot(id);
-        var jest = await G.findFile(folder, '', { oestPlik: znak }), up = jest || await G.uploadFile(folder, N().nazwaPliku(id, 120), blob, { oestPlik: znak });
-        if (!up || !up.id) continue;
-        p[id] = { d: up.id, t: blob.type || '' }; zmiana = true;
+        if (await wyslijPlik(G, p, id, blob)) zmiana = true;
       }
       for (var j = 0; j < potrzebne.length; j++) {
         var x = String(potrzebne[j]);
         if (!p[x] || mam.indexOf(x) >= 0 || konto() !== kto) continue;
-        try { await a.pliki.zapisz(potrzebne[j], new Blob([await G.downloadFile(p[x].d)], { type: p[x].t || '' })); }
+        try { await a.pliki.zapisz(potrzebne[j], await pobierzPlik(G, p, x)); }
         catch (e) { if (!/404/.test(String(e && e.message))) throw e; }
       }
       return zmiana;
     }
 
+    // co najwyżej jedna synchronizacja na 30 s: wcześniejsza prośba czeka do końca odstępu (magazyny z kolejnych próśb się sumują)
     function uruchom(nazwy, powod) {
+      var czekac = zaIle(ostatniStart, deps.teraz());
+      if (czekac > 0) {
+        if (!odlozone) { odlozone = { nazwy: {}, powod: powod }; deps.pozniej(function () { var o = odlozone; odlozone = null; uruchom(Object.keys(o.nazwy), o.powod); }, czekac); }
+        nazwy.forEach(function (n) { odlozone.nazwy[n] = 1; });
+        if (powod !== 'zmiana') odlozone.powod = powod; else odlozone.zmiana = true;
+        oglos();
+        return Promise.resolve(0);
+      }
+      ostatniStart = deps.teraz();
       return kolej(async function () {
-        var G = google(), lista = null, ok = 0;
+        var G = google(), lista = null, ok = 0, dane = [];
+        await wczytajRuch();
         for (var i = 0; i < nazwy.length; i++) {
           try {
-            if (!lista && powod !== 'zmiana' && G && N().online() && konto() && await G.ready('drive')) lista = await G.background(async function () { return G.listFiles(await folderDanych(G)); });
+            if (!lista && powod !== 'zmiana' && !ponadLimit(ruch, dzis()) && G && N().online() && konto() && await G.ready('drive')) lista = await G.background(function () { return listaFolderu(G); });
             var r = await jeden(nazwy[i], powod, lista);
-            if (r === 'ok') ok++;
+            if (r === 'ok' || r === 'dane') ok++;
+            if (r === 'dane') dane.push(nazwy[i]);
           } catch (e) {
             blad = String(e && e.message || e); // błąd jednego magazynu nie zatrzymuje reszty; dane zostają lokalnie i pójdą następnym razem
             if (/404/.test(blad)) foldery = { konto: '' };
           }
         }
-        if (ok) { ostatniaCzas = new Date(deps.teraz()).toISOString(); blad = ''; await zapiszStan('ostatnia|' + konto(), ostatniaCzas).catch(function () {}); deps.zmienione(ostatniaCzas); }
+        if (ok) { ostatniaCzas = new Date(deps.teraz()).toISOString(); blad = ''; await zapiszStan('ostatnia|' + konto(), ostatniaCzas).catch(function () {}); }
+        oglos(dane.length ? dane : null); // dane = magazyny zmienione z innego urządzenia: otwarte ekrany wczytują je od nowa
         return ok;
       });
     }
@@ -278,25 +370,40 @@
         var cfg = { tablice: o.tablice || [], mapy: o.mapy || [], pomin: o.pomin || [], pominPola: o.pominPola || {} };
         zarejestruj(nazwa, {
           odczyt: async function () { return rozloz(await o.czytaj(), cfg); },
-          zapis: async function (zmiany) { await o.zmien(function (doc) { return zloz(doc, zmiany, cfg); }); }
+          zapis: async function (zmiany) { await o.zmien(function (doc) { return zloz(doc, zmiany, cfg); }); },
+          plikiOsobno: !!o.plikiOsobno
         });
       },
       zmiana: function (nazwa) {
         if (!adaptery[nazwa]) return;
         if (czekaj[nazwa]) deps.przestan(czekaj[nazwa]);
         czekaj[nazwa] = deps.pozniej(function () { delete czekaj[nazwa]; uruchom([nazwa], 'zmiana'); }, CISZA);
+        oglos();
+      },
+      // wyjście z apki: zgłoszone zmiany idą od razu, bez czekania na ciszę (odstęp 30 s nadal obowiązuje)
+      wypchnij: function () {
+        var n = Object.keys(czekaj);
+        n.forEach(function (x) { deps.przestan(czekaj[x]); delete czekaj[x]; });
+        return n.length ? uruchom(n, 'zmiana') : Promise.resolve(0);
       },
       teraz: function () { return uruchom(Object.keys(adaptery), 'start'); },
       ostatnia: function () { return ostatniaCzas; },
+      lampka: lampka,
       blad: function () { return blad; },
-      wczytaj: function () { var kto = konto(); return kto ? czytajStan('ostatnia|' + kto).then(function (v) { if (typeof v === 'string' && konto() === kto) ostatniaCzas = v; return ostatniaCzas; }, function () { return ostatniaCzas; }) : Promise.resolve(''); },
+      wczytaj: function () {
+        var kto = konto();
+        return Promise.all([kto ? czytajStan('ostatnia|' + kto).catch(function () { return ''; }) : '', wczytajRuch()]).then(function (x) {
+          if (typeof x[0] === 'string' && x[0] && konto() === kto) ostatniaCzas = x[0];
+          oglos(); return ostatniaCzas;
+        });
+      },
       magazyny: function () { return Object.keys(adaptery); }
     };
   }
 
   function createBrowser(w) {
-    // Ustawienia → Konto pokazuje czas ostatniej synchronizacji: ogłaszamy go zdarzeniem
-    function ogloszenie(czas) { try { w.dispatchEvent(new w.CustomEvent('oest:synchronizacja', { detail: { ostatnia: czas } })); } catch (e) {} }
+    // Ustawienia → Konto (czas ostatniej synchronizacji), lampka „Dysk” w pasku i otwarte ekrany (dane z innego urządzenia): jedno zdarzenie
+    function ogloszenie(detail) { try { w.dispatchEvent(new w.CustomEvent('oest:synchronizacja', { detail: detail })); } catch (e) {} }
     var api = create({
       konto: function () { return w.OESTKonto ? w.OESTKonto.email() : ''; }, // moduly/konto
       baza: N().baza(w.indexedDB, 'oest-synchronizacja', function (d) { d.createObjectStore('stan'); }, 'SYNC_STORAGE'), // moduly/narzedzia
@@ -305,13 +412,15 @@
       przestan: function (t) { w.clearTimeout(t); },
       zmienione: ogloszenie
     });
-    // kiedy: start apki (po wczytaniu strony – wszystkie magazyny już zgłoszone), powrót do apki, powrót sieci; po zapisie – zmiana()
-    function start() { api.wczytaj().then(function (czas) { if (czas) ogloszenie(czas); }); w.setTimeout(function () { api.teraz(); }, 1500); }
+    // kiedy: start apki (po wczytaniu strony – wszystkie magazyny już zgłoszone), powrót do apki, powrót sieci; po zapisie – zmiana();
+    // wyjście z apki – zaległe zmiany od razu
+    function start() { api.wczytaj(); w.setTimeout(function () { api.teraz(); }, 1500); }
     if (w.document && w.document.readyState === 'complete') start(); else w.addEventListener('load', start);
-    if (w.document) w.document.addEventListener('visibilitychange', function () { if (w.document.visibilityState === 'visible') api.teraz(); });
+    if (w.document) w.document.addEventListener('visibilitychange', function () { if (w.document.visibilityState === 'visible') api.teraz(); else api.wypchnij(); });
     w.addEventListener('online', function () { api.teraz(); });
     return api;
   }
 
-  return { create: create, createBrowser: createBrowser, scal: scal, roznice: roznice, rozloz: rozloz, zloz: zloz, wygrywa: wygrywa, stabilny: stabilny, koduj: koduj, dekoduj: dekoduj };
+  return { create: create, createBrowser: createBrowser, scal: scal, roznice: roznice, rozloz: rozloz, zloz: zloz, wygrywa: wygrywa, stabilny: stabilny, koduj: koduj, dekoduj: dekoduj,
+    zaIle: zaIle, dolicz: dolicz, ponadLimit: ponadLimit, znakPlikow: znakPlikow, ODSTEP: ODSTEP, LIMIT: LIMIT };
 });

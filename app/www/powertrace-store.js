@@ -10,9 +10,9 @@
     async function importJSON(json){if(typeof json!=='string'||json.length>200*1024*1024)throw Error('POWER_IMPORT_SIZE');const id=owner(),data=JSON.parse(json);if(data.owner!==id)throw Error('POWER_IMPORT_ACCOUNT');if(!Array.isArray(data.boards)||data.boards.length>500)throw Error('POWER_SCHEMA');for(const b of data.boards){if(!Array.isArray(b.boxPhotos)||!Array.isArray(b.cardPhotos))throw Error('POWER_PHOTOS_REQUIRED');b.boxPhotos=b.boxPhotos.map(M.decodeMedia);b.cardPhotos=b.cardPhotos.map(M.decodeMedia);for(const p of [...b.boxPhotos,...b.cardPhotos]){const hash=await (globalThis.OESTNarzedzia||require('../../moduly/narzedzia/narzedzia.js')).sha256(p.blob);if(hash!==p.hash)throw Error('POWER_IMPORT_HASH');}}const checked=P.validate(data);same(id);return backend.update(id,s=>{same(id);const result=P.merge(s,checked);Object.assign(s,result.state);return {added:result.added,total:s.boards.length};});}
     return {read,saveBoard,removeBoard,exportJSON,importJSON};
   }
-  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026): tablice, obwody, plany, pomieszczenia, punkty i typy opraw (po id). */
+  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026): tablice, obwody, plany, pomieszczenia, punkty i typy opraw (po id); zdjęcia jako osobne pliki (wysłane raz, pobrane raz). */
   (function(){const S=globalThis.OESTSynchronizacja;if(!S)return;const b=browserBackend();
     const own=()=>{const U=globalThis.OESTSettings,x=U?String(U.get().owner||''):'';if(!x)throw Error('POWER_ACCOUNT_REQUIRED');return x;};
-    S.dokument('power-trace',{czytaj:()=>b.read(own()),zmien:async fn=>{await b.update(own(),s=>{fn(s);});},tablice:['boards','circuits','floorPlans','rooms','points','fixtureTypes']});})();
+    S.dokument('power-trace',{czytaj:()=>b.read(own()),zmien:async fn=>{await b.update(own(),s=>{fn(s);});},tablice:['boards','circuits','floorPlans','rooms','points','fixtureTypes'],plikiOsobno:true});})();
   return {createRepository};
 });
