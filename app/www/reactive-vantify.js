@@ -215,9 +215,11 @@
     const n = v.notes || {}, msgs = [], et = { done: L('Co zrobione', 'Work done'), rec: L('Rekomendacja', 'Recommendation'), info: L('Dodatkowe informacje', 'Additional information'), final: L('Prośba o zatwierdzenie', 'Approval request') };
     x.message(L('Tłumaczę na angielski…', 'Translating to English…'));
     const hasDone = !!String(d.endNote || '').trim() || !!await x.english('end', '', true), hasRec = !!String(d.recNote || '').trim() || !!await x.english('rec', '', true), hasInfo = !!String(d.infoNote || '').trim() || !!await x.english('info', '', true);
-    if (!n.done?.at && hasDone) msgs.push({ id: 'done', etykieta: et.done, tekst: n.done?.text || await x.english('end', d.endNote || '') });
-    if (!n.rec?.at && hasRec) msgs.push({ id: 'rec', etykieta: et.rec, tekst: recText(n.rec?.text || await x.english('rec', d.recNote || '')) });
-    if (!n.info?.at && hasInfo) msgs.push({ id: 'info', etykieta: et.info, tekst: infoText(n.info?.text || await x.english('info', d.infoNote || '')) });
+    /* ids: notatki zawarte w tej wiadomości – tylko one dostają „w Vantify” (próba bez odpowiedzi = ten sam tekst i te same notatki, przegląd Codex #282) */
+    const ids = async (k, ui) => n[k]?.sentAt && !n[k]?.at && Array.isArray(n[k].ids) ? n[k].ids : x.notyIds ? await x.notyIds(ui) : [];
+    if (!n.done?.at && hasDone) msgs.push({ id: 'done', ids: await ids('done', 'end'), etykieta: et.done, tekst: n.done?.text || await x.english('end', d.endNote || '') });
+    if (!n.rec?.at && hasRec) msgs.push({ id: 'rec', ids: await ids('rec', 'rec'), etykieta: et.rec, tekst: recText(n.rec?.text || await x.english('rec', d.recNote || '')) });
+    if (!n.info?.at && hasInfo) msgs.push({ id: 'info', ids: await ids('info', 'info'), etykieta: et.info, tekst: infoText(n.info?.text || await x.english('info', d.infoNote || '')) });
     /* notatki dopisane po wysłaniu rubryki (Grzegorz 05/12/2026): osobna wiadomość, przy Co zrobione z „Update:”; prośba o zatwierdzenie drugi raz nie idzie */
     for (const [k, ui] of [['done', 'end'], ['rec', 'rec'], ['info', 'info']]) {
       if (!n[k]?.at || !x.nowe) continue;
@@ -231,14 +233,14 @@
     if (!n.final?.at && (n.done?.at || msgs.some(m => m.id === 'done'))) msgs.push({ id: 'final', etykieta: et.final, tekst: n.final?.text || UPDATE_TEXT });
     x.message('');
     if (!msgs.length) return x.message(n.final?.at ? L('Wszystkie notatki są już w Vantify.', 'All notes are already in Vantify.') : L('Najpierw wpisz albo nagraj „Co zrobione”.', 'First type or record “Work done”.'));
-    const list = (await podglad(x, 'Update #' + v.id, { wiadomosci: msgs.map(({ dopisek, ...m }) => m) }))?.map((m, i) => ({ ...m, dopisek: msgs[i]?.dopisek }));
+    const list = (await podglad(x, 'Update #' + v.id, { wiadomosci: msgs.map(({ dopisek, ids, ...m }) => m) }))?.map((m, i) => ({ ...m, dopisek: msgs[i]?.dopisek, ids: msgs[i]?.ids }));
     if (!list) return;
     if (list.some(m => !String(m.tekst || '').trim())) return x.message(L('Wiadomość nie może być pusta.', 'The message cannot be empty.'));
     if (!await fresh(x, P)) return;
     const save = async (id, o) => { x.draft.vantify = { ...x.draft.vantify, notes: { ...(x.draft.vantify.notes || {}), [id]: o } }; await x.persist(); x.render(); };
     /* wysłana wiadomość: rubryka zapisana z godziną, a jej notatki w okienku Notatki dostają znacznik „w Vantify” (bez poprawiania i usuwania) */
     const dop = async (k, o) => { const d = { ...((x.draft.vantify.notes || {}).dop || {}) }; if (o) d[k] = o; else delete d[k]; await save('dop', d); };
-    const done = async (m, o) => { if (!m.dopisek) await save(m.id, o); else await dop(m.id, null); if (x.oznacz && m.id !== 'final') await x.oznacz(m.id === 'done' ? 'end' : m.id, m.dopisek || []); };
+    const done = async (m, o) => { if (!m.dopisek) await save(m.id, { ...o, ...(m.ids ? { ids: m.ids } : {}) }); else await dop(m.id, null); if (x.oznacz && m.id !== 'final') await x.oznacz(m.id === 'done' ? 'end' : m.id, m.dopisek || m.ids || []); };
     let juz = 0;
     for (const m of list) {
       const text = m.id === 'rec' ? recText(m.tekst) : m.id === 'info' ? infoText(m.tekst) : String(m.tekst).trim(), prev = m.dopisek ? null : (x.draft.vantify.notes || {})[m.id];
@@ -251,7 +253,7 @@
         if (!j2 || j2.error || j2.messageSeen !== false) return x.message(L('Nie udało się odczytać wiadomości przy zleceniu – spróbuj później.', 'Could not read the messages on the job – try later.'));
       }
       if (byl) { juz++; continue; }
-      if (!m.dopisek) await save(m.id, { text, sentAt: new Date().toISOString() }); else await dop(m.id, { text, ids: m.dopisek, sentAt: new Date().toISOString() });
+      if (!m.dopisek) await save(m.id, { text, sentAt: new Date().toISOString(), ...(m.ids ? { ids: m.ids } : {}) }); else await dop(m.id, { text, ids: m.dopisek, sentAt: new Date().toISOString() });
       x.message(L('Wysyłam do Vantify: ', 'Sending to Vantify: ') + m.etykieta + '…');
       const r = await act(P, { op: 'update', id: v.id, text, summary: v.summary || '', anyStatus: true });
       if (r.status === 'nowzor' && r.built) {
@@ -398,6 +400,9 @@
       }
       const n = zmiany.length ? await H.setReactiveVantify(zmiany) : 0;
       if (n) try { w.dispatchEvent(new CustomEvent('oest:reactive-vantify', { detail: { n } })); } catch (e) {}
+      /* następna runda z aktualnego zapisu (plik wysłany w trakcie odczytu też dostaje swoje sprawdzanie, przegląd Codex #282) */
+      const s2 = await H.get().catch(() => null), czeka = v => !!(v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length);
+      if (s2 && ((s2.jobs || []).some(j => czeka(j.reactive?.vantify)) || Object.values(s2.reactiveDrafts || {}).some(d => czeka(d?.vantify)))) dalej = true;
       await licz(H);
     } finally { pilnujTrwa = false; }
     if (dalej) pilnuj(SPR_CO);
@@ -449,6 +454,14 @@
     const { draft: d, L } = x, P = plugin();
     if (state(d) !== 'approval') return check(x);
     if (!P) return x.message(L('Vantify działa w aplikacji na telefonie.', 'Vantify works in the phone app.'));
+    /* Job Sheet już raz wysłany, a niepotwierdzony: najpierw odczyt plików przy zleceniu (przegląd Codex #282) – jest = bez drugiej kopii; nie da się odczytać = nic nie wysyłam */
+    const sh = d.vantify.sheet;
+    if (sh?.href && sh.seen === false) {
+      x.message(L('Sprawdzam, czy Job Sheet jest już w Vantify…', 'Checking whether the Job Sheet is already in Vantify…'));
+      const c = await act(P, { op: 'status', ids: [d.vantify.id], fileHrefs: [sh.href] }), j = c.status === 'ok' ? (c.jobs || [])[0] : null;
+      if (!j || j.error || !Array.isArray(j.seenHrefs)) return x.message(L('Nie udało się odczytać plików przy zleceniu – spróbuj później. Nic nie wysłałem.', 'Could not read the files on the job – try later. Nothing was sent.'));
+      if (j.seenHrefs.includes(sh.href)) { await update(x, j, { sheet: { ...sh, seen: true }, czekaDo: null, nieDotarlo: false }); licz().catch(() => {}); return ok(x, L('✓ Job Sheet jest już w Vantify. Nic nie wysyłałem drugi raz.', '✓ The Job Sheet is already in Vantify. Nothing was sent twice.')); }
+    }
     if (!await ask({ title: L('Job Sheet do Vantify #', 'Job Sheet to Vantify #') + d.vantify.id, text: L('Wyślę Job Sheet (PDF) do plików zlecenia w Vantify. Zlecenie czeka na zatwierdzenie: gdy Vantify je zatwierdzi, bot sam je zamknie z tym Job Sheetem i przyśle maila. Do tego czasu apka sprawdza stan w Vantify, a napis przycisku się zmienia.', 'I will send the Job Sheet (PDF) to the job files in Vantify. The job is awaiting approval: once Vantify approves it, the bot closes it with this Job Sheet and emails you. Until then the app checks the state in Vantify and the button label changes.'), ok: L('Tak, wyślij', 'Yes, send'), cancel: L('Wróć', 'Back') })) return x.message('');
     x.message(L('Biorę Job Sheet (PDF) z podglądu…', 'Taking the Job Sheet (PDF) from the preview…'));
     const js = await x.jobSheet(), b64 = await w.OESTVoice.base64(new Blob([js.pdf], { type: 'application/pdf' }));

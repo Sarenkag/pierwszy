@@ -245,15 +245,19 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
   /* notatki dodane po wysłaniu rubryki do Vantify (Grzegorz 05/12/2026): pójdą następnym Update jako osobna wiadomość („Update:” przy Co zrobione).
      Wysłane = znacznik vant albo (zlecenia sprzed 05/12/2026) notatka starsza niż wysyłka rubryki; bez tekstu albo w trakcie zamiany = jeszcze nie */
   const NT_RODZAJ={end:'done',rec:'rec',info:'info'},ntScopeOf=id=>id==='rec'?ntRec():id==='info'?ntInfo():ntEnd();
-  async function ntNowe(id){const N=w.OESTNotatki,k=ntScopeOf(id),p=draft?.vantify?.notes?.[NT_RODZAJ[id]];if(!k||!N?.list||!p?.at)return [];const od=Date.parse(p.sentAt||p.at)||0;
-    return (await N.list(k).catch(()=>[])).filter(n=>!n.vant&&n.at>od&&n.st!=='busy'&&String(n.en||n.pl||'').trim());}
-  async function ntOznacz(id,ids){const N=w.OESTNotatki,k=ntScopeOf(id),p=draft?.vantify?.notes?.[NT_RODZAJ[id]];if(!k||!N?.wyslane)return;const od=p?Date.parse(p.sentAt||p.at)||0:0,
-    stare=od?(await N.list(k).catch(()=>[])).filter(n=>!n.vant&&n.at<=od).map(n=>n.id):[];await N.wyslane(k,[...(ids||[]),...stare]);}
+  async function ntNowe(id){const N=w.OESTNotatki,k=ntScopeOf(id),p=draft?.vantify?.notes?.[NT_RODZAJ[id]];if(!k||!N?.list||!p?.at)return [];const od=Date.parse(p.sentAt||p.at)||0,w0=Array.isArray(p.ids)?p.ids:null;
+    return (await N.list(k).catch(()=>[])).filter(n=>!n.vant&&(w0?!w0.includes(n.id):n.at>od)&&n.st!=='busy'&&String(n.en||n.pl||'').trim());}
+  /* oznaczenie „w Vantify” tylko notatek zawartych w wysłanej wiadomości (przegląd Codex #282) */
+  async function ntOznacz(id,ids){const N=w.OESTNotatki,k=ntScopeOf(id);if(k&&N?.wyslane&&ids&&ids.length)await N.wyslane(k,ids);}
+  const ntIds=async id=>{const N=w.OESTNotatki,k=ntScopeOf(id);return k&&N?.list?(await N.list(k).catch(()=>[])).filter(n=>!n.vant).map(n=>n.id):[];};
+  /* zlecenia wysłane przed 05/12/2026 (rubryka bez listy notatek): notatki starsze niż wysyłka = już w Vantify, znacznik przy otwarciu zlecenia */
+  async function ntStare(id){const N=w.OESTNotatki,k=ntScopeOf(id),p=draft?.vantify?.notes?.[NT_RODZAJ[id]];if(!k||!N?.wyslane||!p?.at||Array.isArray(p.ids))return;const od=Date.parse(p.sentAt||p.at)||0;
+    const a=(await N.list(k).catch(()=>[])).filter(n=>!n.vant&&n.at<=od).map(n=>n.id);if(a.length)await N.wyslane(k,a);}
   function liczniki(){if(!draft||!isForm())return;const N=w.OESTNotatki;
     if(closedJob()){for(const id of ['start','end']){const k=id==='start'?ntScope():ntEnd();if(k&&N?.summary)N.summary(k).then(r=>{if(zamkn[id]!==r.all){zamkn[id]=r.all;emit();}},()=>{});}return;}
     for(const id of ['start','end','rec','info']){const k=id==='start'?ntScope():id==='rec'?ntRec():id==='info'?ntInfo():ntEnd(),old=id==='start'?(draft.audioMediaIds||[]).length:0,ph=id==='rec'||id==='info'?0:(draft[id==='start'?'beforeMediaIds':'afterMediaIds']||[]).length;
       const show=n=>{const t=[n?'🎤 '+n:'',ph?'📷 '+ph:''].filter(Boolean).join(' · ');if(licz[id]!==t){licz[id]=t;emit();}};if(k&&N?.summary)N.summary(k).then(r=>show((r.all||0)+old),()=>show(old));else show(old);
-      if(id!=='start')ntNowe(id).then(a=>{if((nowe[id]||0)!==a.length){nowe[id]=a.length;emit();}},()=>{});}}
+      if(id!=='start')ntStare(id).then(()=>ntNowe(id)).then(a=>{if((nowe[id]||0)!==a.length){nowe[id]=a.length;emit();}},()=>{});}}
   /* notatki zakończonego zadania: tylko odczyt (odsłuch + PL/EN) */function notatkiZamkniete(id){const k=id==='end'?ntEnd():ntScope();if(!k||!w.OESTNotatki)return;w.OESTNotatki.open(k,{title:draft?.title||draft?.uiTitle||'Reactive',readonly:true});}
   /* pole „Raport (EN)” pokazuje tekst po angielsku (to samo co podgląd i wysyłka), nie polski z pól karty */
   function fillEnReport(){if(!draft||draft.reportEdited||zakladka!=='zamkniecie')return;const d=draft,sig=JSON.stringify(draft);if(enRap.klucz===sig)return;enRap={klucz:sig,tekst:''};Promise.all([vtEn(),enVoice()]).then(([en,v])=>{if(draft===d&&!draft.reportEdited&&enRap.klucz===sig){enRap.tekst=C.details({...en,...v,reportText:''});emit();}},()=>{});}
@@ -282,7 +286,7 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
   /* ostatnio wybrana Job Group – tak samo jak priorytet (z najnowszego założonego zlecenia) */
   function vtLastGroup(){let best=null;for(const v of [...(data?.jobs||[]).map(j=>j.reactive?.vantify),...Object.values(data?.reactiveDrafts||{}).map(d=>d?.vantify)])if(v?.jobgroup&&(!best||String(v.at||'')>String(best.at||'')))best=v;return best?best.jobgroup:'';}
   function vtSent(){return w.OESTReactiveVantify?w.OESTReactiveVantify.wyslane(draft):{zlecenie:'',zdjecia:{},notatki:{}};}
-  function vtCtx(){return {get draft(){return draft;},kreator:w.OESTKreator,L,message:krokMsg,ok:okMsg,render:()=>{render();renderEvidence();},english:vtEnglish,nowe:ntNowe,oznacz:ntOznacz,/* Summary z notatki, gdy nie ma nazwy ani kreatora (Gemma; bez modelu pusto) */summary:t=>{const M=w.OESTModel;return String(t||'').trim()&&M?.ready?M.ready().then(ok=>ok?M.agent('summary',t):'').catch(()=>''):Promise.resolve('');},jobSheet,photos:vtPhotos,lastPriority:vtLastPriority,lastGroup:vtLastGroup,grupa:draft?.szablon?w.OESTSzablony.byId(draft.szablon.id)?.grupa||'':'',
+  function vtCtx(){return {get draft(){return draft;},kreator:w.OESTKreator,L,message:krokMsg,ok:okMsg,render:()=>{render();renderEvidence();},english:vtEnglish,nowe:ntNowe,oznacz:ntOznacz,notyIds:ntIds,/* Summary z notatki, gdy nie ma nazwy ani kreatora (Gemma; bez modelu pusto) */summary:t=>{const M=w.OESTModel;return String(t||'').trim()&&M?.ready?M.ready().then(ok=>ok?M.agent('summary',t):'').catch(()=>''):Promise.resolve('');},jobSheet,photos:vtPhotos,lastPriority:vtLastPriority,lastGroup:vtLastGroup,grupa:draft?.szablon?w.OESTSzablony.byId(draft.szablon.id)?.grupa||'':'',
     persist:async()=>{const saved=await save();if(/^reactive\/(new|draft)\//.test(route)){route='reactive/job/'+saved.id;zamien(route);}}};}
   /* tłumaczenia zapamiętane na sesję (podgląd i wysyłka nie tłumaczą tego samego drugi raz) */const trCache=new Map();
   /* tłumaczenie przed Vantify (Grzegorz 25/11/2026): krótkie pola wiernie (how 'translate'), wiersze info na start/koniec jako zdania Job Sheetu */
