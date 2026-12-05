@@ -370,9 +370,8 @@
      i wpis w dzwonku (dzwonek()) – „sprawdzam (n)” albo „⚠ nie dotarło” do czasu ponownej wysyłki */
   let pilnujT = null, pilnujTrwa = false, dzwonekStan = { czeka: 0, nie: [] };
   function pilnuj(za) { clearTimeout(pilnujT); pilnujT = setTimeout(() => { runda().catch(() => {}); }, za == null ? 0 : za); }
-  const T = (pl, en) => w.OESTT ? w.OESTT(pl, en) : pl;
   const toast = t => { try { w.OESTOkna?.toast?.(t); } catch (e) {} };
-  function coDotarlo(v, nv) { const z = (v.photos?.hrefs || []).some(h => !(v.photos.seen || []).includes(h)), s = v.sheet?.href && v.sheet.seen === false && nv.sheet?.seen; return z && s ? T('zdjęcia i Job Sheet dotarły', 'photos and Job Sheet arrived') : s ? T('Job Sheet dotarł', 'Job Sheet arrived') : T('zdjęcia dotarły', 'photos arrived'); }
+  function coDotarlo(v, nv) { const z = (v.photos?.hrefs || []).some(h => !(v.photos.seen || []).includes(h)), s = v.sheet?.href && v.sheet.seen === false && nv.sheet?.seen; return z && s ? w.OESTT('zdjęcia i Job Sheet dotarły', 'photos and Job Sheet arrived') : s ? w.OESTT('Job Sheet dotarł', 'Job Sheet arrived') : w.OESTT('zdjęcia dotarły', 'photos arrived'); }
   async function runda() {
     const P = plugin(), H = w.OESTHandover?.repository;
     if (pilnujTrwa || !P || !H) return;
@@ -385,12 +384,12 @@
         const koniec = Date.parse(v.czekaDo) <= Date.now(), hrefs = [...(v.photos?.hrefs || []), ...(v.sheet?.href ? [v.sheet.href] : [])];
         const r = await act(P, { op: 'status', ids: [v.id], fileHrefs: hrefs }, true), j = r.status === 'ok' ? (r.jobs || [])[0] : null;
         /* odczyt nieudany = nie wiadomo: sprawdzam dalej do terminu, po terminie ⚠ (nic nie udaje, że dotarło) */
-        if (!j || j.error || !Array.isArray(j.seenHrefs)) { if (koniec) { zmiany.push({ id: v.id, status: v.status, final: !!v.final, patch: { nieDotarlo: true } }); toast('⚠ Vantify #' + v.id + T(': nie udało się sprawdzić plików – stuknij zlecenie, żeby spróbować znowu.', ': could not check the files – tap the job to try again.')); } else dalej = true; continue; }
+        if (!j || j.error || !Array.isArray(j.seenHrefs)) { if (koniec) { zmiany.push({ id: v.id, status: v.status, final: !!v.final, patch: { nieDotarlo: true } }); toast('⚠ Vantify #' + v.id + w.OESTT(': nie udało się sprawdzić plików – stuknij zlecenie, żeby spróbować znowu.', ': could not check the files – tap the job to try again.')); } else dalej = true; continue; }
         const photos = v.photos ? { ...v.photos, seen: (v.photos.hrefs || []).filter(h => j.seenHrefs.includes(h)) } : null, sheet = v.sheet?.href ? { ...v.sheet, seen: j.seenHrefs.includes(v.sheet.href) } : null;
         const nv = { ...v, ...(photos ? { photos } : {}), ...(sheet ? { sheet } : {}) }, zostalo = brakPlikow(nv).length;
         zmiany.push({ id: v.id, status: j.status, final: !!j.final, patch: { ...(photos ? { photos } : {}), ...(sheet ? { sheet } : {}), ...(zostalo ? (koniec ? { nieDotarlo: true } : {}) : { czekaDo: null, nieDotarlo: false }) } });
         if (!zostalo) toast('✓ Vantify #' + v.id + ': ' + coDotarlo(v, nv) + '.');
-        else if (koniec) toast('⚠ Vantify #' + v.id + T(': nie dotarło po 10 min – stuknij zlecenie, żeby wysłać jeszcze raz.', ': did not arrive after 10 min – tap the job to send again.'));
+        else if (koniec) toast('⚠ Vantify #' + v.id + w.OESTT(': nie dotarło po 10 min – stuknij zlecenie, żeby wysłać jeszcze raz.', ': did not arrive after 10 min – tap the job to send again.'));
         else dalej = true;
       }
       const n = zmiany.length ? await H.setReactiveVantify(zmiany) : 0;
@@ -406,13 +405,13 @@
     const st = { czeka: 0, nie: [] }, add = (v, cel) => { if (sprawdza(v)) st.czeka++; else if (nieDotarlo(v)) st.nie.push({ id: v.id, cel }); };
     (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => { if (!d?.jobId) add(d?.vantify, 'reactive/draft/' + d?.draftId); });
     dzwonekStan = st;
-    try { w.dispatchEvent(new CustomEvent('oest:vantify-czeka', { detail: st })); } catch (e) {}
+    try { w.dispatchEvent(new CustomEvent('oest:vantify-czeka', { detail: { ...st, wpisy: dzwonek } })); } catch (e) {}
   }
   /* wpisy dzwonka na ekranie głównym (home.js): { ikona, cel, tytul, opis } */
   function dzwonek() {
     const out = [];
-    if (dzwonekStan.czeka) out.push({ ikona: 'rx', cel: 'reactive', tytul: 'Vantify', opis: T('Sprawdzam, czy dotarło (', 'Checking whether it arrived (') + dzwonekStan.czeka + ')' });
-    dzwonekStan.nie.forEach(x => out.push({ ikona: 'rx', cel: x.cel, tytul: '⚠ Vantify #' + x.id, opis: T('Nie dotarło – stuknij, żeby wysłać jeszcze raz', 'Did not arrive – tap to send again') }));
+    if (dzwonekStan.czeka) out.push({ ikona: 'rx', cel: 'reactive', tytul: 'Vantify', opis: w.OESTT('Sprawdzam, czy dotarło (', 'Checking whether it arrived (') + dzwonekStan.czeka + ')' });
+    dzwonekStan.nie.forEach(x => out.push({ ikona: 'rx', cel: x.cel, tytul: '⚠ Vantify #' + x.id, opis: w.OESTT('Nie dotarło – stuknij, żeby wysłać jeszcze raz', 'Did not arrive – tap to send again') }));
     return out;
   }
   w.addEventListener('oest:vantify-pobrane', () => { pilnuj(); });
