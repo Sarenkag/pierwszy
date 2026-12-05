@@ -221,6 +221,8 @@
     /* notatki dopisane po wysłaniu rubryki (Grzegorz 05/12/2026): osobna wiadomość, przy Co zrobione z „Update:”; prośba o zatwierdzenie drugi raz nie idzie */
     for (const [k, ui] of [['done', 'end'], ['rec', 'rec'], ['info', 'info']]) {
       if (!n[k]?.at || !x.nowe) continue;
+      /* dopisek wysłany bez odpowiedzi (zapisany przed wysyłką): idzie ten sam tekst z tymi samymi notatkami, a odczyt przed wysyłką rozpozna, czy już jest */
+      const czeka = n.dop?.[k]; if (czeka?.text) { msgs.push({ id: k, dopisek: czeka.ids || [], etykieta: et[k] + ' – Update', tekst: czeka.text }); continue; }
       const nowe = await x.nowe(ui); if (!nowe.length) continue;
       const t = []; for (const q of nowe) t.push(String(q.en || await x.english(q.pl || '')).trim());
       const body = t.filter(Boolean).join('\n'); if (!body) continue;
@@ -235,7 +237,8 @@
     if (!await fresh(x, P)) return;
     const save = async (id, o) => { x.draft.vantify = { ...x.draft.vantify, notes: { ...(x.draft.vantify.notes || {}), [id]: o } }; await x.persist(); x.render(); };
     /* wysłana wiadomość: rubryka zapisana z godziną, a jej notatki w okienku Notatki dostają znacznik „w Vantify” (bez poprawiania i usuwania) */
-    const done = async (m, o) => { if (!m.dopisek) await save(m.id, o); if (x.oznacz && m.id !== 'final') await x.oznacz(m.id === 'done' ? 'end' : m.id, m.dopisek || []); };
+    const dop = async (k, o) => { const d = { ...((x.draft.vantify.notes || {}).dop || {}) }; if (o) d[k] = o; else delete d[k]; await save('dop', d); };
+    const done = async (m, o) => { if (!m.dopisek) await save(m.id, o); else await dop(m.id, null); if (x.oznacz && m.id !== 'final') await x.oznacz(m.id === 'done' ? 'end' : m.id, m.dopisek || []); };
     let juz = 0;
     for (const m of list) {
       const text = m.id === 'rec' ? recText(m.tekst) : m.id === 'info' ? infoText(m.tekst) : String(m.tekst).trim(), prev = m.dopisek ? null : (x.draft.vantify.notes || {})[m.id];
@@ -248,7 +251,7 @@
         if (!j2 || j2.error || j2.messageSeen !== false) return x.message(L('Nie udało się odczytać wiadomości przy zleceniu – spróbuj później.', 'Could not read the messages on the job – try later.'));
       }
       if (byl) { juz++; continue; }
-      if (!m.dopisek) await save(m.id, { text, sentAt: new Date().toISOString() });
+      if (!m.dopisek) await save(m.id, { text, sentAt: new Date().toISOString() }); else await dop(m.id, { text, ids: m.dopisek, sentAt: new Date().toISOString() });
       x.message(L('Wysyłam do Vantify: ', 'Sending to Vantify: ') + m.etykieta + '…');
       const r = await act(P, { op: 'update', id: v.id, text, summary: v.summary || '', anyStatus: true });
       if (r.status === 'nowzor' && r.built) {
@@ -310,7 +313,7 @@
     /* lista plików nieodczytana = nie wiadomo, co jest – bez dosyłania (żeby nie dublować zdjęć), poprzedni stan zostaje */
     if (miss && !Array.isArray(j.seenHrefs)) return x.message('Vantify #' + v.id + ': ' + label(j, L) + L('. Nie udało się odczytać plików przy zleceniu – spróbuj później. Nic nie wysłałem.', '. Could not read the files on the job – try later. Nothing was sent.'));
     if (miss && sprawdza(v) && photosMissing(x.draft)) return ok(x, 'Vantify #' + v.id + ': ' + label(j, L) + L('. Zdjęcia jeszcze nie widać – sprawdzam dalej, dam znać.', '. The photos are not visible yet – still checking, I will let you know.'));
-    if (miss && !photosMissing(x.draft) && v.czekaDo) { x.draft.vantify = { ...x.draft.vantify, czekaDo: null, nieDotarlo: false }; await x.persist(); x.render(); licz().catch(() => {}); }
+    if (miss && !brakPlikow(x.draft.vantify).length && v.czekaDo) { x.draft.vantify = { ...x.draft.vantify, czekaDo: null, nieDotarlo: false }; await x.persist(); x.render(); licz().catch(() => {}); }
     if (miss) return photosAgain(x, P, j);
     ok(x, 'Vantify #' + v.id + ': ' + label(j, L) + (nofile ? (j.fileSeen ? L(', Job Sheet jest przy zleceniu.', ', the Job Sheet is on the job.') : L(', ale nadal nie widzę Job Sheet przy zleceniu – dodaj go w Vantify.', ', but I still do not see the Job Sheet on the job – add it in Vantify.')) : ''));
   }
@@ -387,7 +390,8 @@
         if (!j || j.error || !Array.isArray(j.seenHrefs)) { if (koniec) { zmiany.push({ id: v.id, status: v.status, final: !!v.final, patch: { nieDotarlo: true } }); toast('⚠ Vantify #' + v.id + w.OESTT(': nie udało się sprawdzić plików – stuknij zlecenie, żeby spróbować znowu.', ': could not check the files – tap the job to try again.')); } else dalej = true; continue; }
         const photos = v.photos ? { ...v.photos, seen: (v.photos.hrefs || []).filter(h => j.seenHrefs.includes(h)) } : null, sheet = v.sheet?.href ? { ...v.sheet, seen: j.seenHrefs.includes(v.sheet.href) } : null;
         const nv = { ...v, ...(photos ? { photos } : {}), ...(sheet ? { sheet } : {}) }, zostalo = brakPlikow(nv).length;
-        zmiany.push({ id: v.id, status: j.status, final: !!j.final, patch: { ...(photos ? { photos } : {}), ...(sheet ? { sheet } : {}), ...(zostalo ? (koniec ? { nieDotarlo: true } : {}) : { czekaDo: null, nieDotarlo: false }) } });
+        /* zapis scala wynik z aktualnym stanem (reactive-store.js): pliki wysłane w trakcie odczytu zostają, a ich sprawdzanie trwa dalej */
+        zmiany.push({ id: v.id, status: j.status, final: !!j.final, patch: { pliki: { seen: j.seenHrefs, sprawdzone: hrefs }, ...(zostalo ? (koniec ? { nieDotarlo: true } : {}) : { czekaDo: null, nieDotarlo: false }) } });
         if (!zostalo) toast('✓ Vantify #' + v.id + ': ' + coDotarlo(v, nv) + '.');
         else if (koniec) toast('⚠ Vantify #' + v.id + w.OESTT(': nie dotarło po 10 min – stuknij zlecenie, żeby wysłać jeszcze raz.', ': did not arrive after 10 min – tap the job to send again.'));
         else dalej = true;
