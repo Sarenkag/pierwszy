@@ -69,6 +69,26 @@
       .catch(function (e) { o.$('vtHint').textContent = o.blad(e); })
       .then(function () { b.disabled = false; render(); });
   }
+  // po „Wyślij” w każdej inspekcji (Grzegorz 05/12/2026: „Oba, ale zostaw opcję dodania raportu bez zamykania zlecenia… w każdej inspekcji”):
+  // zamknij zlecenie Vantify z raportem i oznacz Gotowa / dodaj raport do zlecenia bez zamykania / tylko wyślij. Bez numeru zlecenia albo bez PDF:
+  // Gotowa / tylko wyślij. it = pozycja kolejki (pdf, name, job), stan = stan maila, gotowa() = „✓ Zakończ inspekcję” strony. Nic nie kasuje.
+  function poWyslaniu(it, stan, gotowa, data) {
+    var T = w.OESTT, O = w.OESTOkna, V = w.OESTReactiveVantify, nr = it && it.job, vt = !!(nr && it.pdf && it.pdf.length && V && V.raport);
+    if (!O || !O.wybor) return Promise.resolve('');
+    var opcje = vt ? [{ tekst: T('Zakończ i zamknij zlecenie Vantify #', 'Finish and close Vantify job #') + nr, wartosc: 'zamknij' },
+      { tekst: T('Dodaj raport do Vantify #', 'Add the report to Vantify job #') + nr + T(' bez zamykania', ' without closing'), wartosc: 'dodaj' }]
+      : [{ tekst: T('Zakończ inspekcję (Gotowa)', 'Finish the inspection (Ready)'), wartosc: 'gotowa' }];
+    opcje.push({ tekst: T('Tylko wyślij – inspekcja zostaje otwarta', 'Just send – the inspection stays open'), wartosc: 'nic' });
+    return O.wybor({ tytul: T('Raport: ', 'Report: ') + stan + T('. Co dalej z inspekcją?', '. What next with the inspection?'), opcje: opcje }).then(function (v) {
+      if (v === 'gotowa') return Promise.resolve(gotowa()).then(function () { return ''; });
+      if (v !== 'zamknij' && v !== 'dodaj') return '';
+      return V.raport({ id: nr, pdf: it.pdf, name: it.name + '.pdf', title: it.name, zamknij: v === 'zamknij', data: data }).then(function (r) {
+        // wynik w okienku, które zostaje do „OK” (podpowiedź pod formularzem nadpisuje „Zakończ inspekcję”)
+        if (O.komunikat) O.komunikat({ tytul: 'Vantify #' + nr, tresc: r.tekst, przyciski: [{ text: 'OK', role: 'ok' }] }).catch(function () {});
+        return r.ok && v === 'zamknij' ? Promise.resolve(gotowa()).then(function () { return r.tekst; }) : r.tekst;
+      });
+    }).catch(function (e) { return o && o.blad ? o.blad(e) : String(e); });
+  }
   function init(opt) { o = opt; o.$('vtBtn').addEventListener('click', klik); render(); }
-  w.OESTVantifyKlocek = { init: init, render: render, opis: opis };
+  w.OESTVantifyKlocek = { init: init, render: render, opis: opis, poWyslaniu: poWyslaniu };
 })(window);

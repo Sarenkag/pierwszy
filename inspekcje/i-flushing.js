@@ -13,7 +13,8 @@
     var F = cur.type && cur.type.flush;
     if (!F) { widokInspekcji("flList", "fragment", { rodzaj: "flush", grupy: [] }); return; }
     if (fl.taps.length !== F.taps.length) fl = OESTFlush.start(F);
-    $("flOn").checked = fl.on; $("flList").inert = !fl.on;
+    if (F.tydzien) fl.on = true; // lista tygodnia (Water Feature) zawsze włączona – bez niej raport nie ma tabeli (Grzegorz 05/12/2026)
+    $("flOn").checked = fl.on; $("flOn").disabled = !!F.tydzien; $("flList").inert = !fl.on;
     // lista punktów (AOV): bez tygodnia, nagłówki grup (klapy), inne podpowiedzi
     $("flWeekL").hidden = $("flWeek").hidden = !!F.points;
     if (F.ui === "checks") { // lista potwierdzeń (Weekly Spa Checks, Weekly Generator Check): bez przycisków AOV; podpowiedź z konfiguracji typu
@@ -73,9 +74,11 @@
           if (v === null) fl.sprawdz[i] = 1;
         }); });
         renderFlush(); updateFormHint(); scheduleDraft();
-      }).catch(function (err) { if (tok === formSeq) $("sheetInfo").textContent = window.OESTBledy ? OESTBledy.text(err) : err.message; });
+      }).catch(function (err) { if (tok === formSeq) say(window.OESTT("Odczyt kartki nie udał się: ", "Sheet reading failed: ") + (window.OESTBledy ? OESTBledy.text(err) : err.message) + window.OESTT(" Stuknij „Odczytaj kartkę jeszcze raz” albo wpisz tydzień ręcznie.", " Tap “Read the sheet again” or fill in the week by hand.")); }); // widoczne okienko (Grzegorz 05/12/2026), nie ukryty napis
     });
   });
+  // „Odczytaj kartkę jeszcze raz” (Grzegorz 05/12/2026): ostatnie zdjęcie kartki znowu do Gemmy, ta sama droga co po dodaniu zdjęcia
+  $("sheetRead").addEventListener("click", function () { var s = sheetPhotos(); if (s.length) document.dispatchEvent(new CustomEvent("oest:kartka", { detail: s[s.length - 1] })); });
   function flushReport(w) {
     var F = cur.type.flush;
     OESTFlush.przesunZdjecia(photos, OESTFlush.przesun(F.tydzien, fl, w)); // lista tygodnia: odczyty na daty raportu, także po zmianie daty bez odświeżenia listy („Ustaw dziś”)
