@@ -53,7 +53,8 @@
   function slownikDane(){return state().ai.glossary.map(function(g){return {pl:g.pl,en:g.en,note:g.note};});}
   function aiDane(){var s=state();return {visionModel:s.ai.visionModel||'',provider:s.ai.provider||'local',cloudModel:s.ai.cloudModel||''};}
   /* Konto (moduly/szkielet/src/ekrany/Konto.vue): adres zalogowanego konta, rozłączenie usług Google, wylogowanie. */
-  function kontoDane(){var a=w.OESTKonto.get()||{};return {email:a.email||L('Podgląd lokalny','Local preview')};}
+  /* sync: czas ostatniej synchronizacji telefon ↔ tablet przez Dysk (moduly/synchronizacja), „dd/mm/rrrr gg:mm” albo „—” (Grzegorz 05/12/2026) */
+  function kontoDane(){var a=w.OESTKonto.get()||{},Sy=w.OESTSynchronizacja,t=Sy?Sy.ostatnia():'';return {email:a.email||L('Podgląd lokalny','Local preview'),sync:t?w.OESTNarzedzia.dmmrrrrhmm(t):'—'};}
   function kontoRozlacz(){google.disconnect();return {tekst:L('Rozłączono sesje aplikacji. Uprawnienia konta odwołasz w ustawieniach Google.','App sessions disconnected. Revoke account permissions in Google settings.'),blad:false};}
   function kontoWyloguj(){if(!canLeave())return;google.disconnect();document.getElementById('logoutBtn').click();}
   /* Google Drive i kopia (moduly/szkielet/src/ekrany/Dysk.vue): dane i akcje; ekran Vue tylko je pokazuje. */

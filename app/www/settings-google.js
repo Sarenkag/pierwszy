@@ -85,11 +85,16 @@
       if(sessions[kind]&&!(await opts.ask(kind,'expired')))throw Error('GOOGLE_CANCELLED'); // pierwsze połączenie w sesji: od razu okno Google
       await connect(kind);
     }
-    // Jedno żądanie naraz (GOOGLE_BUSY). Wyjątek (audyt zdjęć, punkt 8, 09/11/2026): wysyłka plików na Dysk (options.parallel)
+    // Jedno żądanie naraz. Wyjątek (audyt zdjęć, punkt 8, 09/11/2026): wysyłka plików na Dysk (options.parallel)
     // do PAR_MAX naraz – ale nigdy razem z innym żądaniem.
+    // Grzegorz 05/12/2026 (synchronizacja w tle): zajęte = żądanie czeka na swoją kolej zamiast błędu „Trwa inna operacja Google”.
+    var czekaja=[];
+    function wolne(shared){return !(busy||(shared?par>=PAR_MAX:par>0));}
+    async function zajmij(shared){while(!wolne(shared))await new Promise(function(r){czekaja.push(r);});if(shared)par++;else busy=true;}
+    function zwolnij(shared){if(shared)par--;else busy=false;var w=czekaja;czekaja=[];w.forEach(function(r){r();});}
     async function once(kind,url,options){
       var shared=!!(options&&options.parallel);
-      if(busy||(shared?par>=PAR_MAX:par>0))throw Error('GOOGLE_BUSY');if(shared)par++;else busy=true;
+      await zajmij(shared);
       var session=sessions[kind],controller=new AbortController(),timer=setTimeout(function(){controller.abort();},(options&&options.timeout)||30000);
       try{
         var hdrs=Object.assign({Authorization:'Bearer '+session.token},options&&options.headers),response;
@@ -102,7 +107,7 @@
         var result=response.status===204?{}:options&&options.binary?new Uint8Array(await response.arrayBuffer()):await response.json();
         if(session.email!==accountEmail())throw Error('GOOGLE_ACCOUNT_MISMATCH');
         return result;
-      }finally{clearTimeout(timer);if(shared)par--;else busy=false;}
+      }finally{clearTimeout(timer);zwolnij(shared);}
     }
     async function request(kind,url,options){
       await ensure(kind);

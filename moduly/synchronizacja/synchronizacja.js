@@ -1,0 +1,317 @@
+/* Moduł synchronizacji (moduly/synchronizacja) – JEDYNE miejsce, które przenosi dane apki między urządzeniami jednego konta Google
+ * przez Dysk Google tego konta (Grzegorz 05/12/2026: „telefon i tablet na tym samym koncie Google → te same dane”, żadnej innej chmury).
+ *
+ * Każdy magazyn danych zostaje u swojego właściciela (ZASADY R8/R9: jeden plik otwiera bazę / czyta klucz). Właściciel tylko
+ * zgłasza się tutaj i mówi, co ma, a ten moduł liczy zmiany, scala i rozmawia z Dyskiem:
+ *
+ *   OESTSynchronizacja.configure({ google: function () { return OESTGoogle; } })   – Dysk wstrzykuje apka (module-adapters.js)
+ *   OESTSynchronizacja.zarejestruj(nazwa, {
+ *       odczyt: () => Promise<{ klucz: wartość }>,      // rekordy tego urządzenia (bieżące konto); bez danych właściwych tylko urządzeniu
+ *       zapis: (zmiany) => Promise<[klucz]|undefined>,   // zmiany z innego urządzenia: { klucz: wartość | null (= usunięty) };
+ *                                                       //   zwraca klucze, które przyjął (undefined = wszystkie); nieprzyjęte czekają
+ *       pliki: { lista(), potrzebne(), czytaj(id), zapisz(id, blob) },  // opcjonalnie: nagrania i inne pliki jako osobne pliki na Dysku
+ *       uzupelnij: (pobierz) => Promise                 // opcjonalnie: brakujące pliki, które już są na Dysku (zdjęcia, raporty)
+ *     })
+ *   OESTSynchronizacja.dokument(nazwa, { czytaj, zmien, tablice, mapy, pomin, pominPola })  – to samo dla magazynu „jeden dokument
+ *       na konto” (Reactive, Klucze, Power trace, Pytania, Ustawienia): rekord = element tablicy z id, wpis mapy albo pole dokumentu
+ *   OESTSynchronizacja.zmiana(nazwa)  – właściciel zapisał coś u siebie (po zatwierdzeniu zapisu)
+ *   OESTSynchronizacja.teraz()        – synchronizacja wszystkich magazynów (start apki, powrót do apki, powrót sieci robi moduł sam)
+ *   OESTSynchronizacja.ostatnia()     – czas ostatniej udanej synchronizacji (ISO) albo ''
+ *
+ * Zasady (Grzegorz 05/12/2026):
+ *  - każdy rekord ma czas ostatniej zmiany (liczony tutaj przy każdym zapisie właściciela, trzymany w bazie „oest-synchronizacja”);
+ *    wygrywa nowsza zmiana; usunięcie idzie jako znacznik usunięcia i nie kasuje cudzej nowszej zmiany;
+ *    rekordy sprzed pierwszej synchronizacji (bez czasu): przy różnych wersjach wygrywa pełniejsza (dłuższa) – dane z telefonu
+ *    nie przegrywają z pustymi ustawieniami świeżo zainstalowanej apki,
+ *  - dane z różnych urządzeń się sumują: nowe rekordy z obu zostają,
+ *  - pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika,
+ *  - cicho w tle: tylko cichy token (OESTGoogle.ready / background) – bez okna logowania; bez sieci nic nie wychodzi, zmiany czekają,
+ *  - na Dysku folder apki „OEST – dane” (tworzy go apka; zakres drive.file), w nim jeden plik JSON na magazyn i podfolder „pliki”.
+ * Nie przenosi: konta i tokenów Google, haseł, modeli AI, kolejki raportów do wysłania (raport wysyła urządzenie, które go zleciło)
+ * – tego właściciele w ogóle tu nie zgłaszają.
+ */
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.OESTSynchronizacja = api.createBrowser(root);
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
+  'use strict';
+  var N = function () { return root.OESTNarzedzia || require('../narzedzia/narzedzia.js'); }; // baza, base64, skrót, sieć: moduly/narzedzia
+  var FOLDER = 'OEST – dane', PLIKI = 'pliki', TYP = 'application/vnd.google-apps.folder'; // i18n-ok: nazwy folderów na Dysku (stałe, nie tekst ekranu)
+  var CISZA = 2000; // ms po ostatnim zapisie, zanim zmiany pójdą na Dysk (seria zapisów = jedna synchronizacja)
+
+  // ---------- wartości: JSON z plikami w środku (Blob, bajty, daty) – takie same na każdym urządzeniu ----------
+  function stabilny(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v === undefined ? null : v);
+    if (Array.isArray(v)) return '[' + v.map(stabilny).join(',') + ']';
+    return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + stabilny(v[k]); }).join(',') + '}';
+  }
+  function odcisk(tekst) { return N().skrot(tekst) + '.' + tekst.length; }
+  function bajty(v) { return v instanceof Uint8Array ? v : ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v); }
+  async function koduj(v) {
+    if (v === null || typeof v !== 'object') return v;
+    if (typeof Blob !== 'undefined' && v instanceof Blob) return { $oestBlob: N().bytesToB64(new Uint8Array(await v.arrayBuffer())), typ: v.type || '' };
+    if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) return { $oestBajty: N().bytesToB64(bajty(v)) };
+    if (v instanceof Date) return { $oestData: isNaN(v) ? '' : v.toISOString() };
+    if (Array.isArray(v)) { var a = []; for (var i = 0; i < v.length; i++) a.push(await koduj(v[i])); return a; }
+    var o = {}, k = Object.keys(v);
+    for (var j = 0; j < k.length; j++) if (v[k[j]] !== undefined && typeof v[k[j]] !== 'function') o[k[j]] = await koduj(v[k[j]]);
+    return o;
+  }
+  function dekoduj(v) {
+    if (v === null || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(dekoduj);
+    if (typeof v.$oestBlob === 'string') return new Blob([N().b64ToBytes(v.$oestBlob)], { type: v.typ || '' });
+    if (typeof v.$oestBajty === 'string') return N().b64ToBytes(v.$oestBajty);
+    if (typeof v.$oestData === 'string') return new Date(v.$oestData);
+    var o = {}; Object.keys(v).forEach(function (k) { o[k] = dekoduj(v[k]); });
+    return o;
+  }
+
+  // ---------- magazyn „jeden dokument na konto”: rekord = element tablicy (po id), wpis mapy albo całe pole ----------
+  function idEl(el) { return el && (typeof el.id === 'string' || typeof el.id === 'number') ? String(el.id) : '~' + odcisk(stabilny(el)); }
+  function bezPol(v, pola) { if (!pola || !v || typeof v !== 'object' || Array.isArray(v)) return v; var o = Object.assign({}, v); pola.forEach(function (p) { delete o[p]; }); return o; }
+  function rozloz(doc, cfg) {
+    var out = {};
+    if (!doc || typeof doc !== 'object') return out;
+    Object.keys(doc).forEach(function (f) {
+      if ((cfg.pomin || []).indexOf(f) >= 0 || doc[f] === undefined) return;
+      var v = doc[f];
+      if ((cfg.tablice || []).indexOf(f) >= 0 && Array.isArray(v)) v.forEach(function (el) { out['t|' + f + '|' + idEl(el)] = el; });
+      else if ((cfg.mapy || []).indexOf(f) >= 0 && v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(function (k) { out['m|' + f + '|' + k] = v[k]; });
+      else out['p|' + f] = bezPol(v, (cfg.pominPola || {})[f]);
+    });
+    return out;
+  }
+  function zloz(doc, zmiany, cfg) {
+    Object.keys(zmiany).forEach(function (k) {
+      var typ = k.slice(0, 1), reszta = k.slice(2), i = reszta.indexOf('|'), f = typ === 'p' ? reszta : reszta.slice(0, i), id = reszta.slice(i + 1), v = zmiany[k];
+      if (typ === 't') {
+        var a = Array.isArray(doc[f]) ? doc[f] : (doc[f] = []), at = a.findIndex(function (el) { return idEl(el) === id; });
+        if (v === null) { if (at >= 0) a.splice(at, 1); } else if (at >= 0) a[at] = v; else a.push(v);
+      } else if (typ === 'm') {
+        var o = doc[f] && typeof doc[f] === 'object' && !Array.isArray(doc[f]) ? doc[f] : (doc[f] = {});
+        if (v === null) delete o[id]; else o[id] = v;
+      } else if (v === null) delete doc[f];
+      else {
+        var pola = (cfg.pominPola || {})[f], stare = doc[f];
+        doc[f] = pola && v && typeof v === 'object' && stare && typeof stare === 'object' ? Object.assign({}, v, pola.reduce(function (z, p) { if (p in stare) z[p] = stare[p]; return z; }, {})) : v;
+      }
+    });
+    return doc;
+  }
+
+  // ---------- konflikty: nowsza zmiana wygrywa ----------
+  // wpis = { h: odcisk, t: czas zmiany (ms; 1 = sprzed pierwszej synchronizacji), n: długość, u: 1 = usunięty }
+  function rowne(a, b) { return a.h === b.h && !a.u === !b.u; }
+  function wygrywa(a, b) {
+    if (!b) return true; if (!a) return false;
+    if (a.t !== b.t) return a.t > b.t;
+    var la = a.u ? -1 : a.n || 0, lb = b.u ? -1 : b.n || 0;
+    if (la !== lb) return la > lb; // ten sam czas (dane sprzed synchronizacji): pełniejsza wersja
+    return String(a.h) > String(b.h);
+  }
+  function wpis(e) { var o = { h: e.h, t: e.t, n: e.n || 0 }; if (e.u) o.u = 1; return o; }
+  // dwa dokumenty z Dysku (np. dwa pliki o tej samej nazwie po równoczesnym utworzeniu) → jeden
+  function scalZdalne(a, b) {
+    var out = { v: 1, r: Object.assign({}, a.r), p: Object.assign({}, b.p, a.p) };
+    Object.keys(b.r || {}).forEach(function (k) { var x = out.r[k], y = b.r[k]; if (!x || (!rowne(y, x) && wygrywa(y, x))) out.r[k] = y; });
+    return out;
+  }
+  /* Serce synchronizacji (bez sieci, do testów): meta = wpisy tego urządzenia, lok = zakodowane wartości, zd = dokument z Dysku.
+     Zwraca: doLokalnie { klucz: wartość|null }, przyjmij { klucz: wpis } (meta po zapisie lokalnym), zdalny (nowy dokument), zmienZdalny. */
+  function scal(meta, lok, zd) {
+    var klucze = {}, doLokalnie = {}, przyjmij = {}, nowe = {}, zmien = false;
+    Object.keys(meta).forEach(function (k) { klucze[k] = 1; }); Object.keys(zd.r || {}).forEach(function (k) { klucze[k] = 1; });
+    Object.keys(klucze).forEach(function (k) {
+      var L = meta[k], R = (zd.r || {})[k];
+      if (R && (!L || (!rowne(R, L) && wygrywa(R, L)))) { // nowsza zmiana z innego urządzenia
+        nowe[k] = R;
+        if (R.u) { if (L && !L.u) doLokalnie[k] = null; else przyjmij[k] = wpis(R); }
+        else if (R.w !== undefined) doLokalnie[k] = R.w;
+      } else if (L && (!R || !rowne(R, L))) { // nowsza zmiana tutaj (albo Dysk jeszcze jej nie ma)
+        var e = wpis(L); if (!L.u) e.w = lok[k];
+        nowe[k] = e; zmien = true;
+      } else if (L && R) { // ta sama treść: wspólny, późniejszy czas
+        var t = Math.max(L.t, R.t);
+        nowe[k] = R.t === t ? R : Object.assign({}, R, { t: t });
+        if (R.t !== t) zmien = true;
+        if (L.t !== t) przyjmij[k] = Object.assign(wpis(L), { t: t });
+      }
+    });
+    return { doLokalnie: doLokalnie, przyjmij: przyjmij, zdalny: { v: 1, r: nowe, p: Object.assign({}, zd.p) }, zmienZdalny: zmien };
+  }
+  /* Zmiany na tym urządzeniu od ostatniego razu: nowy lub inny rekord = czas teraz, zniknięty = znacznik usunięcia. */
+  function roznice(meta, lok, teraz, pierwszy) {
+    var zmiana = false;
+    Object.keys(lok).forEach(function (k) {
+      var s = stabilny(lok[k]), h = odcisk(s), e = meta[k];
+      if (!e || e.u || e.h !== h) { meta[k] = { h: h, t: !e && pierwszy ? 1 : teraz, n: s.length }; zmiana = true; }
+    });
+    Object.keys(meta).forEach(function (k) { if (!meta[k].u && !Object.prototype.hasOwnProperty.call(lok, k)) { meta[k] = { h: '', t: teraz, n: 0, u: 1 }; zmiana = true; } });
+    return zmiana;
+  }
+
+  // ---------- przebieg z Dyskiem ----------
+  function create(deps) {
+    var adaptery = {}, kolej = N().poKolei(), czekaj = {}, foldery = { konto: '' }, ostatniaCzas = '', blad = '';
+    function google() { return deps.google ? deps.google() : null; }
+    function konto() { return deps.konto(); }
+    function baza(mode, fn) {
+      return deps.baza().then(function (db) {
+        return new Promise(function (res, rej) {
+          var t = db.transaction('stan', mode), s = t.objectStore('stan'), r = fn(s);
+          t.oncomplete = function () { res(r && 'result' in r ? r.result : undefined); };
+          t.onerror = t.onabort = function () { rej(t.error || Error('SYNC_STORAGE')); };
+        });
+      });
+    }
+    function czytajStan(k) { return baza('readonly', function (s) { return s.get(k); }); }
+    function zapiszStan(k, v) { return baza('readwrite', function (s) { s.put(v, k); }); }
+
+    async function folderDanych(G) {
+      var kto = konto();
+      if (foldery.konto !== kto) foldery = { konto: kto };
+      if (!foldery.dane) {
+        var znane = (await G.folders()).filter(function (f) { return f.name === FOLDER; }).map(function (f) { return f.id; }).sort();
+        foldery.dane = znane[0] || (await G.createFolder(FOLDER)).id; // dwa foldery (równoczesne utworzenie): wszystkie urządzenia biorą ten sam
+      }
+      return foldery.dane;
+    }
+    async function folderPlikow(G) { if (!foldery.pliki) foldery.pliki = (await G.ensureFolder(PLIKI, await folderDanych(G))).id; return foldery.pliki; }
+    function tekst(b) { return typeof b === 'string' ? b : new TextDecoder().decode(bajty(b)); }
+    async function pobierzDokument(G, id) {
+      try { var d = JSON.parse(tekst(await G.downloadFile(id))); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
+      catch (e) { if (/404/.test(String(e && e.message))) return null; if (e instanceof SyntaxError) return { v: 1, r: {}, p: {} }; throw e; }
+    }
+
+    async function jeden(nazwa, powod, lista) {
+      var a = adaptery[nazwa], kto = konto();
+      if (!a || !kto) return 'brak';
+      var klucz = 'meta|' + kto + '|' + nazwa, st = (await czytajStan(klucz)) || { r: {} };
+      var lok = await koduj((await a.odczyt()) || {});
+      if (konto() !== kto) return 'konto';
+      if (roznice(st.r, lok, deps.teraz(), !st.byl)) st.wyslij = 1;
+      st.byl = 1;
+      await zapiszStan(klucz, st);
+      if (powod === 'zmiana' && !st.wyslij) return 'bez-zmian'; // zapis z innego urządzenia wrócił do właściciela – nic nowego do wysłania
+      var G = google();
+      if (!G || !N().online() || !(await G.ready('drive'))) return 'czeka'; // bez sieci albo bez pozwolenia: zmiany czekają, bez okna
+      return G.background(async function () {
+        var folder = await folderDanych(G), nazwaPliku = nazwa + '.json';
+        var pliki = (lista || await G.listFiles(folder)).filter(function (f) { return f.name === nazwaPliku && f.mimeType !== TYP; }).map(function (f) { return f.id; }).sort();
+        var zd = { v: 1, r: {}, p: {} }, glowny = '', zbedne = [];
+        for (var i = 0; i < pliki.length; i++) {
+          var d = await pobierzDokument(G, pliki[i]);
+          if (!d) continue;
+          if (!glowny) { glowny = pliki[i]; zd = d; } else { zd = scalZdalne(zd, d); zbedne.push(pliki[i]); }
+        }
+        if (konto() !== kto) return 'konto';
+        var w = scal(st.r, lok, zd), doLok = {};
+        Object.keys(w.doLokalnie).forEach(function (k) { doLok[k] = w.doLokalnie[k] === null ? null : dekoduj(w.doLokalnie[k]); });
+        if (Object.keys(doLok).length) {
+          var przyjete = await a.zapis(doLok);
+          (przyjete || Object.keys(doLok)).forEach(function (k) { if (w.zdalny.r[k]) w.przyjmij[k] = wpis(w.zdalny.r[k]); });
+        }
+        var zmien = w.zmienZdalny || zbedne.length > 0;
+        if (a.pliki && await pliki_(G, a, w.zdalny.p, kto)) zmien = true;
+        if (konto() !== kto) return 'konto';
+        if (zmien || !glowny) {
+          var tresc = new Blob([JSON.stringify(w.zdalny)], { type: 'application/json' });
+          if (glowny) await G.updateFile(glowny, tresc); else await G.uploadFile(folder, nazwaPliku, tresc, { oestDane: nazwa });
+          for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {});
+        }
+        // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
+        Object.keys(w.przyjmij).forEach(function (k) { st.r[k] = w.przyjmij[k]; });
+        st.wyslij = 0;
+        await zapiszStan(klucz, st);
+        if (a.uzupelnij) await a.uzupelnij(function (id) { return G.downloadFile(id); }).catch(function () {});
+        return 'ok';
+      });
+    }
+
+    // pliki (nagrania): wysyłane raz, pobierane, gdy ich brak; indeks w dokumencie magazynu: p = { id: { d: id na Dysku, t: typ } }
+    async function pliki_(G, a, p, kto) {
+      var zmiana = false, folder = null, mam = ((await a.pliki.lista()) || []).map(String), potrzebne = (await a.pliki.potrzebne()) || [];
+      for (var i = 0; i < mam.length; i++) {
+        var id = String(mam[i]);
+        if (p[id] || konto() !== kto) continue;
+        var blob = await a.pliki.czytaj(id); if (!blob) continue;
+        folder = folder || await folderPlikow(G);
+        var znak = /^[\w-]{1,100}$/.test(id) ? id : 'h' + N().skrot(id);
+        var jest = await G.findFile(folder, '', { oestPlik: znak }), up = jest || await G.uploadFile(folder, N().nazwaPliku(id, 120), blob, { oestPlik: znak });
+        if (!up || !up.id) continue;
+        p[id] = { d: up.id, t: blob.type || '' }; zmiana = true;
+      }
+      for (var j = 0; j < potrzebne.length; j++) {
+        var x = String(potrzebne[j]);
+        if (!p[x] || mam.indexOf(x) >= 0 || konto() !== kto) continue;
+        try { await a.pliki.zapisz(potrzebne[j], new Blob([await G.downloadFile(p[x].d)], { type: p[x].t || '' })); }
+        catch (e) { if (!/404/.test(String(e && e.message))) throw e; }
+      }
+      return zmiana;
+    }
+
+    function uruchom(nazwy, powod) {
+      return kolej(async function () {
+        var G = google(), lista = null, ok = 0;
+        for (var i = 0; i < nazwy.length; i++) {
+          try {
+            if (!lista && powod !== 'zmiana' && G && N().online() && konto() && await G.ready('drive')) lista = await G.background(async function () { return G.listFiles(await folderDanych(G)); });
+            var r = await jeden(nazwy[i], powod, lista);
+            if (r === 'ok') ok++;
+          } catch (e) {
+            blad = String(e && e.message || e); // błąd jednego magazynu nie zatrzymuje reszty; dane zostają lokalnie i pójdą następnym razem
+            if (/404/.test(blad)) foldery = { konto: '' };
+          }
+        }
+        if (ok) { ostatniaCzas = new Date(deps.teraz()).toISOString(); blad = ''; await zapiszStan('ostatnia|' + konto(), ostatniaCzas).catch(function () {}); deps.zmienione(ostatniaCzas); }
+        return ok;
+      });
+    }
+
+    function zarejestruj(nazwa, a) { if (!/^[\w-]{1,60}$/.test(nazwa) || !a || typeof a.odczyt !== 'function' || typeof a.zapis !== 'function') throw Error('SYNC_ADAPTER'); adaptery[nazwa] = a; }
+    return {
+      configure: function (o) { if (o && o.google) deps.google = o.google; },
+      zarejestruj: zarejestruj,
+      dokument: function (nazwa, o) {
+        var cfg = { tablice: o.tablice || [], mapy: o.mapy || [], pomin: o.pomin || [], pominPola: o.pominPola || {} };
+        zarejestruj(nazwa, {
+          odczyt: async function () { return rozloz(await o.czytaj(), cfg); },
+          zapis: async function (zmiany) { await o.zmien(function (doc) { return zloz(doc, zmiany, cfg); }); }
+        });
+      },
+      zmiana: function (nazwa) {
+        if (!adaptery[nazwa]) return;
+        if (czekaj[nazwa]) deps.przestan(czekaj[nazwa]);
+        czekaj[nazwa] = deps.pozniej(function () { delete czekaj[nazwa]; uruchom([nazwa], 'zmiana'); }, CISZA);
+      },
+      teraz: function () { return uruchom(Object.keys(adaptery), 'start'); },
+      ostatnia: function () { return ostatniaCzas; },
+      blad: function () { return blad; },
+      wczytaj: function () { var kto = konto(); return kto ? czytajStan('ostatnia|' + kto).then(function (v) { if (typeof v === 'string' && konto() === kto) ostatniaCzas = v; return ostatniaCzas; }, function () { return ostatniaCzas; }) : Promise.resolve(''); },
+      magazyny: function () { return Object.keys(adaptery); }
+    };
+  }
+
+  function createBrowser(w) {
+    // Ustawienia → Konto pokazuje czas ostatniej synchronizacji: ogłaszamy go zdarzeniem
+    function ogloszenie(czas) { try { w.dispatchEvent(new w.CustomEvent('oest:synchronizacja', { detail: { ostatnia: czas } })); } catch (e) {} }
+    var api = create({
+      konto: function () { return w.OESTKonto ? w.OESTKonto.email() : ''; }, // moduly/konto
+      baza: N().baza(w.indexedDB, 'oest-synchronizacja', function (d) { d.createObjectStore('stan'); }, 'SYNC_STORAGE'), // moduly/narzedzia
+      teraz: function () { return Date.now(); },
+      pozniej: function (fn, ms) { return w.setTimeout(fn, ms); },
+      przestan: function (t) { w.clearTimeout(t); },
+      zmienione: ogloszenie
+    });
+    // kiedy: start apki (po wczytaniu strony – wszystkie magazyny już zgłoszone), powrót do apki, powrót sieci; po zapisie – zmiana()
+    function start() { api.wczytaj().then(function (czas) { if (czas) ogloszenie(czas); }); w.setTimeout(function () { api.teraz(); }, 1500); }
+    if (w.document && w.document.readyState === 'complete') start(); else w.addEventListener('load', start);
+    if (w.document) w.document.addEventListener('visibilitychange', function () { if (w.document.visibilityState === 'visible') api.teraz(); });
+    w.addEventListener('online', function () { api.teraz(); });
+    return api;
+  }
+
+  return { create: create, createBrowser: createBrowser, scal: scal, roznice: roznice, rozloz: rozloz, zloz: zloz, wygrywa: wygrywa, stabilny: stabilny, koduj: koduj, dekoduj: dekoduj };
+});

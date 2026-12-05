@@ -240,6 +240,31 @@
     };
   }
 
+  /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; logika: moduly/synchronizacja). Jedzie wpis raportu, który
+     już był na Dysku (id plików Word/PDF/dane), bez samych plików: na drugim urządzeniu raport jest „na Dysku, nie w telefonie”
+     (jak po zwolnieniu z limitu) i otwiera się z Dysku tą samą drogą co dziś. Raport z niewysłaną poprawką na tym urządzeniu
+     nie jest zastępowany. Plik zostaje w telefonie, dopóki ma tu nowszą wersję. */
+  function synchronizacja(db, who) {
+    var S = globalThis.OESTSynchronizacja; if (!S) return;
+    var LOKALNE = ['docx', 'pdf', 'bytes', 'gone', 'dirty', 'synced', 'keep', 'driveOnly'];
+    function bez(r) { var o = Object.assign({}, r); LOKALNE.forEach(function (k) { delete o[k]; }); return o; }
+    S.zarejestruj('raporty', {
+      odczyt: async function () { var me = who(), out = {}; (await db.all()).forEach(function (r) { if (r.owner === me && r.driveSnapId) out[r.id] = bez(r); }); return out; },
+      zapis: async function (zmiany) {
+        var me = who(), ok = [], ks = Object.keys(zmiany);
+        for (var i = 0; i < ks.length; i++) {
+          var k = ks[i], v = zmiany[k], old = await db.get(k);
+          if (old && old.owner !== me) continue;
+          if (old && !old.gone && (old.dirty || v === null)) continue; // poprawka czeka na wysyłkę albo jedyna kopia plików w telefonie
+          if (v === null) { if (old) await db.del(k); ok.push(k); continue; }
+          if (v.owner !== me || !v.driveSnapId) continue;
+          await db.put(Object.assign({}, v, { docx: null, pdf: null, bytes: 0, gone: true, dirty: false, keep: !!(old && old.keep), synced: old && old.synced || '' }));
+          ok.push(k);
+        }
+        return ok;
+      }
+    });
+  }
   function createBrowser(win) {
     function who() { return win.OESTKonto.email(); } // moduly/konto
     var open = N().baza(win.indexedDB, 'oest-raporty', function (d) { d.createObjectStore('raporty', { keyPath: 'id' }); }, 'STORAGE_READ'); // moduly/narzedzia
@@ -253,13 +278,17 @@
       });
     }
     var listeners = [];
-    var store = createStore({
-      db: {
+    function all() { return tx('readonly', function (s) { return s.getAll(); }).then(function (a) { return a || []; }); }
+    // zapis zatwierdzony → synchronizacja telefon ↔ tablet (moduly/synchronizacja; bez modułu – nic)
+    function zgloszenie() { var S = globalThis.OESTSynchronizacja; if (S) S.zmiana('raporty'); }
+    var db = {
         get: function (id) { return tx('readonly', function (s) { return s.get(id); }); },
-        put: function (r) { return tx('readwrite', function (s) { s.put(r); }); },
-        del: function (id) { return tx('readwrite', function (s) { s.delete(id); }); },
-        all: function () { return tx('readonly', function (s) { return s.getAll(); }).then(function (a) { return a || []; }); }
-      },
+        put: function (r) { return tx('readwrite', function (s) { s.put(r); }).then(function (x) { zgloszenie(); return x; }); },
+        del: function (id) { return tx('readwrite', function (s) { s.delete(id); }).then(function (x) { zgloszenie(); return x; }); },
+        all: all
+      };
+    var store = createStore({
+      db: db,
       owner: who,
       onChange: function () { listeners.forEach(function (f) { try { f(); } catch (e) {} }); try { win.dispatchEvent(new win.CustomEvent('oest:raporty')); } catch (e) {} }
     });
@@ -271,6 +300,7 @@
     store.zDysku = function (id) { return download(id, drive()); };
     store.listaDysku = function () { return listDrive(drive()); };
     store.find = find; store.day = day;
+    synchronizacja(db, who);
     return store;
   }
 

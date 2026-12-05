@@ -5,6 +5,7 @@
   // słownik pojęć dla Gemmy (Ustawienia → AI) – moduł modelu nie czyta ustawień sam (ARCH-003)
   if (w.OESTModel) { w.OESTModel.configure({ glossary: function () { return w.OESTSettings.get().ai.glossary; } }); w.OESTModel.wczytaj(); }
   w.OESTBledy.configure({ language: function () { return w.OESTSettings.get().appearance.language; } });
+  if (w.OESTSynchronizacja) w.OESTSynchronizacja.configure({ google: function () { return w.OESTGoogle; } }); // synchronizacja telefon ↔ tablet przez Dysk
   w.OESTSender.configure({
     google: function () { return w.OESTGoogle; },
     clientConfigured: function () { return !!(w.OEST_CONFIG || {}).googleWebClientId; },

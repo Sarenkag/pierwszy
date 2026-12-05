@@ -3,14 +3,20 @@
   'use strict';
   const NZ=()=>globalThis.OESTNarzedzia||require('../../moduly/narzedzia/narzedzia.js')/* adres, daty: moduly/narzedzia */,clone=v=>structuredClone(v),statuses=['reported','fixed','outstanding','watch'];
   function empty(){return {version:1,shifts:[],jobs:[],entries:[],archives:[]};}
+  /* zapis zatwierdzony w telefonie → synchronizacja między urządzeniami (moduly/synchronizacja; strona bez modułu – nic) */
+  function zgloszenie(){const S=globalThis.OESTSynchronizacja;if(S){S.zmiana('reactive');S.zmiana('reactive-media');}}
   function browserBackend(){
     const db=(globalThis.OESTNarzedzia||require('../../moduly/narzedzia/narzedzia.js')).baza(globalThis.indexedDB,'oest-handover',d=>{d.createObjectStore('states');d.createObjectStore('media',{keyPath:['owner','id']});},'INDEXEDDB_UNAVAILABLE');/* otwarcie bazy: moduly/narzedzia */
     return {async get(owner){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('states','readonly'),r=tx.objectStore('states').get(owner);tx.oncomplete=()=>resolve(r.result||empty());tx.onerror=()=>reject(tx.error);});},
-      async update(owner,fn,media=[]){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(['states','media'],'readwrite'),s=tx.objectStore('states'),r=s.get(owner);let out,cause; r.onsuccess=()=>{try{const data=r.result||empty();out=fn(data);for(const m of media){const rec={...m,owner};if(rec.zid)delete rec.blob;/* plik jest w module zdjęć: tu tylko id */tx.objectStore('media').add(rec);}s.put(data,owner);}catch(e){cause=e;tx.abort();}};tx.oncomplete=()=>resolve(clone(out));tx.onabort=tx.onerror=()=>reject(cause||tx.error||Error('STORAGE_WRITE'));});},
-      async move(from,to,merge){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(['states','media'],'readwrite'),s=tx.objectStore('states'),m=tx.objectStore('media'),src=s.get(from);let moved=false,cause;src.onsuccess=()=>{if(!src.result)return;const dst=s.get(to);dst.onsuccess=()=>{try{const out=dst.result||empty();if(!merge(out,src.result))return;moved=true;s.put(out,to);s.delete(from);m.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(c.value.owner===from){m.put({...c.value,owner:to});c.delete();}c.continue();};}catch(e){cause=e;tx.abort();}};};tx.oncomplete=()=>resolve(moved);tx.onabort=tx.onerror=()=>reject(cause||tx.error||Error('STORAGE_WRITE'));});},
+      async update(owner,fn,media=[]){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(['states','media'],'readwrite'),s=tx.objectStore('states'),r=s.get(owner);let out,cause; r.onsuccess=()=>{try{const data=r.result||empty();out=fn(data);for(const m of media){const rec={...m,owner};if(rec.zid)delete rec.blob;/* plik jest w module zdjęć: tu tylko id */tx.objectStore('media').add(rec);}s.put(data,owner);}catch(e){cause=e;tx.abort();}};tx.oncomplete=()=>{resolve(clone(out));zgloszenie();};tx.onabort=tx.onerror=()=>reject(cause||tx.error||Error('STORAGE_WRITE'));});},
+      async move(from,to,merge){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(['states','media'],'readwrite'),s=tx.objectStore('states'),m=tx.objectStore('media'),src=s.get(from);let moved=false,cause;src.onsuccess=()=>{if(!src.result)return;const dst=s.get(to);dst.onsuccess=()=>{try{const out=dst.result||empty();if(!merge(out,src.result))return;moved=true;s.put(out,to);s.delete(from);m.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(c.value.owner===from){m.put({...c.value,owner:to});c.delete();}c.continue();};}catch(e){cause=e;tx.abort();}};};tx.oncomplete=()=>{resolve(moved);if(moved)zgloszenie();};tx.onabort=tx.onerror=()=>reject(cause||tx.error||Error('STORAGE_WRITE'));});},
       /* id zdjęć z modułu zdjęć (zid), których używa jakiś zapisany stan (zadanie, wpis, szkic) – reszta może przestać być trzymana */
       async photoRefs(){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(['states','media'],'readonly'),st=tx.objectStore('states').getAll(),md=tx.objectStore('media').getAll();tx.oncomplete=()=>{const used=new Set();(function walk(v,depth){if(!v||typeof v!=='object'||depth>10||v instanceof Blob)return;if(Array.isArray(v)){v.forEach(x=>{if(typeof x==='string')used.add(x);else walk(x,depth+1);});return;}Object.keys(v).forEach(k=>walk(v[k],depth+1));})(st.result||[],0);resolve(new Set((md.result||[]).filter(m=>m.zid&&used.has(m.id)).map(m=>m.zid)));};tx.onerror=()=>reject(tx.error);});},
-      async media(owner,id){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('media','readonly'),r=tx.objectStore('media').get([owner,id]);tx.oncomplete=()=>resolve(r.result||null);tx.onerror=()=>reject(tx.error);});}
+      async media(owner,id){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('media','readonly'),r=tx.objectStore('media').get([owner,id]);tx.oncomplete=()=>resolve(r.result||null);tx.onerror=()=>reject(tx.error);});},
+      /* synchronizacja między urządzeniami (moduly/synchronizacja, Grzegorz 05/12/2026): wszystkie pliki zlecenia danego konta, zapis i usunięcie jednego */
+      async mediaAll(owner){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('media','readonly'),r=tx.objectStore('media').getAll();tx.oncomplete=()=>resolve((r.result||[]).filter(m=>m.owner===owner));tx.onerror=()=>reject(tx.error);});},
+      async mediaPut(rec){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('media','readwrite');tx.objectStore('media').put(rec);tx.oncomplete=()=>{resolve();zgloszenie();};tx.onabort=tx.onerror=()=>reject(tx.error||Error('STORAGE_WRITE'));});},
+      async mediaDel(owner,id){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('media','readwrite');tx.objectStore('media').delete([owner,id]);tx.oncomplete=()=>{resolve();zgloszenie();};tx.onabort=tx.onerror=()=>reject(tx.error||Error('STORAGE_WRITE'));});}
     };
   }
   /* Dane z trybu „bez logowania” (właściciel local-preview) dołączamy do konta Google, zamiast je ukrywać. */
@@ -60,5 +66,17 @@
       async archive(shiftId,body,recipients){return backend.update(owner(),s=>{const sh=active(s,shiftId);const entries=s.entries.filter(e=>e.shiftId===sh.id||sh.jobIds.some(jid=>s.jobs.find(j=>j.id===jid)?.entryId===e.id));const a={id:id(),shiftId,createdAt:clock(),body,recipients:clone(recipients),snapshot:{shift:clone(sh),jobs:clone(s.jobs.filter(j=>sh.jobIds.includes(j.id))),entries:clone(entries)}};s.archives.push(a);sh.archived=true;return a;});}
     };return api;
   }
+  /* Synchronizacja telefon ↔ tablet przez Dysk Google (Grzegorz 05/12/2026): stan Reactive / Hand over konta (zmiany, zlecenia, wpisy,
+     archiwa, szkice) jako rekordy, pliki zleceń (zdjęcia sprzed modułu zdjęć, nagrania) jako osobne pliki. Logika: moduly/synchronizacja. */
+  (function(){const S=globalThis.OESTSynchronizacja;if(!S)return;const b=browserBackend();
+    const own=()=>{const U=globalThis.OESTSettings;const o=U?String(U.get().owner||''):'';if(!o)throw Error('ACCOUNT_REQUIRED');return o;};
+    S.dokument('reactive',{czytaj:()=>b.get(own()),zmien:async fn=>{await b.update(own(),s=>{fn(s);});},tablice:['shifts','jobs','entries','archives'],mapy:['reactiveDrafts']});
+    const bezPliku=m=>{const {blob,owner,...r}=m;return r;};
+    S.zarejestruj('reactive-media',{
+      odczyt:async()=>{const out={};for(const m of await b.mediaAll(own()))out[m.id]=bezPliku(m);return out;},
+      zapis:async zmiany=>{const o=own();for(const id of Object.keys(zmiany)){const v=zmiany[id];if(v===null){await b.mediaDel(o,id);continue;}const old=await b.media(o,id),rec={...v,owner:o};if(old&&old.blob&&!rec.zid)rec.blob=old.blob;await b.mediaPut(rec);}},
+      pliki:{lista:async()=>(await b.mediaAll(own())).filter(m=>m.blob).map(m=>m.id),potrzebne:async()=>(await b.mediaAll(own())).filter(m=>!m.blob&&!m.zid).map(m=>m.id),
+        czytaj:async id=>{const m=await b.media(own(),id);return m&&m.blob||null;},zapisz:async(id,blob)=>{const o=own(),m=await b.media(o,id);if(m&&!m.blob)await b.mediaPut({...m,blob});}}
+    });})();
   return {empty,createRepository,browserBackend,statuses,mergeStates,LOCAL};
 });
