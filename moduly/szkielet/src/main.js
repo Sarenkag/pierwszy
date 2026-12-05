@@ -117,10 +117,10 @@ const OESTOkna = {
     zwolnij();
     return r.data || { ok: false, dane: null };
   },
-  // wybór jednej z kilku akcji (ion-action-sheet): OESTOkna.wybor({ tytul, opcje: [{ tekst, wartosc, niebezpieczne }] }) → Promise<wartosc|null>
+  // wybór jednej z kilku akcji (ion-action-sheet): OESTOkna.wybor({ tytul, opcje: [{ tekst, wartosc, niebezpieczne }], anuluj }) → Promise<wartosc|null>
   async wybor(o) {
     o = o || {};
-    const a = await actionSheetController.create({ header: o.tytul || undefined, buttons: [...(o.opcje || []).map(x => ({ text: x.tekst, role: x.niebezpieczne ? 'destructive' : undefined, data: x.wartosc })), { text: T('Anuluj', 'Cancel'), role: 'cancel' }] });
+    const a = await actionSheetController.create({ header: o.tytul || undefined, buttons: [...(o.opcje || []).map(x => ({ text: x.tekst, role: x.niebezpieczne ? 'destructive' : undefined, data: x.wartosc })), { text: o.anuluj || T('Anuluj', 'Cancel'), role: 'cancel' }] });
     const odkryj = przykryj();
     await a.present();
     const r = await a.onDidDismiss();
