@@ -179,9 +179,6 @@ class ModelPlugin : Plugin() {
             }
         } catch (e: Throwable) { call.reject("MODEL_INPUT"); return }
         val temperature = call.getDouble("temperature") ?: 0.2
-        // ze zdjęciem (odczyt trwa minutę i dłużej): usługa na pierwszym planie, żeby wyjście z apki nie przerwało odczytu (ModelService)
-        val fgs = image64 != null
-        if (fgs) ModelService.start(context, call.getString("powiadomienie", "Gemma")!!)
         worker.execute {
             try {
                 val file = fileFor(name)
