@@ -47,15 +47,15 @@ final class VantifyApi {
     private static JSONObject upload(String method, String url, JSONObject form) {
         JSONObject r = send(method, url, null, null, form);
         String at = url;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; ; i++) {
             int code = r.optInt("code");
             String loc = r.optString("location", "");
             if (code < 300 || code > 399 || loc.isEmpty()) return r;
+            if (i == 5) return err("net");
             try { at = new URL(new URL(at), loc).toString(); } catch (Exception e) { return err("url"); }
             if (!at.startsWith("https://")) return err("url");
             r = send("GET", at, null, null, null);
         }
-        return err("net");
     }
 
     // null = zalogowano (token w pamięci), inaczej wynik błędu dla ekranu
