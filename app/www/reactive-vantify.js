@@ -460,7 +460,7 @@
       x.message(L('Sprawdzam, czy Job Sheet jest już w Vantify…', 'Checking whether the Job Sheet is already in Vantify…'));
       const c = await act(P, { op: 'status', ids: [d.vantify.id], fileHrefs: [sh.href] }), j = c.status === 'ok' ? (c.jobs || [])[0] : null;
       if (!j || j.error || !Array.isArray(j.seenHrefs)) return x.message(L('Nie udało się odczytać plików przy zleceniu – spróbuj później. Nic nie wysłałem.', 'Could not read the files on the job – try later. Nothing was sent.'));
-      if (j.seenHrefs.includes(sh.href)) { await update(x, j, { sheet: { ...sh, seen: true }, czekaDo: null, nieDotarlo: false }); licz().catch(() => {}); return ok(x, L('✓ Job Sheet jest już w Vantify. Nic nie wysyłałem drugi raz.', '✓ The Job Sheet is already in Vantify. Nothing was sent twice.')); }
+      if (j.seenHrefs.includes(sh.href)) { const nv = { ...d.vantify, sheet: { ...sh, seen: true } }; await update(x, j, { sheet: nv.sheet, ...(brakPlikow(nv).length ? {} : { czekaDo: null, nieDotarlo: false }) }); licz().catch(() => {}); return ok(x, L('✓ Job Sheet jest już w Vantify. Nic nie wysyłałem drugi raz.', '✓ The Job Sheet is already in Vantify. Nothing was sent twice.')); }
     }
     if (!await ask({ title: L('Job Sheet do Vantify #', 'Job Sheet to Vantify #') + d.vantify.id, text: L('Wyślę Job Sheet (PDF) do plików zlecenia w Vantify. Zlecenie czeka na zatwierdzenie: gdy Vantify je zatwierdzi, bot sam je zamknie z tym Job Sheetem i przyśle maila. Do tego czasu apka sprawdza stan w Vantify, a napis przycisku się zmienia.', 'I will send the Job Sheet (PDF) to the job files in Vantify. The job is awaiting approval: once Vantify approves it, the bot closes it with this Job Sheet and emails you. Until then the app checks the state in Vantify and the button label changes.'), ok: L('Tak, wyślij', 'Yes, send'), cancel: L('Wróć', 'Back') })) return x.message('');
     x.message(L('Biorę Job Sheet (PDF) z podglądu…', 'Taking the Job Sheet (PDF) from the preview…'));
@@ -544,5 +544,5 @@
     const P = plugin(); if (!P) return L('To działa w telefonie.', 'This works on the phone.');
     try { await P.chrome({ url: 'https://savillsuk.cafm.vantify.com/' + jobHash(id, 'status') }); return ''; } catch (e) { return L('Nie udało się otworzyć Chrome.', 'Could not open Chrome.'); }
   }
-  w.OESTReactiveVantify = { przegladarka, odswiez, przyciski, nazwaEn, wyslane, open, close, sheet, bot, check, zdjecia, notatki, state, photosMissing, sprawdza, nieDotarlo, dzwonek, clampDay, groupOrder, UPDATE_TEXT };
+  w.OESTReactiveVantify = { przegladarka, odswiez, przyciski, nazwaEn, wyslane, open, close, sheet, bot, check, zdjecia, notatki, state, photosMissing, sprawdza, nieDotarlo, dzwonek, pilnujTeraz: () => pilnuj(0), clampDay, groupOrder, UPDATE_TEXT };
 })(window);
