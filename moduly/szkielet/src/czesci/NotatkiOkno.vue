@@ -41,7 +41,9 @@
         <div class="oest-nt-ic oest-rowne">
           <ion-button v-if="n.audio" class="oest-nt-b" fill="outline" data-nt="play" @click="k.akcja('play', n.id)"><ion-icon :icon="n.gra ? stop : play" aria-hidden="true"></ion-icon>{{ n.gra ? T('Stop', 'Stop') : n.czas }}</ion-button>
           <ion-button v-else class="oest-nt-b" fill="outline" disabled>—</ion-button>
-          <template v-if="!d.readonly">
+          <!-- już w Vantify (Grzegorz 05/12/2026): bez „Popraw” i usuwania -->
+          <ion-button v-if="n.wVantify" class="oest-nt-b" fill="outline" disabled data-nt="vantify"><ion-icon :icon="checkmark" aria-hidden="true"></ion-icon>{{ T('w Vantify', 'in Vantify') }}</ion-button>
+          <template v-else-if="!d.readonly">
             <ion-button class="oest-nt-b" fill="outline" data-nt="edit" :disabled="n.zajeta" @click="k.akcja('edit', n.id)"><ion-icon :icon="createOutline" aria-hidden="true"></ion-icon>{{ T('Popraw', 'Edit') }}</ion-button>
             <ion-button class="oest-nt-b" fill="outline" data-nt="del" :data-pewne="n.pewne ? '' : undefined" :disabled="n.zajeta" :aria-label="T('Usuń notatkę', 'Delete note')" @click="k.akcja('del', n.id)">
               <template v-if="n.pewne">{{ T('Usunąć?', 'Delete?') }}</template><ion-icon v-else slot="icon-only" :icon="trash" aria-hidden="true"></ion-icon>

@@ -44,13 +44,13 @@
     <ion-item button :detail="false" data-rx="row" data-id="more" :data-on="d.wiecej ? true : undefined" @click="A.akcja('row', { id: 'more' })"><ion-label>{{ d.wiecejEt }}</ion-label><ion-icon slot="end" :icon="ellipsisVertical" aria-hidden="true"></ion-icon></ion-item>
     <Wiecej v-if="d.wiecej" :T="T" :w="d.wiecej"></Wiecej>
     <!-- „Załóż w Vantify” na całą szerokość (Grzegorz 02/12/2026) -->
-    <div v-if="d.zaloz" class="ion-padding"><ion-button expand="block" :fill="d.zaloz.ton === 'go' ? 'solid' : 'outline'" :color="d.zaloz.ton === 'done' ? 'success' : undefined" data-akcja="vantify-zaloz" @click="A.akcja(d.zaloz.rx)">{{ d.zaloz.tekst }}</ion-button></div>
+    <div v-if="d.zaloz" class="ion-padding"><ion-button expand="block" :fill="d.zaloz.ton === 'go' ? 'solid' : 'outline'" :color="d.zaloz.ton === 'done' ? 'success' : undefined" data-akcja="vantify-zaloz" @click="A.akcja(d.zaloz.rx)"><ion-spinner v-if="d.zaloz.ton === 'czeka'" slot="start" name="crescent" aria-hidden="true"></ion-spinner>{{ d.zaloz.tekst }}</ion-button></div>
   </ion-card>
 </template>
 
 <script setup>
 import { computed } from 'vue';
-import { IonCard, IonItem, IonLabel, IonListHeader, IonText, IonIcon, IonInput, IonTextarea, IonCheckbox, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
+import { IonCard, IonItem, IonLabel, IonListHeader, IonText, IonIcon, IonInput, IonTextarea, IonCheckbox, IonToggle, IonSelect, IonSelectOption, IonButton, IonSpinner } from '@ionic/vue';
 import { mic, ellipsisVertical } from 'ionicons/icons';
 import PoleDaty from '../../czesci/PoleDaty.vue';
 import Zablokowane from '../../czesci/Zablokowane.vue';

@@ -151,14 +151,13 @@
     var site = a.site || 6324, done = false, out = resolve;
     function end(r) { if (!done) { done = true; out(r); } }
     // jedno zapytanie przez telefon (VantifyPlugin.request → VantifyApi): wynik {code, text} albo {code:0, error}
-    // form (plik do magazynu Google z polityką Vantify): „303 See Other” = plik przyjęty, magazyn odsyła na adres z polityki
-    // (Grzegorz 03/12/2026: „Vantify nie przyjął: http303 (upload)”); przeglądarka i bot idą za tym adresem, telefon nie (VantifyApi bez przekierowań)
+    // form (plik do magazynu Google z polityką Vantify): magazyn odpowiada „303 See Other” z adresem z polityki; telefon (VantifyApi) idzie
+    // za nim jak przeglądarka i bot – bez tego plik jest tylko w Audit Trail, nie w Files (Grzegorz 05/12/2026, #3092862: Files 0)
     function req(m, u, body, form) {
       return Promise.resolve().then(function () { return http(m, u, body ? JSON.stringify(body) : null, form || null); }).then(function (r) {
         r = r || {};
         if (r.error === "login" || r.error === "bad" || r.code === 401) throw { code: "login" };
         if (r.error || !r.code) throw { code: "net" };
-        if (form && r.code === 303) return null;
         var j = null; try { j = r.text ? JSON.parse(r.text) : null; } catch (e) {}
         if (r.code < 200 || r.code > 299) throw { code: "http" + r.code, msg: errText(j, r.text) };
         return j;
