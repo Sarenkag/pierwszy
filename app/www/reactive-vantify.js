@@ -184,7 +184,8 @@
     if (!await podglad(x, 'Update #' + v.id, { zdjecia: files.map(f => ({ url: 'data:' + f.type + ';base64,' + f.b64, tytul: f.title })) })) return x.message('');
     if (!await fresh(x, P)) return;
     x.message(L('Wysyłam zdjęcia do Vantify…', 'Sending the photos to Vantify…'));
-    const p = v.photos || { hrefs: [], seen: [], ids: [] }, r = await act(P, { op: 'attach', id: v.id, files, known: p.seen || [] }), sent = Array.isArray(r.sent) ? r.sent : [];
+    const p = v.photos || { hrefs: [], seen: [], ids: [] }, r = await act(P, { op: 'attach', id: v.id, files, known: p.hrefs || [] }), sent = Array.isArray(r.sent) ? r.sent : [];
+    /* odczyt po wysyłce sprawdza wszystkie wysłane zdjęcia (p.hrefs), nie tylko widziane wcześniej (Grzegorz 05/12/2026) */
     /* zapis tylko zdjęć z adresem w Vantify; błąd w trakcie = wysłane zostają zapisane, żeby następny Update ich nie dublował */
     const now = new Date().toISOString(), ids = (p.ids || []).slice(), hrefs = (p.hrefs || []).slice(), at = { ...(p.at || {}) };
     files.forEach((f, k) => { if (sent[k]) { ids.push(f.id); hrefs.push(sent[k]); at[f.id] = now; } });

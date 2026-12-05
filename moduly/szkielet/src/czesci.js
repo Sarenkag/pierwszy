@@ -130,7 +130,8 @@ export function zainstaluj(w, OESTOkna, T) {
       ostatniProblem: () => problem,
       odhacz() { const b = biezacy(); if (b) { b.stan = 'ok'; s.emit(); } }, // bieżący krok zrobiony, następny jeszcze nie ruszył (np. pytanie)
       gotowe(t) { const b = biezacy(); if (b) b.stan = 'ok'; stan.koniec = { ok: true, tekst: t || T('Gotowe.', 'Done.') }; otworz(); s.emit(); },
-      blad(t) { const b = biezacy(); if (b) { b.stan = 'blad'; } stan.koniec = { ok: false, tekst: opisBledu(t) }; otworz(); s.emit(); },
+      // ten sam tekst co opis kroku (uwaga → ostatniProblem → blad) tylko raz: w wyniku na dole, krok zostaje z samym ✗ (Grzegorz 05/12/2026)
+      blad(t) { const b = biezacy(), m = opisBledu(t); if (b) { b.stan = 'blad'; } stan.kroki.forEach(k => { if (k.opis === m) k.opis = ''; }); stan.koniec = { ok: false, tekst: m }; otworz(); s.emit(); },
       zamknij() { if (!otwarte) return; stan.zamknij = true; s.emit(); }
     };
     return api;

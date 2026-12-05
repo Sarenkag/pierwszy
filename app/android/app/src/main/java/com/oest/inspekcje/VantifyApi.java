@@ -30,7 +30,7 @@ final class VantifyApi {
     static synchronized JSONObject request(Context c, String method, String url, String body, JSONObject form) {
         String u = url != null && url.startsWith("/") ? API + url : url;
         if (u == null || !u.startsWith("https://")) return err("url");
-        if (!api(u)) return form == null ? err("url") : send(method, u, null, null, form);
+        if (!api(u)) return form == null ? err("url") : upload(method, u, form);
         if (token == null || tokenVer != VantifyLogin.ver(c)) { JSONObject l = login(c); if (l != null) return l; }
         JSONObject r = send(method, u, token, body, null);
         if (r.optInt("code") != 401) return r;
@@ -39,6 +39,23 @@ final class VantifyApi {
         r = send(method, u, token, body, null);
         if (r.optInt("code") == 401) { token = null; return err("login"); }
         return r;
+    }
+
+    // wysyłka pliku do magazynu: magazyn odpowiada przekierowaniem (303) na adres z polityki Vantify. Przeglądarka i bot (UrlFetchApp)
+    // idą tam same (GET, bez klucza); bez tego kroku plik jest tylko w Audit Trail, a w Files zlecenia go nie ma (Grzegorz 05/12/2026, #3092862).
+    // Wynik dla ekranu = odpowiedź z ostatniego adresu (2xx = plik przyjęty); najwyżej 5 przekierowań.
+    private static JSONObject upload(String method, String url, JSONObject form) {
+        JSONObject r = send(method, url, null, null, form);
+        String at = url;
+        for (int i = 0; i < 5; i++) {
+            int code = r.optInt("code");
+            String loc = r.optString("location", "");
+            if (code < 300 || code > 399 || loc.isEmpty()) return r;
+            try { at = new URL(new URL(at), loc).toString(); } catch (Exception e) { return err("url"); }
+            if (!at.startsWith("https://")) return err("url");
+            r = send("GET", at, null, null, null);
+        }
+        return err("net");
     }
 
     // null = zalogowano (token w pamięci), inaczej wynik błędu dla ekranu
@@ -78,6 +95,7 @@ final class VantifyApi {
             int code = h.getResponseCode();
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
             JSONObject r = new JSONObject(); r.put("code", code); r.put("text", in == null ? "" : read(in));
+            if (code >= 300 && code <= 399) { String loc = h.getHeaderField("Location"); if (loc != null) r.put("location", loc); }
             return r;
         } catch (Exception e) { return err("net"); }
         finally { if (h != null) h.disconnect(); }
