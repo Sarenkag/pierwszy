@@ -249,7 +249,7 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
     return (await N.list(k).catch(()=>[])).filter(n=>!n.vant&&(w0?!w0.includes(n.id):n.at>od)&&n.st!=='busy'&&String(n.en||n.pl||'').trim());}
   /* oznaczenie „w Vantify” tylko notatek zawartych w wysłanej wiadomości (przegląd Codex #282) */
   async function ntOznacz(id,ids){const N=w.OESTNotatki,k=ntScopeOf(id);if(k&&N?.wyslane&&ids&&ids.length)await N.wyslane(k,ids);}
-  const ntIds=async id=>{const N=w.OESTNotatki,k=ntScopeOf(id);return k&&N?.list?(await N.list(k).catch(()=>[])).filter(n=>!n.vant).map(n=>n.id):[];};
+  const ntIds=async id=>{const N=w.OESTNotatki,k=ntScopeOf(id);return k&&N?.list?(await N.list(k).catch(()=>[])).filter(n=>!n.vant&&n.st!=='busy'&&String(n.en||n.pl||'').trim()).map(n=>n.id):[];};/* tylko gotowe notatki – te same, które wchodzą do tekstu; nagranie w trakcie zamiany idzie następnym Update */
   /* zlecenia wysłane przed 05/12/2026 (rubryka bez listy notatek): notatki starsze niż wysyłka = już w Vantify, znacznik przy otwarciu zlecenia */
   async function ntStare(id){const N=w.OESTNotatki,k=ntScopeOf(id),p=draft?.vantify?.notes?.[NT_RODZAJ[id]];if(!k||!N?.wyslane||!p?.at||Array.isArray(p.ids))return;const od=Date.parse(p.sentAt||p.at)||0;
     const a=(await N.list(k).catch(()=>[])).filter(n=>!n.vant&&n.at<=od).map(n=>n.id);if(a.length)await N.wyslane(k,a);}
