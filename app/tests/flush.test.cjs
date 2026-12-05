@@ -112,3 +112,8 @@ test('Water Feature: lista dni zawsze włączona – zapisane „pytania wyłąc
   assert.match(r('moduly/szkielet/src/ekrany/inspekcja/Formularz.vue'),/id="sheetRead"/);
   assert.match(r('app/android/app/src/main/AndroidManifest.xml'),/android:name="\.ModelService"[\s\S]*foregroundServiceType="specialUse"/);
   assert.match(r('app/android/app/src/main/java/com/oest/inspekcje/ModelPlugin.kt'),/finally \{ if \(fgs\) ModelService\.stop\(\) \}/);});
+test('Po „Wyślij” w każdej inspekcji: zamknij zlecenie Vantify / dodaj raport bez zamykania / tylko wyślij (PROD-057)',()=>{
+  const fs=require('node:fs'),path=require('node:path'),r=p=>fs.readFileSync(path.join(__dirname,'../..',p),'utf8'),k=r('inspekcje/vantify-klocek.js');
+  assert.match(r('inspekcje/i-kolejka.js'),/if \(po\) OESTVantifyKlocek\.poWyslaniu\(it0, mailState\(it0\), function \(\) \{ \$\("finishIns"\)\.click\(\); \}/);
+  ['zamknij','dodaj','gotowa','nic'].forEach(v=>assert.match(k,new RegExp("wartosc: '"+v+"'")));
+  assert.match(k,/zamknij: v === 'zamknij'/);assert.match(r('app/www/reactive-vantify.js'),/o\.zamknij \? \{ op: 'close'[^}]*\} : \{ op: 'sheet'/);});
