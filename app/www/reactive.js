@@ -240,16 +240,18 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
     urlMap.forEach((u,id)=>{if(!nowe.has(id))URL.revokeObjectURL(u);});urlMap=nowe;dowody=ev;emit();}
   /* zakończone zadanie = historia: notatki tylko do odczytu (odsłuch + PL/EN), bez poprawiania i usuwania (przegląd Codex #113) */
   /* zwinięta sekcja info pokazuje, co ma: „🎤 N” (notatki + dawne nagrania przy starcie) i „📷 N” (zdjęcia przed przy starcie, po przy końcu) – nic się nie chowa bez śladu */
+  /* plakietka liczy się dynamicznie (Grzegorz 05/12/2026: po usunięciu notatki zostawała stara liczba): każda zmiana notatek tej karty w module (dodanie, usunięcie, połączenie) = liczniki od nowa */
+  w.OESTNotatki?.on?.(k=>{if(draft&&k&&[ntScope(),ntEnd(),ntRec(),ntInfo()].includes(k))liczniki();});
   function liczniki(){if(!draft||!isForm())return;const N=w.OESTNotatki;
     if(closedJob()){for(const id of ['start','end']){const k=id==='start'?ntScope():ntEnd();if(k&&N?.summary)N.summary(k).then(r=>{if(zamkn[id]!==r.all){zamkn[id]=r.all;emit();}},()=>{});}return;}
     for(const id of ['start','end','rec','info']){const k=id==='start'?ntScope():id==='rec'?ntRec():id==='info'?ntInfo():ntEnd(),old=id==='start'?(draft.audioMediaIds||[]).length:0,ph=id==='rec'||id==='info'?0:(draft[id==='start'?'beforeMediaIds':'afterMediaIds']||[]).length;
       const show=n=>{const t=[n?'🎤 '+n:'',ph?'📷 '+ph:''].filter(Boolean).join(' · ');if(licz[id]!==t){licz[id]=t;emit();}};if(k&&N?.summary)N.summary(k).then(r=>show((r.all||0)+old),()=>show(old));else show(old);}}
-  /* notatki zakończonego zadania: tylko odczyt (odsłuch + PL/EN) */function notatkiZamkniete(id){const k=id==='end'?ntEnd():ntScope();if(!k||!w.OESTNotatki)return;w.OESTNotatki.open(k,{title:draft?.title||draft?.uiTitle||'Reactive',readonly:true}).then(liczniki);}
+  /* notatki zakończonego zadania: tylko odczyt (odsłuch + PL/EN) */function notatkiZamkniete(id){const k=id==='end'?ntEnd():ntScope();if(!k||!w.OESTNotatki)return;w.OESTNotatki.open(k,{title:draft?.title||draft?.uiTitle||'Reactive',readonly:true});}
   /* pole „Raport (EN)” pokazuje tekst po angielsku (to samo co podgląd i wysyłka), nie polski z pól karty */
   function fillEnReport(){if(!draft||draft.reportEdited||zakladka!=='zamkniecie')return;const d=draft,sig=JSON.stringify(draft);if(enRap.klucz===sig)return;enRap={klucz:sig,tekst:''};Promise.all([vtEn(),enVoice()]).then(([en,v])=>{if(draft===d&&!draft.reportEdited&&enRap.klucz===sig){enRap.tekst=C.details({...en,...v,reportText:''});emit();}},()=>{});}
   /* pasek notatek „info na start” / „info na koniec” (czesci/Notatki.vue): opcje z modułu */
   function notatki(id){const field=id==='end'?'endNote':id==='rec'?'recNote':id==='info'?'infoNote':'note';return {icons:true,scope:id==='end'?ntEnd:id==='rec'?ntRec:id==='info'?ntInfo:ntScope,tekst:()=>draft?.[field]||'',ctx:()=>draft?.title||draft?.uiTitle||'Reactive',join:L('✨ Połącz notatki w tekst','✨ Combine notes into the text'),ok:L('Wstaw','Insert'),
-    onSaved:()=>{pristine='';message(L('Notatka zapisana. Tekst po angielsku zrobi się sam — stuknij ikonkę, żeby zobaczyć.','Note saved. The English text is made automatically — tap the icon to see it.'));liczniki();},onError:e=>message(e.message),
+    onSaved:()=>{pristine='';message(L('Notatka zapisana. Tekst po angielsku zrobi się sam — stuknij ikonkę, żeby zobaczyć.','Note saved. The English text is made automatically — tap the icon to see it.'));},onError:e=>message(e.message),
     onJoin:text=>{if(!draft)return;const v=String(draft[field]||'');draft[field]=v.trim()?v.trim()+'\n\n'+text:text;render();return persist().then(()=>message(L('Wstawione. Możesz poprawić ręcznie.','Inserted. You can edit it by hand.')));}};}
   /* „Z galerii”: systemowy wybór plików (bez własnego pola na ekranie) */
   function przyjmijZdjecia(files,phase,zGalerii=false){return run(async()=>{if(zGalerii)await askDate(files);for(const file of files)await addPhoto(file,phase);await renderEvidence();});}
