@@ -553,10 +553,10 @@
   /* daty do Vantify: start = pierwsze zdjęcie przed, koniec = ostatnie zdjęcie po (jak Job Sheet); nie wcześniej niż założenie, nie w przyszłości */
   function clampDay(d, from) { const now = new Date(), f = from ? new Date(from) : null; if (!(d instanceof Date) || isNaN(d) || d > now) d = now; if (f && !isNaN(f) && d < f) d = new Date(Math.min(now, +f + 60000)); return d; }
   /* zlecenie w Chrome (Grzegorz 03/12/2026) albo w oknie Vantify w OEST (Grzegorz 05/12/2026: okno OEST bez pola adresu, a tylko ono
-     nagrywa „Zbadaj”): stuknięcie w klocek zlecenia z numerem → wybór Chrome / Okno OEST → zlecenie (ten sam adres – jobHash). Wynik: tekst do pokazania albo '' */
+     nagrywa „Zbadaj”): stuknięcie w klocek zlecenia z numerem → wybór „Otwórz w Chrome” / „Otwórz w apce” / „Nie” (Grzegorz 05/12/2026) → zlecenie (ten sam adres – jobHash). Wynik: tekst do pokazania albo '' */
   async function przegladarka(d, L) {
     const id = d?.vantify?.id; if (!id) return '';
-    const gdzie = w.OESTOkna?.wybor ? await w.OESTOkna.wybor({ tytul: 'Vantify #' + id, opcje: [{ tekst: L('Chrome', 'Chrome'), wartosc: 'chrome' }, { tekst: L('Okno OEST (nagrywa „Zbadaj”)', 'OEST window (records “Explore”)'), wartosc: 'oest' }] }) : null;
+    const gdzie = w.OESTOkna?.wybor ? await w.OESTOkna.wybor({ tytul: 'Vantify #' + id, opcje: [{ tekst: L('Otwórz w Chrome', 'Open in Chrome'), wartosc: 'chrome' }, { tekst: L('Otwórz w apce', 'Open in the app'), wartosc: 'oest' }], anuluj: L('Nie', 'No') }) : null;
     if (!gdzie) return '';
     const P = plugin(); if (!P) return L('To działa w telefonie.', 'This works on the phone.');
     if (gdzie === 'oest') { try { await P.open({ lang: L('pl', 'en'), hash: jobHash(id, 'status') }); return ''; } catch (e) { return L('Nie udało się otworzyć okna Vantify.', 'Could not open the Vantify window.'); } }
