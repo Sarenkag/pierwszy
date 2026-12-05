@@ -1,7 +1,7 @@
 <!-- Lista kroków dłuższej operacji (Grzegorz 29/11/2026: „wyskakuje tabelka… łączę z Dyskiem – tik na zielono… zadanie ukończone, sukces”):
      JEDNA dla całej apki. Okienko (Okno.vue przez OESTCzesci.kroki). Wygląd (Grzegorz 05/12/2026): tekst kroku po lewej, status w jednej
      kolumnie po prawej – w trakcie kółko, zrobiony zielony ✓, ostatni krok udanej operacji zielone „Done”, błąd czerwony ✗ z powodem pod spodem;
-     cytat (np. treść notatki) w drugiej linii, szary, ucięty do jednej linii (kursywa: Ionic nie ma klasy, czeka na decyzję). Na dole wynik. Bez przycisków: na końcu okienko zostaje,
+     cytat (np. treść notatki) w drugiej linii, szary, ucięty do jednej linii (bez kursywy i bez kropek – decyzja Grzegorza 05/12/2026). Na dole wynik. Bez przycisków: na końcu okienko zostaje,
      a jedno stuknięcie w ekran je zamyka (zdarzenie „stuk”; Wstecz zamyka zawsze, praca idzie dalej w tle).
      kontroler: { dane() → { kroki: [{ tekst, stan: 'trwa'|'ok'|'blad', opis, cytat, done }], koniec: null | { ok, tekst }, zamknij }, na(fn) }. -->
 <template>
