@@ -9,7 +9,7 @@
 //   OESTCzesci.ladowanie.show(tekst) / .hide() / .inline(el, tekst) / .ring()   kółko „pracuję” (ion-loading / ion-spinner)
 //   OESTCzesci.okno(nazwa, kontroler, o)             OESTOkna.okno z częścią i kontrolerem (lista notatek, propozycja, odczyt)
 //   OESTCzesci.sluchacze(dane)                       { na, emit } dla kontrolera modułu (emit = powiadom część Vue o nowych danych)
-//   OESTCzesci.kroki(tytul)                          okienko z listą kroków dłuższej operacji (kółko → ✓ / ✗) → { start, krok, gotowe, blad, zamknij }
+//   OESTCzesci.kroki(tytul)                          okienko z listą kroków dłuższej operacji (kółko → ✓ / Done / ✗) → { start(t, cytat), krok(t, fn, cytat), gotowe, blad, zamknij }
 import { createApp, h, markRaw } from 'vue';
 import { modalController, loadingController, IonSpinner } from '@ionic/vue';
 import { uzyjIonic } from './ionic.js';
@@ -106,20 +106,21 @@ export function zainstaluj(w, OESTOkna, T) {
   // const k = OESTCzesci.kroki(tytuł);  await k.krok('Tworzę PDF', async () => …);  k.start('Wysyłam…');  k.gotowe('Wysłane.')  / k.blad('Brak internetu.')
   // Okienko otwiera się dopiero przy pierwszym kroku (pytania i podgląd przed pracą nie są przykryte; anulowanie przed pracą = brak okienka).
   // krok(): kółko → ✓; wyjątek → ✗ z powodem przy tym kroku i ten sam wyjątek dalej (wołający przerywa). start(): nowy krok bez funkcji
-  // (poprzedni dostaje ✓). zamknij(): okienko znika (np. anulowane w połowie). Na końcu „Zamknij”; Wstecz zamyka zawsze, praca idzie dalej w tle.
+  // (poprzedni dostaje ✓). zamknij(): okienko znika (np. anulowane w połowie). Na końcu okienko zostaje, jedno stuknięcie w ekran je zamyka; Wstecz zamyka zawsze, praca idzie dalej w tle.
   // Pytanie w trakcie pracy (np. „Dosłać brakujące?”) chowa okienko kroków na swój czas (OESTOkna.okno ustepuje) – nigdy dwa okienka naraz.
   let krokiOtwarte = 0; // okienko kroków na ekranie → kółko „pracuję” (ladowanie.show) się nie pokazuje, kroki mówią to samo
   function kroki(tytul) {
     const stan = { kroki: [], koniec: null, zamknij: false };
     const s = sluchacze(() => stan);
     let otwarte = false, problem = '';
-    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, ok: T('Zamknij', 'Close'), anuluj: false, ustepuje: true }).catch(() => {}).finally(() => { krokiOtwarte--; }); };
+    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, anuluj: false, ustepuje: true }).catch(() => {}).finally(() => { krokiOtwarte--; }); };
     const biezacy = () => stan.kroki.find(k => k.stan === 'trwa');
     const opisBledu = e => { const m = String((e && e.message) || e || '').trim(); return /^[A-Z][A-Z0-9_]{3,}$/.test(m) && w.OESTBledy ? w.OESTBledy.text(e) : m || T('Nie udało się.', 'It did not work.'); }; // kod błędu (np. GOOGLE_SETUP) → zdanie z moduly/bledy
     const api = {
-      start(t) { const b = biezacy(); if (b) b.stan = 'ok'; const k = { tekst: String(t).replace(/…$/, ''), stan: 'trwa', opis: '' }; stan.kroki.push(k); otworz(); s.emit(); return k; },
-      async krok(t, fn) {
-        const k = api.start(t);
+      // cytat (opcjonalnie): druga linia kroku, np. treść wysyłanej notatki (Grzegorz 05/12/2026)
+      start(t, cytat) { const b = biezacy(); if (b) b.stan = 'ok'; const k = { tekst: String(t).replace(/…$/, ''), stan: 'trwa', opis: '', cytat: String(cytat || '').replace(/\s+/g, ' ').trim() }; stan.kroki.push(k); otworz(); s.emit(); return k; },
+      async krok(t, fn, cytat) {
+        const k = api.start(t, cytat);
         try { const v = await fn(); k.stan = 'ok'; s.emit(); return v; }
         catch (e) { k.stan = 'blad'; k.opis = opisBledu(e); s.emit(); throw e; }
       },
@@ -129,7 +130,8 @@ export function zainstaluj(w, OESTOkna, T) {
       uwaga(t) { let b = biezacy(); if (!b) { b = { tekst: opisBledu(t), stan: 'blad', opis: '', zUwagi: true }; stan.kroki.push(b); } else { b.stan = 'blad'; b.opis = opisBledu(t); } problem = opisBledu(t); otworz(); s.emit(); },
       ostatniProblem: () => problem,
       odhacz() { const b = biezacy(); if (b) { b.stan = 'ok'; s.emit(); } }, // bieżący krok zrobiony, następny jeszcze nie ruszył (np. pytanie)
-      gotowe(t) { const b = biezacy(); if (b) b.stan = 'ok'; stan.koniec = { ok: true, tekst: t || T('Gotowe.', 'Done.') }; otworz(); s.emit(); },
+      // udana operacja: ostatni zrobiony krok dostaje „Done” zamiast ✓ (Grzegorz 05/12/2026: ptaszek, na końcu Done)
+      gotowe(t) { const b = biezacy(); if (b) b.stan = 'ok'; const o = stan.kroki[stan.kroki.length - 1]; if (o && o.stan === 'ok') o.done = true; stan.koniec = { ok: true, tekst: t || T('Gotowe.', 'Done.') }; otworz(); s.emit(); },
       // ten sam tekst co uwaga (uwaga → ostatniProblem → blad) tylko raz, w wyniku na dole (Grzegorz 05/12/2026: „Update zdjęć”, „Update notatek”):
       // opis kroku znika (krok zostaje z samym ✗), a wiersz, który uwaga sama dodała (bez bieżącego kroku), wypada
       blad(t) { const b = biezacy(), m = opisBledu(t); if (b) { b.stan = 'blad'; } stan.kroki = stan.kroki.filter(k => !(k.zUwagi && k.tekst === m)); stan.kroki.forEach(k => { if (k.opis === m) k.opis = ''; }); stan.koniec = { ok: false, tekst: m }; otworz(); s.emit(); },

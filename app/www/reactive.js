@@ -25,7 +25,7 @@
      dłuższa akcja = okienko z krokami. Komunikaty z „…” na końcu to kroki, ok() = zielone „Gotowe”, inny komunikat = ✗ przy kroku z powodem. Okienko otwiera
      się przy pierwszym kroku (pytania przed pracą nie są przykryte); akcja bez kroków i bez wyniku (np. Anuluj) – okienko znika. */
   let KR=null;
-  function krokMsg(text){if(!KR)return message(text);if(!text)return KR.odhacz();if(/…$/.test(text))return KR.start(text);KR.uwaga(text);}
+  function krokMsg(text,cytat){if(!KR)return message(text);if(!text)return KR.odhacz();if(/…$/.test(text))return KR.start(text,cytat);KR.uwaga(text);}/* cytat: druga linia kroku, np. treść notatki (Grzegorz 05/12/2026) */
   function okMsg(text){if(KR)KR.gotowe(text);else message(text);}
   /* zapis szkicu przed akcją: zacięty zapis widać jako krok z czasem granicznym (29/11/2026: przyciski „nic nie reagowały”, aż do restartu) */
   async function czekajNaZapis(K){let pokaz=setTimeout(()=>K.start(L('Kończę zapis szkicu…','Finishing the draft save…')),1500),stop;

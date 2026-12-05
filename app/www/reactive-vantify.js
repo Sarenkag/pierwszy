@@ -245,7 +245,7 @@
     for (const m of list) {
       const text = m.id === 'rec' ? recText(m.tekst) : m.id === 'info' ? infoText(m.tekst) : String(m.tekst).trim(), prev = m.dopisek ? null : (x.draft.vantify.notes || {})[m.id];
       /* przed każdą wysyłką odczyt wiadomości przy zleceniu (Grzegorz 05/12/2026: bez duplikatów): ten sam tekst już jest = ✓ i nie idzie drugi raz; zgubiona odpowiedź = sprawdzamy tekst poprzedniej próby */
-      x.message(L('Sprawdzam, co już jest w Vantify: ', 'Checking what is already in Vantify: ') + m.etykieta + '…');
+      x.message(L('Sprawdzam, czy jest już w Vantify: ', 'Checking whether it is already in Vantify: ') + m.etykieta + '…');
       let byl = false;
       for (const t of [...new Set([text, prev?.sentAt && !prev.at ? prev.text : ''].filter(Boolean))]) {
         const c = await act(P, { op: 'status', ids: [v.id], messageText: t }), j2 = c.status === 'ok' ? (c.jobs || [])[0] : null;
@@ -254,7 +254,7 @@
       }
       if (byl) { juz++; continue; }
       if (!m.dopisek) await save(m.id, { text, sentAt: new Date().toISOString(), ...(m.ids ? { ids: m.ids } : {}) }); else await dop(m.id, { text, ids: m.dopisek, sentAt: new Date().toISOString() });
-      x.message(L('Wysyłam do Vantify: ', 'Sending to Vantify: ') + m.etykieta + '…');
+      x.message(L('Dodaję notatkę: ', 'Adding the note: ') + m.etykieta + '…', text);
       const r = await act(P, { op: 'update', id: v.id, text, summary: v.summary || '', anyStatus: true });
       if (r.status === 'nowzor' && r.built) {
         /* wbudowany wzór odrzucony przez Vantify (4xx): okno Vantify z tekstem do skopiowania, apka uczy się i następne wysyła sama */
