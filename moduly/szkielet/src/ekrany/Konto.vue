@@ -11,7 +11,7 @@
         <ion-note>{{ T('Synchronizacja: ', 'Sync: ') }}<strong>{{ d.sync }}</strong></ion-note>
       </ion-item>
       <ion-item lines="none">
-        <ion-note>{{ T('Połączenia Google są osobne od logowania. Zapisany podpis i kontakty pozostają na telefonie; używaj blokady ekranu systemu.', 'Google service connections are separate from sign-in. Signature and contacts remain on this phone; use the system screen lock.') }}</ion-note>
+        <ion-note>{{ T('Połączenia Google są osobne od logowania. Zapisany podpis i kontakty synchronizują się przez Twój Dysk Google. Używaj blokady ekranu systemu.', 'Google service connections are separate from sign-in. Your saved signature and contacts sync through your Google Drive. Use the system screen lock.') }}</ion-note>
       </ion-item>
       <ion-button expand="block" fill="outline" @click="rozlacz">{{ T('Rozłącz sesje usług Google', 'Disconnect Google service sessions') }}</ion-button>
       <ion-button expand="block" fill="outline" @click="S.kontoWyloguj()">{{ T('Wyloguj z aplikacji', 'Sign out') }}</ion-button>

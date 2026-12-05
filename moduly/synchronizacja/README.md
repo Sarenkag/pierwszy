@@ -41,7 +41,7 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
 | `zdjecia`, `zdjecia-ustawienia` | `moduly/zdjecia` | rekord bez pliku; plik pobierany raz z kopii w folderze OEST (driveId); usunięcie z innego urządzenia nie kasuje jedynej kopii pliku; ustawienia bez folderu i czasu wysyłki |
 | `notatki` | `moduly/notatki` | notatki + nagrania |
 | `raporty` | `moduly/raporty` | wpis raportu, który był już na Dysku, bez plików (otwiera się z Dysku); niewysłana poprawka nie jest zastępowana |
-| `pytania` | `questions-store.js` | po id elementów |
+| `pytania` | `questions-store.js` | po id elementów; te same propozycje dodane na obu urządzeniach (różne id) scalane w jedną kopię (`mergeDuplicates` w `questions-core.js`) |
 | `power-trace`, `klucze` | `powertrace-store.js`, `keys-store.js` | po id elementów; zdjęcia jako osobne pliki (`plikiOsobno`, id = sha256 treści) |
 | `ustawienia` | `app/www/settings-store.js` | bez konta, licznika zmian, starego profilu, kalendarza telefonu (id, konto) i modeli AI |
 

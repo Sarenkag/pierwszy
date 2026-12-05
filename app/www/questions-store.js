@@ -14,10 +14,11 @@
     return {read,change,exportJSON,checkBackup,importBackup};
   }
   /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026): sekcje i pytania (po id), wybory i reszta pól. Dane z innego
-     urządzenia przechodzą to samo sprawdzenie co zapis (validate); otwarte Pytania wczytują się od nowa (ten sam kanał co między kartami). */
+     urządzenia przechodzą to samo sprawdzenie co zapis (validate); te same propozycje z dwóch urządzeń (różne id) scala Q.mergeDuplicates;
+     otwarte Pytania wczytują się od nowa (ten sam kanał co między kartami). */
   (function(){const S=globalThis.OESTSynchronizacja;if(!S)return;const b=browserBackend();
     const own=()=>{const U=globalThis.OESTSettings,x=U?String(U.get().owner||''):'';if(!x)throw Error('QUESTIONS_ACCOUNT');return x;};
-    S.dokument('pytania',{czytaj:()=>b.read(own()),zmien:async fn=>{const id=own();await b.update(id,old=>{const s=old||Q.empty();fn(s);s.revision=(s.revision||0)+1;return Q.validate(s,globalThis.OEST_PPM);});if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel(Q.SCHEMA);c.postMessage({owner:id});c.close();}},
+    S.dokument('pytania',{czytaj:()=>b.read(own()),zmien:async fn=>{const id=own();let scalone=0;await b.update(id,old=>{const s=old||Q.empty();fn(s);scalone=Q.mergeDuplicates(s);s.revision=(s.revision||0)+1;return Q.validate(s,globalThis.OEST_PPM);});if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel(Q.SCHEMA);c.postMessage({owner:id});c.close();}/* scalone kopie z dwóch urządzeń: usunięcie zbędnych id jedzie na Dysk przy następnej synchronizacji */if(scalone)zgloszenie();},
       tablice:['sections','questions'],mapy:['selections'],pomin:['revision']});})();
   return {createRepository};
 });
