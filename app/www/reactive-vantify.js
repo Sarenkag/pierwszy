@@ -552,12 +552,14 @@
   }
   /* daty do Vantify: start = pierwsze zdjęcie przed, koniec = ostatnie zdjęcie po (jak Job Sheet); nie wcześniej niż założenie, nie w przyszłości */
   function clampDay(d, from) { const now = new Date(), f = from ? new Date(from) : null; if (!(d instanceof Date) || isNaN(d) || d > now) d = now; if (f && !isNaN(f) && d < f) d = new Date(Math.min(now, +f + 60000)); return d; }
-  /* zlecenie w Chrome (Grzegorz 03/12/2026): stuknięcie w klocek zlecenia z numerem → pytanie Tak/Nie → nowa karta Chrome z tym zleceniem
-     (ten sam adres co okno Vantify w apce – jobHash). Wynik: tekst do pokazania albo '' */
+  /* zlecenie w Chrome (Grzegorz 03/12/2026) albo w oknie Vantify w OEST (Grzegorz 05/12/2026: okno OEST bez pola adresu, a tylko ono
+     nagrywa „Zbadaj”): stuknięcie w klocek zlecenia z numerem → wybór Chrome / Okno OEST → zlecenie (ten sam adres – jobHash). Wynik: tekst do pokazania albo '' */
   async function przegladarka(d, L) {
     const id = d?.vantify?.id; if (!id) return '';
-    if (!await ask({ title: 'Vantify #' + id, text: L('Otworzyć to zlecenie w nowej przeglądarce Chrome?', 'Open this job in a new Chrome browser?'), ok: L('Tak', 'Yes'), cancel: L('Nie', 'No') })) return '';
+    const gdzie = w.OESTOkna?.wybor ? await w.OESTOkna.wybor({ tytul: 'Vantify #' + id, opcje: [{ tekst: L('Chrome', 'Chrome'), wartosc: 'chrome' }, { tekst: L('Okno OEST (nagrywa „Zbadaj”)', 'OEST window (records “Explore”)'), wartosc: 'oest' }] }) : null;
+    if (!gdzie) return '';
     const P = plugin(); if (!P) return L('To działa w telefonie.', 'This works on the phone.');
+    if (gdzie === 'oest') { try { await P.open({ lang: L('pl', 'en'), hash: jobHash(id, 'status') }); return ''; } catch (e) { return L('Nie udało się otworzyć okna Vantify.', 'Could not open the Vantify window.'); } }
     try { await P.chrome({ url: 'https://savillsuk.cafm.vantify.com/' + jobHash(id, 'status') }); return ''; } catch (e) { return L('Nie udało się otworzyć Chrome.', 'Could not open Chrome.'); }
   }
   w.OESTReactiveVantify = { przegladarka, odswiez, przyciski, nazwaEn, wyslane, open, close, sheet, bot, check, zdjecia, notatki, state, photosMissing, sprawdza, nieDotarlo, dzwonek, pilnujTeraz: () => pilnuj(0), clampDay, groupOrder, raport, UPDATE_TEXT };
