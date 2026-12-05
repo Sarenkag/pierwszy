@@ -22,6 +22,7 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
   Notatki, zdjęcia, wpisy i zlecenia to osobne rekordy (po id), więc z dwóch urządzeń się sumują. Usunięcie jedzie jako
   znacznik i nie kasuje cudzej nowszej zmiany. Pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika.
 - Ustawienia → Konto: „Synchronizacja: dd/mm/rrrr gg:mm” (czas ostatniej udanej synchronizacji).
+- Dolny pasek (`moduly/szkielet/src/czesci/PasekWysylki.vue`): kropka „● Dysk” jak „● Dane” – zielona / żółta / czerwona + „Limit synchronizacji na dziś”.
 - Zdarzenie `oest:synchronizacja` `{ ostatnia, lampka, dane }`: `lampka` = `ok` (wszystko na Dysku) / `czeka` (zmiany
   niewysłane, też bez sieci) / `limit` (dzienny limit); `dane` = magazyny zmienione z innego urządzenia – ekrany Vue liczą
   dane od nowa (szkielet podnosi `wersja`), Reactive (lista), Hand over, Klucze i Power trace wczytują się od nowa, gdy nie
