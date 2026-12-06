@@ -30,7 +30,7 @@
     SHARE_ATTACHMENTS_UNAVAILABLE: ['Ten telefon nie udostępnia załączników z apki.', 'This phone cannot share attachments from the app.'],
     MAILTO_TOO_LONG: ['Wiadomość jest za długa dla aplikacji poczty.', 'Message is too long for the mail app.'],
     // mowa → tekst (notatki głosowe, moduly/notatki/glos.js): model Parakeet z folderu Modele (Grzegorz 28/11/2026)
-    SPEECH_MODEL_MISSING: ['Brak modelu mowy w folderze Modele (parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm). Tekst możesz wpisać w „Popraw”.', 'The speech model is missing from the Modele folder (parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm). You can type the text in “Edit”.'],
+    SPEECH_MODEL_MISSING: ['Brak modelu mowy w folderze Modele (parakeet_tdt_0.6b_pl_5s_i8_stateful.litertlm). Tekst możesz wpisać w „Popraw”.', 'The speech model is missing from the Modele folder (parakeet_tdt_0.6b_pl_5s_i8_stateful.litertlm). You can type the text in “Edit”.'],
     SPEECH_FILES_ACCESS: ['OEST nie ma zgody „Dostęp do wszystkich plików”, więc nie widzi modelu mowy w folderze Modele. Ustawienia → AI.', 'OEST has no “All files access”, so it cannot see the speech model in the Modele folder. Settings → AI.'],
     SPEECH_EMPTY: ['Nie rozpoznano słów w tym nagraniu. Odsłuchaj je — jeśli mowa jest słyszalna, nagraj jeszcze raz, mówiąc bliżej telefonu.', 'No words recognised in this recording. Listen to it — if speech is audible, record again closer to the phone.'],
     AUDIO_SILENT: ['To nagranie jest puste albo prawie ciche — mikrofon nic nie złapał. Nagraj jeszcze raz.', 'This recording is empty or almost silent — the microphone caught nothing. Record again.'],
