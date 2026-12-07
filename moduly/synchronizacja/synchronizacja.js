@@ -140,9 +140,12 @@
   // ---------- scalanie po polach (przegląd 07/12/2026, pkt 7): ten sam rekord zmieniony na dwóch urządzeniach ----------
   // b = wersja, którą oba urządzenia ostatnio miały wspólnie (ostatni znany stan Dysku), l = tutaj, r = z innego urządzenia.
   // Pole zmienione tylko po jednej stronie bierze tę zmianę; to samo pole zmienione po obu stronach – nowsza zmiana (lWygrywa).
-  // Obiekty – po kluczach; tablice elementów z id – po id; inne tablice tej samej długości – po pozycji; pliki ($oest…) w całości.
+  // Obiekty – po kluczach; tablice elementów z tożsamością (id albo zid – zdjęcia) – po niej; tablice bez tożsamości (odpowiedzi
+  // na pytania: pozycja = pytanie) tej samej długości – po pozycji; tablice z tożsamością tylko u części elementów i pliki ($oest…) – w całości.
   function zwykly(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).some(function (k) { return k.charAt(0) === '$'; }); }
-  function zIdami(a) { return Array.isArray(a) && a.every(function (x) { return x && typeof x === 'object' && !Array.isArray(x) && (typeof x.id === 'string' || typeof x.id === 'number'); }); }
+  function tozsamosc(x) { var v = x && typeof x === 'object' && !Array.isArray(x) ? (x.id != null ? x.id : x.zid) : null; return typeof v === 'string' || typeof v === 'number' ? 'i' + v : null; }
+  function zIdami(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) !== null; }); }
+  function bezIdow(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) === null; }); }
   function scalPola(b, l, r, lWygrywa) {
     var sl = stabilny(l), sr = stabilny(r), sb = stabilny(b);
     if (sl === sr || sr === sb) return l;
@@ -154,15 +157,15 @@
       return o;
     }
     if (zIdami(b) && zIdami(l) && zIdami(r)) {
-      var mapa = function (a) { var m = {}; a.forEach(function (x) { m[String(x.id)] = x; }); return m; };
+      var mapa = function (a) { var m = {}; a.forEach(function (x) { m[tozsamosc(x)] = x; }); return m; };
       var mb = mapa(b), ml = mapa(l), mr = mapa(r), out = [], byl = {};
       (lWygrywa ? l.concat(r) : r.concat(l)).forEach(function (x) {
-        var id = String(x.id); if (byl[id]) return; byl[id] = 1;
+        var id = tozsamosc(x); if (byl[id]) return; byl[id] = 1;
         var v = scalPola(mb[id], ml[id], mr[id], lWygrywa); if (v !== undefined && v !== null) out.push(v);
       });
       return out;
     }
-    if (Array.isArray(b) && Array.isArray(l) && Array.isArray(r) && l.length === b.length && r.length === b.length) return l.map(function (x, i) { return scalPola(b[i], x, r[i], lWygrywa); });
+    if (bezIdow(b) && bezIdow(l) && bezIdow(r) && l.length === b.length && r.length === b.length) return l.map(function (x, i) { return scalPola(b[i], x, r[i], lWygrywa); });
     return lWygrywa ? l : r;
   }
   function wpisZ(v, t) { var s = stabilny(v); return { h: odcisk(s), t: t, n: s.length, w: v }; }

@@ -177,3 +177,15 @@ test('pkt 7: zmiana zrobiona tutaj w trakcie synchronizacji nie jest nadpisana, 
   assert.ok(D.dane.ins.foto instanceof Blob, 'plik dodany w trakcie dotarł na inne urządzenie');
   assert.strictEqual(await D.dane.ins.foto.text(), 'zdjecie');
 });
+
+test('pkt 7: zdjęcia (zid) scalane po tożsamości, nie po pozycji – zdjęcie nie dostaje cudzego punktu', () => {
+  const w = v => ({ h: S.stabilny(v), t: 0, n: S.stabilny(v).length, w: v });
+  const a = { zid: 'a', tap: 1 }, b = { zid: 'b', tap: 2 }, c = { zid: 'c', tap: 3 };
+  const B = { photos: [a, b] }, Lw = { photos: [b, c] }, Rw = { photos: [{ zid: 'a', tap: 5 }, b] };
+  const L = Object.assign(w(Lw), { t: 100 }), R = Object.assign(w(Rw), { t: 200 });
+  const wynik = S.scal({ k: { h: L.h, t: L.t, n: L.n } }, { k: Lw }, { v: 1, r: { k: R }, p: {} }, { k: w(B) }, 300);
+  const zdj = wynik.doLokalnie.k.photos;
+  assert.deepStrictEqual(zdj.find(x => x.zid === 'b'), b, 'zdjęcie b zostaje ze swoim punktem');
+  assert.deepStrictEqual(zdj.find(x => x.zid === 'c'), c, 'nowe zdjęcie z telefonu zostaje');
+  assert.ok(zdj.every(x => x.zid !== 'a' || x.tap === 5), 'a: usunięte tutaj albo z edycją z tabletu, nigdy z punktem innego zdjęcia');
+});
