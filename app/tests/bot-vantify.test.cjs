@@ -160,3 +160,13 @@ test("Mail „assigned” przed Job Sheetem (#3085206, 27/11/2026): brak Commenc
   const e = run2(24 * 3600e3 + 61 * 60e3); assert.equal(e.mails.length, 1); assert.match(e.mails[0].t, /zamknij ręcznie/); assert.match(e.mails[0].b, /przez dobę/);
   assert.equal(V2.posts().length, 0);
 });
+
+// przegląd kodu 07/12/2026, pkt 3: plik przy Complete ma documentDate cofniętą o 5 min jak przy attach (Vantify odrzuca datę „z przyszłości”)
+test("Complete: data pliku nie z przyszłości – 5 min wcześniej, pełna minuta (jak attach)", () => {
+  const A = require("../www/vantify-akcje.js"), teraz = Date.now();
+  const t = A.built("complete", {}), b = A.complete(t, { date: new Date(teraz), files: [{ title: "Job Sheet", href: "/files/1" }] });
+  assert.equal(b.files.length, 1);
+  assert.equal(b.files[0].documentDate, A.fmt(A.docDate(new Date(teraz)), t._date));
+  assert.equal(b.files[0].documentDate, A.attach(A.built("attach", {}), { date: new Date(teraz), href: "/files/1" }).documentDate);
+  assert.notEqual(b.files[0].documentDate, A.fmt(new Date(teraz), t._date), "nie bieżąca chwila");
+});

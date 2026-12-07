@@ -3,7 +3,7 @@
    podgląd Summary / Description do poprawy przed wysłaniem, zlecenie, potem przy zleceniu pliki: zdjęcie kartki, nasz Basic form (PDF), zdjęcia;
    „⚠ Vantify” dosyła brakujące. Stan zlecenia zapamiętany dla tej inspekcji i dnia – drugi raz tego samego nie założy.
    Typ włącza przycisk polem vantify: true (ppm.js). Strona podaje: $, T, zbuduj (buildAll), dzien (data → rrrr-mm-dd), blad (tekst błędu)
-   i stan() = { typ, tryb (tylko „one” – raport na urządzenie), ppm, data, raport (flushReport), blokada („Wyślij” zablokowane), zajete, szkic (klucz szkicu) }. */
+   i stan() = { typ, tryb (tylko „one” – raport na urządzenie), ppm, data, raport (flushReport), blokada („Wyślij” zablokowane), zajete, szkic (szkic + termin PPM: ta inspekcja w tym terminie) }. */
 (function (w) {
   'use strict';
   var o = null, draft = null, ostatni = '';
@@ -13,7 +13,7 @@
   function zapisz() {
     var s = o.stan();
     try {
-      if (draft.vantify && s.szkic && !draft.vantify.szkic) draft.vantify.szkic = s.szkic; // szkic, z którego założone (przenosiny przy zmianie daty)
+      if (draft.vantify && s.szkic && !draft.vantify.szkic) draft.vantify.szkic = s.szkic; // inspekcja (szkic + termin), z której założone – przenosiny przy zmianie daty
       if (draft.vantify) { w.localStorage.setItem(klucz(s), JSON.stringify(draft.vantify)); if (draft.vantify.priority) w.localStorage.setItem('oest-vt-prio', draft.vantify.priority); }
       else w.localStorage.removeItem(klucz(s));
     } catch (e) {}

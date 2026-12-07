@@ -354,7 +354,8 @@
         if (Object.keys(doLok).length) {
           // pkt 7: rekord zmieniony tutaj w trakcie tej synchronizacji nie jest nadpisywany – zmiana z innego urządzenia scalana z nim po polach
           var moje2 = a.plikiOsobno ? {} : null, teraz = await koduj((await a.odczyt()) || {}, moje2);
-          if (moje2) Object.keys(moje2).forEach(function (id) { if (!mapa[id]) mapa[id] = moje2[id]; });
+          // pliki dodane tutaj w trakcie synchronizacji idą na Dysk razem z resztą (scalony rekord może się do nich odnosić)
+          if (moje2) Object.keys(moje2).forEach(function (id) { if (!mapa[id]) mapa[id] = moje2[id]; if (moje && !moje[id]) moje[id] = moje2[id]; });
           for (var k2 in doLok) {
             if (stabilny(teraz[k2]) === stabilny(lok[k2])) continue;
             if (teraz[k2] === undefined || doLok[k2] === null || lok[k2] === undefined) { delete doLok[k2]; continue; } // następna synchronizacja wyśle nowszą zmianę stąd
