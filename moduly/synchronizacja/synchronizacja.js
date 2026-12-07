@@ -140,10 +140,14 @@
   // ---------- scalanie po polach (przegląd 07/12/2026, pkt 7): ten sam rekord zmieniony na dwóch urządzeniach ----------
   // b = wersja, którą oba urządzenia ostatnio miały wspólnie (ostatni znany stan Dysku), l = tutaj, r = z innego urządzenia.
   // Pole zmienione tylko po jednej stronie bierze tę zmianę; to samo pole zmienione po obu stronach – nowsza zmiana (lWygrywa).
-  // Obiekty – po kluczach; tablice elementów z tożsamością (id albo zid – zdjęcia) – po niej; tablice bez tożsamości (odpowiedzi
+  // Obiekty – po kluczach; tablice elementów z tożsamością (id, zid – zdjęcia, questionId – pytania, każde pole „…Id”) – po niej; tablice bez tożsamości (odpowiedzi
   // na pytania: pozycja = pytanie) tej samej długości – po pozycji; tablice z tożsamością tylko u części elementów i pliki ($oest…) – w całości.
   function zwykly(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).some(function (k) { return k.charAt(0) === '$'; }); }
-  function tozsamosc(x) { var v = x && typeof x === 'object' && !Array.isArray(x) ? (x.id != null ? x.id : x.zid) : null; return typeof v === 'string' || typeof v === 'number' ? 'i' + v : null; }
+  function tozsamosc(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    var k = ['id', 'zid'].concat(Object.keys(x).filter(function (y) { return /Id$/.test(y); }).sort()).filter(function (y) { return typeof x[y] === 'string' || typeof x[y] === 'number'; })[0];
+    return k ? k + ':' + x[k] : null;
+  }
   function zIdami(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) !== null; }); }
   function bezIdow(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) === null; }); }
   function scalPola(b, l, r, lWygrywa) {
@@ -393,7 +397,15 @@
           noweZnaki[c2] = znakPlikow([wynik]); zapisane[c2] = nd; // Dysk oddaje czas zmiany i sumę: następnym razem bez pobierania
         }
         for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {});
-        for (var u = 0; u < usun.length; u++) await G.removeFile(usun[u]).catch(function () {}); // dawny „nazwa.json” – treść jest już w częściach
+        // dawny „nazwa.json” – treść jest już w częściach; usuwany tylko, gdy od odczytu nikt go nie zmienił (stara wersja apki na drugim
+        // urządzeniu mogła w tym czasie dopisać dane – wtedy zostaje i następna synchronizacja wczyta go znowu)
+        if (usun.length) {
+          var teraz2 = await listaFolderu(G);
+          for (var u = 0; u < usun.length; u++) {
+            var by = dawne.filter(function (f) { return f.id === usun[u]; })[0], jest = teraz2.filter(function (f) { return f.id === usun[u]; })[0];
+            if (jest && znakPlikow([jest]) && znakPlikow([jest]) === znakPlikow([by])) await G.removeFile(usun[u]).catch(function () {});
+          }
+        }
         // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
         Object.keys(w.przyjmij).forEach(function (k) { st.r[k] = w.przyjmij[k]; });
         st.wyslij = 0; st.zn = noweZnaki; st.zc = zapisane; delete st.znak; delete st.zd;

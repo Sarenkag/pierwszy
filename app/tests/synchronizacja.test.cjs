@@ -189,3 +189,32 @@ test('pkt 7: zdjęcia (zid) scalane po tożsamości, nie po pozycji – zdjęcie
   assert.deepStrictEqual(zdj.find(x => x.zid === 'c'), c, 'nowe zdjęcie z telefonu zostaje');
   assert.ok(zdj.every(x => x.zid !== 'a' || x.tap === 5), 'a: usunięte tutaj albo z edycją z tabletu, nigdy z punktem innego zdjęcia');
 });
+
+test('pkt 7: pytania (questionId) po zmianie kolejności – ustawienie zostaje przy swoim pytaniu', () => {
+  const w = v => ({ h: S.stabilny(v), t: 0, n: S.stabilny(v).length, w: v });
+  const a = { questionId: 'a', default: 'pass' }, b = { questionId: 'b', default: 'pass' };
+  const Lw = { items: [b, a] }, Rw = { items: [{ questionId: 'a', default: 'fail' }, b] };
+  const L = Object.assign(w(Lw), { t: 100 }), R = Object.assign(w(Rw), { t: 200 });
+  const wynik = S.scal({ k: { h: L.h, t: L.t, n: L.n } }, { k: Lw }, { v: 1, r: { k: R }, p: {} }, { k: w({ items: [a, b] }) }, 300);
+  const it = wynik.doLokalnie.k.items;
+  assert.equal(it.find(x => x.questionId === 'a').default, 'fail');
+  assert.equal(it.find(x => x.questionId === 'b').default, 'pass');
+});
+
+test('pkt 1: dawny „test.json” zmieniony przez starą wersję w trakcie migracji nie jest usuwany', async () => {
+  const G = dysk(), A = urzadzenie(G, { a: { x: 1 } });
+  await A.sync();
+  const folder = [...G.pliki.values()].find(f => f.name === 'OEST – dane').id, w = { y: 1 };
+  const stary = G.dodaj(folder, 'test.json', JSON.stringify({ v: 1, r: { s1: { h: 'h1', t: 5, n: 7, w } }, p: {} }));
+  const wyslij = G.uploadFile, zmien = G.updateFile;
+  let raz = false;
+  const wtracie = () => { if (!raz) { raz = true; stary.tresc = JSON.stringify({ v: 1, r: { s1: { h: 'h1', t: 5, n: 7, w }, s2: { h: 'h2', t: 6, n: 7, w: { y: 2 } } }, p: {} }); stary.czas += 1000; } };
+  G.uploadFile = async (...x) => { wtracie(); return wyslij(...x); };
+  G.updateFile = async (...x) => { wtracie(); return zmien(...x); };
+  await A.sync();
+  assert.ok(G.pliki.has(stary.id), 'plik zmieniony w trakcie zostaje');
+  G.uploadFile = wyslij; G.updateFile = zmien;
+  await A.sync();
+  assert.deepStrictEqual(A.dane.s2, { y: 2 }, 'dopisany rekord wczytany przy następnej synchronizacji');
+  assert.ok(!G.pliki.has(stary.id), 'potem usunięty');
+});
