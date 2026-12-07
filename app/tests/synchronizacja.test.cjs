@@ -199,6 +199,7 @@ test('pkt 7: pytania (questionId) po zmianie kolejności – ustawienie zostaje 
   const it = wynik.doLokalnie.k.items;
   assert.equal(it.find(x => x.questionId === 'a').default, 'fail');
   assert.equal(it.find(x => x.questionId === 'b').default, 'pass');
+  assert.deepStrictEqual(it.map(x => x.questionId), ['b', 'a'], 'kolejność zmieniona tylko tutaj zostaje');
 });
 
 test('pkt 1: dawny „test.json” zmieniony przez starą wersję w trakcie migracji nie jest usuwany', async () => {
