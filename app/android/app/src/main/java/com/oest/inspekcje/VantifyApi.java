@@ -69,8 +69,10 @@ final class VantifyApi {
             JSONObject b = new JSONObject(); b.put("username", l[0]); b.put("password", l[1]); b.put("source", "web");
             JSONObject r = send("POST", API + "/auth", null, b.toString(), null);
             int code = r.optInt("code");
-            if (code == 400 || code == 401 || code == 403 || code == 422) { VantifyLogin.markBad(c, ver); return err("bad"); }
-            if (code < 200 || code > 299) return code == 0 ? r : err("login");
+            String blad = bladAuth(code);
+            if ("bad".equals(blad)) { VantifyLogin.markBad(c, ver); return err("bad"); }
+            if ("brak".equals(blad)) return r;
+            if (blad != null) return err(blad);
             String t = new JSONObject(r.optString("text", "{}")).optString("token", "");
             if (t.isEmpty()) return err("login");
             token = t; tokenVer = ver; return null;
@@ -120,5 +122,16 @@ final class VantifyApi {
     private static String read(InputStream in) throws Exception {
         try (InputStream i = in) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return new String(o.toByteArray(), StandardCharsets.UTF_8); }
     }
+    // kod odpowiedzi POST /auth → null (zalogowano) | "bad" (hasło odrzucone: bez drugiej próby – ochrona przed blokadą konta) |
+    // "net" (awaria Vantify 5xx / 429: błąd chwilowy, następna próba później – jak bot; przegląd 07/12/2026, pkt 9) |
+    // "brak" (brak odpowiedzi, kod 0: wynik send bez zmian) | "login" (inna odpowiedź). Test: app/tests/vantify-api-auth.test.cjs
+    static String bladAuth(int code) {
+        if (code == 400 || code == 401 || code == 403 || code == 422) return "bad";
+        if (code >= 500 || code == 429) return "net";
+        if (code == 0) return "brak";
+        if (code < 200 || code > 299) return "login";
+        return null;
+    }
+
     private static JSONObject err(String e) { JSONObject o = new JSONObject(); try { o.put("code", 0); o.put("error", e); } catch (Exception x) {} return o; }
 }

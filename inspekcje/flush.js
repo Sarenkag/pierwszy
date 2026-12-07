@@ -145,7 +145,8 @@
   function kartka(W, tekst, daty) {
     var s = String(tekst || ""), a = s.indexOf("["), b = s.lastIndexOf("]"), lista;
     if (a < 0 || b < a) return null;
-    try { lista = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+    // liczby z kropką jako tekst, zanim JSON je skróci (7.50 → 7.5 nie przeszłoby formatu X.XX; przegląd 07/12/2026, pkt 2)
+    try { lista = JSON.parse(s.slice(a, b + 1).replace(/(:\s*)(-?\d+\.\d+)(?=\s*[,}\]])/g, '$1"$2"')); } catch (e) { return null; }
     if (!Array.isArray(lista)) return null;
     var klucz = function (x) { var m = /^\s*(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{2}|\d{4})\s*$/.exec(String(x == null ? "" : x)); return m ? +m[1] + "." + +m[2] + "." + m[3].slice(-2) : ""; };
     var wiersze = {};

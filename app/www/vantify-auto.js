@@ -16,9 +16,13 @@
     var V = w.OESTVantifyImport; if (!V || !native()) return;
     var st = V.state(), now = Date.now();
     if (st.at && now - st.at < EVERY && now >= st.at) return;
-    st.at = now; V.state(st);
+    // znacznik przed próbą (druga próba w tym czasie nie rusza); nieudana próba (brak sieci, błąd) go cofa – następne otwarcie apki
+    // pyta znowu, zamiast czekać 4 h (przegląd 07/12/2026, pkt 6)
+    var prev = st.at; st.at = now; V.state(st);
+    function cofnij() { var s3 = V.state(); s3.at = prev; V.state(s3); } // sync() wpisuje czas każdej odpowiedzi – po nieudanej wraca poprzedni
     return V.sync().then(function (r) {
       if (r.status === "ok") { try { V.zapiszPlan(V.apiPreview(r)); } catch (e) {} return; }
+      if (r.status !== "login") return cofnij();
       if (r.status === "login") {
         var s2 = V.state(); if (s2.askedLogin && now - s2.askedLogin < ASK_LOGIN && now >= s2.askedLogin) return;
         s2.askedLogin = now; V.state(s2);
@@ -28,7 +32,7 @@
         return ask({ title: "Vantify", text: L("Logowanie do Vantify wygasło (trwa 24 h). Zalogować się teraz, żeby apka pobrała nowe terminy? Możesz też zapisać login i hasło w Ustawienia → Vantify – wtedy apka loguje się sama.", "Your Vantify sign-in has expired (it lasts 24 h). Sign in now so the app can get new due dates? You can also save the login and password in Settings → Vantify – then the app signs in by itself."), ok: L("Zaloguj", "Sign in"), cancel: L("Później", "Later") })
           .then(function (yes) { if (yes) V.go("login"); });
       }
-    }).catch(function () {});
+    }).catch(function () { cofnij(); });
   }
   // statusy otwartych zleceń Reactive przy otwarciu apki (start i powrót na ekran), najwyżej co 5 min, niezależnie od pełnego pobrania co 4 h;
   // bez licznika w tle (Grzegorz 26/11/2026: „każde otwarcie apki”, „5 minut”)

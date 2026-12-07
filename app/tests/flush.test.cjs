@@ -117,3 +117,10 @@ test('Po „Wyślij” w każdej inspekcji: zamknij zlecenie Vantify / dodaj rap
   assert.match(r('inspekcje/i-kolejka.js'),/if \(po\) OESTVantifyKlocek\.poWyslaniu\(it0, mailState\(it0\), function \(\) \{ \$\("finishIns"\)\.click\(\); \}/);
   ['zamknij','dodaj','gotowa','nic'].forEach(v=>assert.match(k,new RegExp("wartosc: '"+v+"'")));
   assert.match(k,/zamknij: v === 'zamknij'/);assert.match(r('app/www/reactive-vantify.js'),/o\.zamknij \? \{ op: 'close'[^}]*\} : \{ op: 'sheet'/);});
+// przegląd kodu 07/12/2026, pkt 2: Gemma pisze pH/brom jako liczbę JSON – zero na końcu (7.50, 7.00) nie może zginąć w JSON.parse
+test('Water Feature: pH i brom jako liczba z zerem na końcu (7.50, 7.00) przechodzą format X.XX',()=>{
+  const W=P.forms.flush.WF.tydzien,daty=F.dni(new Date(2026,11,4),7);
+  const r=F.kartka(W,'[{"date":"04.12.26","c1":"yes","c2":"yes","c3":"yes","c4":7.50,"c5":7.00,"c6":12.4,"c7":"yes"}]',daty);
+  assert.deepEqual(r[6].map(x=>x.v),['yes','yes','yes','7.50','7.00','12','yes']);
+  assert.ok(r[6].every(x=>!x.sprawdz));
+});
