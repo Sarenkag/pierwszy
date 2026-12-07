@@ -43,6 +43,7 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
 | `raporty` | `moduly/raporty` | wpis raportu, który był już na Dysku, bez plików (otwiera się z Dysku); niewysłana poprawka nie jest zastępowana |
 | `pytania` | `questions-store.js` | po id elementów; te same propozycje dodane na obu urządzeniach (różne id) scalane w jedną kopię (`mergeDuplicates` w `questions-core.js`) |
 | `power-trace`, `klucze` | `powertrace-store.js`, `keys-store.js` | po id elementów; zdjęcia jako osobne pliki (`plikiOsobno`, id = sha256 treści) |
+| `plan-tb` | `app/www/plan-tb.js` | kropki na planie Tower B (gaśnice, urządzenia) – rekord = jedna kropka po id (07/12/2026) |
 | `ustawienia` | `app/www/settings-store.js` | bez konta, licznika zmian, starego profilu, kalendarza telefonu (id, konto) i modeli AI |
 
 Nigdy: logowanie i konto Google, tokeny (`oest.account`, `oest.gsess`), hasła i logowanie Vantify, modele Gemma/Parakeet,
