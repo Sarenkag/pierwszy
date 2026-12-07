@@ -3,16 +3,17 @@
    podgląd Summary / Description do poprawy przed wysłaniem, zlecenie, potem przy zleceniu pliki: zdjęcie kartki, nasz Basic form (PDF), zdjęcia;
    „⚠ Vantify” dosyła brakujące. Stan zlecenia zapamiętany dla tej inspekcji i dnia – drugi raz tego samego nie założy.
    Typ włącza przycisk polem vantify: true (ppm.js). Strona podaje: $, T, zbuduj (buildAll), dzien (data → rrrr-mm-dd), blad (tekst błędu)
-   i stan() = { typ, tryb (tylko „one” – raport na urządzenie), ppm, data, raport (flushReport), blokada („Wyślij” zablokowane), zajete }. */
+   i stan() = { typ, tryb (tylko „one” – raport na urządzenie), ppm, data, raport (flushReport), blokada („Wyślij” zablokowane), zajete, szkic (klucz szkicu) }. */
 (function (w) {
   'use strict';
-  var o = null, draft = null;
+  var o = null, draft = null, ostatni = '';
   function on(s) { return !!(o && w.OESTReactiveVantify && s.tryb === 'one' && s.typ && s.typ.flush && s.typ.flush.vantify); }
   function klucz(s) { return 'oest-vt-' + ((s.ppm && s.ppm.id) || s.typ.id || s.typ.flush.title) + '-' + o.dzien(s.data); }
   function wczytaj(s) { var d = {}; try { var t = w.localStorage.getItem(klucz(s)); if (t) d.vantify = JSON.parse(t); } catch (e) {} return d; }
   function zapisz() {
     var s = o.stan();
     try {
+      if (draft.vantify && s.szkic && !draft.vantify.szkic) draft.vantify.szkic = s.szkic; // szkic, z którego założone (przenosiny przy zmianie daty)
       if (draft.vantify) { w.localStorage.setItem(klucz(s), JSON.stringify(draft.vantify)); if (draft.vantify.priority) w.localStorage.setItem('oest-vt-prio', draft.vantify.priority); }
       else w.localStorage.removeItem(klucz(s));
     } catch (e) {}
@@ -27,9 +28,23 @@
       zapis: function (zmiany) { Object.keys(zmiany).forEach(function (k) { if (k.indexOf('oest-vt-') !== 0) return; try { if (zmiany[k] === null) w.localStorage.removeItem(k); else w.localStorage.setItem(k, String(zmiany[k])); } catch (e) {} }); }
     });
   })();
+  // zmiana daty w tym samym szkicu (przegląd 07/12/2026, pkt 5): założone zlecenie idzie za nową datą, a nie zostaje pod starą –
+  // przycisk nie pokaże znowu „Open Vantify” i drugi raz tego samego nie założy. Tylko stan założony z tego szkicu, nowa data bez stanu.
+  function przenies(s) {
+    if (!on(s)) return;
+    var k = klucz(s), stary = ostatni; ostatni = k;
+    if (!stary || stary === k || stary.slice(0, -10) !== k.slice(0, -10) || !s.szkic) return;
+    try {
+      var t = w.localStorage.getItem(stary), v = t && JSON.parse(t);
+      if (!v || v.szkic !== s.szkic || w.localStorage.getItem(k)) return;
+      w.localStorage.setItem(k, t); w.localStorage.removeItem(stary);
+    } catch (e) { return; }
+    var S = w.OESTSynchronizacja; if (S) S.zmiana('vantify-klocek');
+  }
   function render() {
     if (!o) return;
-    var s = o.stan(), b = o.$('vtBtn'); b.hidden = o.$('vtHint').hidden = !on(s); if (b.hidden) return; // bez klocka z Vantify ani przycisku, ani miejsca na komunikat
+    var s = o.stan(), b = o.$('vtBtn');
+    przenies(s); b.hidden = o.$('vtHint').hidden = !on(s); if (b.hidden) return; // bez klocka z Vantify ani przycisku, ani miejsca na komunikat
     draft = wczytaj(s);
     var V = w.OESTReactiveVantify, st = V.state(draft), v = draft.vantify || {}, nowe = st === 'none' || st === 'pending';
     b.disabled = nowe && s.blokada; // jak „Wyślij”: bez zdjęcia kartki i w trakcie zdjęć nie zakłada
@@ -98,6 +113,10 @@
       });
     }).catch(function (e) { return o && o.blad ? o.blad(e) : String(e); });
   }
-  function init(opt) { o = opt; o.$('vtBtn').addEventListener('click', klik); render(); }
+  function init(opt) {
+    o = opt; o.$('vtBtn').addEventListener('click', klik);
+    var dz = o.$('dzien'); if (dz) ['change', 'ionChange', 'ionValueChange'].forEach(function (ev) { dz.addEventListener(ev, render); }); // zmiana daty → przenosiny (pkt 5)
+    render();
+  }
   w.OESTVantifyKlocek = { init: init, render: render, opis: opis, poWyslaniu: poWyslaniu };
 })(window);

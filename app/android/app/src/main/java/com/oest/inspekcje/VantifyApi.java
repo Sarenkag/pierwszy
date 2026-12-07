@@ -70,6 +70,8 @@ final class VantifyApi {
             JSONObject r = send("POST", API + "/auth", null, b.toString(), null);
             int code = r.optInt("code");
             if (code == 400 || code == 401 || code == 403 || code == 422) { VantifyLogin.markBad(c, ver); return err("bad"); }
+            // awaria Vantify (5xx, 429) to nie wygasłe logowanie – błąd chwilowy, następna próba później (jak bot; przegląd 07/12/2026, pkt 9)
+            if (code >= 500 || code == 429) return err("net");
             if (code < 200 || code > 299) return code == 0 ? r : err("login");
             String t = new JSONObject(r.optString("text", "{}")).optString("token", "");
             if (t.isEmpty()) return err("login");
