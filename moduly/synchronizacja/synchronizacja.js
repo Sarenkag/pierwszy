@@ -140,15 +140,16 @@
   // ---------- scalanie po polach (przegląd 07/12/2026, pkt 7): ten sam rekord zmieniony na dwóch urządzeniach ----------
   // b = wersja, którą oba urządzenia ostatnio miały wspólnie (ostatni znany stan Dysku), l = tutaj, r = z innego urządzenia.
   // Pole zmienione tylko po jednej stronie bierze tę zmianę; to samo pole zmienione po obu stronach – nowsza zmiana (lWygrywa).
-  // Obiekty – po kluczach; tablice elementów z tożsamością (id, zid – zdjęcia, questionId – pytania, każde pole „…Id”) – po niej; tablice bez tożsamości (odpowiedzi
+  // Obiekty – po kluczach; tablice elementów z niepowtarzalną tożsamością (id, zid – zdjęcia, questionId – pytania) – po niej; tablice bez tożsamości (odpowiedzi
   // na pytania: pozycja = pytanie) tej samej długości – po pozycji; tablice z tożsamością tylko u części elementów i pliki ($oest…) – w całości.
   function zwykly(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).some(function (k) { return k.charAt(0) === '$'; }); }
   function tozsamosc(x) {
     if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
-    var k = ['id', 'zid'].concat(Object.keys(x).filter(function (y) { return /Id$/.test(y); }).sort()).filter(function (y) { return typeof x[y] === 'string' || typeof x[y] === 'number'; })[0];
+    var k = ['id', 'zid', 'questionId'].filter(function (y) { return typeof x[y] === 'string' || typeof x[y] === 'number'; })[0];
     return k ? k + ':' + x[k] : null;
   }
-  function zIdami(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) !== null; }); }
+  // po tożsamości tylko, gdy każdy element ją ma i żadna się nie powtarza (wspólne pole relacji, np. shiftId, nie jest tożsamością)
+  function zIdami(a) { if (!Array.isArray(a)) return false; var byl = {}; return a.every(function (x) { var t = tozsamosc(x); if (t === null || byl[t]) return false; byl[t] = 1; return true; }); }
   function bezIdow(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) === null; }); }
   function scalPola(b, l, r, lWygrywa) {
     var sl = stabilny(l), sr = stabilny(r), sb = stabilny(b);
@@ -337,7 +338,7 @@
           if (m && m[1] === nazwa) (czesci[m[2]] = czesci[m[2]] || []).push(f);
         });
         var zn = st.zn || {}, zc = st.zc || {}, zd = { v: 1, r: {}, p: {} }, glowne = {}, zbedne = [], znaki = {}, znane = {}, usun = [];
-        var baza = {}; Object.keys(zc).forEach(function (c) { Object.assign(baza, zc[c].r || {}); }); // wspólna wersja z poprzedniego razu (pkt 7)
+        var baza = st.b || {}; // pkt 7: wspólna wersja – tylko to, co to urządzenie faktycznie ma u siebie (przyjęte albo wysłane stąd)
         for (var c in czesci) {
           var lst = czesci[c].sort(function (x, y) { return x.id < y.id ? -1 : 1; }), znak = znakPlikow(lst), d = null;
           if (znak && znak === zn[c] && zc[c] && lst.length === 1) { d = zc[c]; glowne[c] = lst[0].id; } // część bez zmian: bez pobierania
@@ -408,6 +409,14 @@
         }
         // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
         Object.keys(w.przyjmij).forEach(function (k) { st.r[k] = w.przyjmij[k]; });
+        // baza scalania: rekord, który jest teraz tutaj w tej samej wersji co na Dysku (nieprzyjęte zapisy z innego urządzenia – bez zmian)
+        var nb = Object.assign({}, baza);
+        Object.keys(w.zdalny.r).forEach(function (k) {
+          var e = w.zdalny.r[k], L = st.r[k];
+          if (!L || L.h !== e.h || !!L.u !== !!e.u) return;
+          if (e.u || e.w === undefined) delete nb[k]; else nb[k] = { h: e.h, w: e.w };
+        });
+        st.b = nb;
         st.wyslij = 0; st.zn = noweZnaki; st.zc = zapisane; delete st.znak; delete st.zd;
         await zapiszStan(klucz, st);
         delete niewyslane[nazwa];

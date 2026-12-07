@@ -218,3 +218,35 @@ test('pkt 1: dawny „test.json” zmieniony przez starą wersję w trakcie migr
   assert.deepStrictEqual(A.dane.s2, { y: 2 }, 'dopisany rekord wczytany przy następnej synchronizacji');
   assert.ok(!G.pliki.has(stary.id), 'potem usunięty');
 });
+
+test('pkt 7: wspólne pole relacji (shiftId) nie jest tożsamością – wcześniejsze wpisy historii nie znikają', () => {
+  const w = v => ({ h: S.stabilny(v), t: 0, n: S.stabilny(v).length, w: v });
+  const h0 = { shiftId: 's', s: 'open' }, h1 = { shiftId: 's', s: 'hold' }, h2 = { shiftId: 's', s: 'done' };
+  const Lw = { history: [h0, h1] }, Rw = { history: [h0, h2] };
+  const L = Object.assign(w(Lw), { t: 100 }), R = Object.assign(w(Rw), { t: 200 });
+  const wynik = S.scal({ k: { h: L.h, t: L.t, n: L.n } }, { k: Lw }, { v: 1, r: { k: R }, p: {} }, { k: w({ history: [h0] }) }, 300);
+  assert.deepStrictEqual(wynik.doLokalnie.k.history[0], h0, 'h0 zostaje');
+  assert.ok(wynik.doLokalnie.k.history.length >= 2);
+});
+
+test('pkt 7: zmiana z innego urządzenia, której tu jeszcze nie przyjęto (brak pliku), nie staje się bazą scalania', async () => {
+  const G = dysk(), A = urzadzenie(G, { ins: { a: 0, b: 0 } }, { plikiOsobno: true });
+  await A.sync();
+  const B = urzadzenie(G, {}, { plikiOsobno: true });
+  await B.sync();
+  // A: b = 1 i zdjęcie; zapis części z indeksem pliku się nie udaje (sieć), część z rekordem – tak
+  A.dane.ins.b = 1; A.dane.ins.foto = new Blob(['zdj'], { type: 'image/jpeg' }); A.czas(1000);
+  const zmien = G.updateFile, wyslij = G.uploadFile, zly = async b => /"p":\{"f/.test(await b.text()) && !/\$oestPlik/.test(await b.text());
+  G.updateFile = async (id, b, n) => { if (await zly(b)) throw Error('net'); return zmien(id, b, n); };
+  G.uploadFile = async (r, n, b, p) => { if (/\.json$/.test(n) && await zly(b)) throw Error('net'); return wyslij(r, n, b, p); };
+  await A.sync();
+  G.updateFile = zmien; G.uploadFile = wyslij;
+  await B.sync(); // rekord z odnośnikiem do pliku, którego indeksu jeszcze nie ma – nie przyjęty
+  B.dane.ins.a = 1; B.czas(5000);
+  await A.sync(); await B.sync(); await A.sync();
+  const C = urzadzenie(G, {}, { plikiOsobno: true });
+  await C.sync();
+  assert.equal(C.dane.ins.a, 1, 'zmiana z tabletu');
+  assert.equal(C.dane.ins.b, 1, 'zmiana z telefonu nie nadpisana');
+  assert.ok(C.dane.ins.foto instanceof Blob, 'zdjęcie zostaje');
+});
