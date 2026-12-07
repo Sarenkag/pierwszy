@@ -22,9 +22,9 @@
   });
   // „Open Vantify” z klocka (inspekcje/vantify-klocek.js): stan strony podany jednym odczytem, raport budowany tym samym buildAll co wysyłka
   OESTVantifyKlocek.init({ $: $, T: window.OESTT, zbuduj: buildAll, dzien: NZ.dzienIso, blad: buildErr, stan: function () {
-    return { typ: cur.type, tryb: cur.mode, ppm: cur.ppm, data: reportDate(), raport: cur.type && cur.type.flush ? flushReport(reportDate()) : null, blokada: $("toQueue").disabled, zajete: queueing, szkic: szkicVantify() }; } });
-  // ta inspekcja w tym terminie (szkic + termin z karty PPM): klucz szkicu sam wraca po wyczyszczeniu, termin odróżnia kolejną inspekcję (pkt 5)
-  function szkicVantify() { var st = cur.mode === "one" && cur.ppm && PPM.stage ? PPM.stage(cur.ppm) : null; return st && st.period ? draftKey() + "@" + st.period : ""; }
+    return { typ: cur.type, tryb: cur.mode, ppm: cur.ppm, data: reportDate(), raport: cur.type && cur.type.flush ? flushReport(reportDate()) : null, blokada: $("toQueue").disabled, zajete: queueing,
+      // ta inspekcja w tym terminie (szkic + termin z karty PPM): klucz szkicu sam wraca po wyczyszczeniu, termin odróżnia kolejną inspekcję (pkt 5)
+      szkic: cur.mode === "one" && cur.ppm && PPM.stage && (PPM.stage(cur.ppm) || {}).period ? draftKey() + "@" + PPM.stage(cur.ppm).period : "" }; } });
   function buildErr(e) { if (e && /^[A-Z][A-Z0-9_]{3,}$/.test(e.message || "")) return gErr(e); /* kod aplikacji (np. STORAGE_WRITE) → tekst z moduly/bledy (uwaga Codex #164) */ return (e && e.properties && e.properties.explanation) || (e && e.message) || String(e); }
   function renderPreview() {
     var d = built.data, i = built.info, title = (i.headerText || "Engineers Report").split("\n").pop(), pliki = [];
