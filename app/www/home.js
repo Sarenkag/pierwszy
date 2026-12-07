@@ -94,6 +94,16 @@
     { id: "news", trasa: "", t: ["Nowości firm", "Company news"], ikona: "nowosci" },
     { id: "settings", trasa: "settings", t: ["Ustawienia", "Settings"], ikona: "ustawienia" }
   ];
+  // działy z podkafelkami (Grzegorz 07/12/2026): kafelek „Power trace” otwiera dział z podkafelkiem „Plan Tower B”; Power trace zostaje w budowie
+  var PODKAFELKI = {
+    "soon/powertrace": [
+      { id: "plan-tb", trasa: "soon/powertrace/plan-tb", t: ["Plan Tower B", "Tower B plan"], ikona: "plan" },
+      { id: "powertrace", trasa: "soon/powertrace/trace", t: ["Power trace", "Power trace"], ikona: "powertrace" }
+    ]
+  };
+  function dzial(trasa) {
+    return (PODKAFELKI[trasa] || []).map(function (k) { return { id: k.id, trasa: k.trasa, ikona: k.ikona, tytul: w.OESTT(k.t[0], k.t[1]), podpis: "", licznik: 0 }; });
+  }
   function dane() {
     var c = wxCache(), N = w.OESTNowosci, n = net(), dr = driveState(), nw = N ? N.unread() : 0;
     return {
@@ -190,5 +200,5 @@
   if (w.navigator.connection && w.navigator.connection.addEventListener) w.navigator.connection.addEventListener("change", zmiana);
   if (w.OESTZdjecia && w.OESTZdjecia.onChange) w.OESTZdjecia.onChange(function () { photoStats().then(zmiana); });
   w.OESTHome = { dane: dane, odswiez: odswiez, prognoza: prognoza, powiadomienia: powiadomienia, dysk: dysk, siec: siec, nowosciLista: nowosciLista,
-    idz: idz, pozniej: pozniej, dyskAkcja: dyskAkcja, jezyk: jezyk, rxCount: rxCount };
+    idz: idz, pozniej: pozniej, dyskAkcja: dyskAkcja, jezyk: jezyk, rxCount: rxCount, dzial: dzial };
 })(window);
