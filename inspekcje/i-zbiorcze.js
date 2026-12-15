@@ -96,7 +96,7 @@
       resetForm(); cur.code = "";
       if (!next) { show("list"); return; }
       openForm(next.code);
-      try { $("camIn").click(); } catch (e) {} // aparat od razu dla następnego (działa w ciągu kilku sekund od kliknięcia)
+      try { $("camIn").click(); } catch (e) {} /* blad-ok: camera launch is best-effort, the save already succeeded */ // aparat od razu dla następnego (działa w ciągu kilku sekund od kliknięcia)
     }, function (e) {
       if (batch.items[code] === item) { if (prev) batch.items[code] = prev; else delete batch.items[code]; }
       b.disabled = false;

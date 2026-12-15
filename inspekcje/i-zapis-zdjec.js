@@ -36,7 +36,7 @@
     var job = thumbQ.then(function () {
       return Zd.zmniejsz(blob, { px: THUMB_PX, jakosc: 0.8 }).then(function (r) { return URL.createObjectURL(r.blob); }, function () { return URL.createObjectURL(blob); });
     });
-    thumbQ = job.catch(function () {});
+    thumbQ = job.catch(function () {}); // blad-ok: keeps the thumbnail queue alive after a failed job
     return job;
   }
   function makePhoto(blob, o, thumb) { return (thumb ? Promise.resolve(URL.createObjectURL(thumb)) : thumbUrl(blob)).then(function (url) { return Object.assign({ blob: blob, url: url }, o); }); }
@@ -67,7 +67,7 @@
         })(vals, 0);
         return Zd.release(HOLD, ids, 30 * 864e5);
       });
-    }).catch(function () {});
+    }).catch(function () {}); // blad-ok: background cleanup, a failed pass skips this round
   }
   setTimeout(releaseUnused, 15000);
   // Zdjęcie do raportu (jedno miejsce dla wszystkich inspekcji): ok. 25 KB na zdjęcie (Grzegorz 04/11: dwa razy izolatory z 28/10),
