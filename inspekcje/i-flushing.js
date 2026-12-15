@@ -58,6 +58,7 @@
   // Odczyt kartki (Water Feature, Grzegorz 04/12/2026): po zdjęciu kartki („Formularz”, zdarzenie z i-zdjecia.js) Gemma czyta tydzień,
   // okienko z całym tygodniem do poprawy (inspekcje/kartka.js); dopiero „Zatwierdź” wpisuje do pytań; pola niepoprawne – puste z „Sprawdź”
   // kolejne zdjęcia kartki czekają w kolejce (tydzień z dwóch miesięcznych kartek); pola nieodczytane z drugiej kartki zostają z pierwszej (OESTFlush.scal)
+  // kolejka odczytu kartki; błąd (także synchronous throw w kolejce) pokazuje komunikat i nie psuje kolejnych odczytów
   var kolejkaKartek = Promise.resolve();
   document.addEventListener("oest:kartka", function (e) {
     var ph = e.detail, tok = formSeq; if (!ph || !ph.blob) return;
@@ -74,8 +75,8 @@
           if (v === null) fl.sprawdz[i] = 1;
         }); });
         renderFlush(); updateFormHint(); scheduleDraft();
-      }).catch(function (err) { if (tok === formSeq) say(window.OESTT("Odczyt kartki nie udał się: ", "Sheet reading failed: ") + (window.OESTBledy ? OESTBledy.text(err) : err.message) + window.OESTT(" Stuknij „Odczytaj kartkę jeszcze raz” albo wpisz tydzień ręcznie.", " Tap “Read the sheet again” or fill in the week by hand.")); }); // widoczne okienko (Grzegorz 05/12/2026), nie ukryty napis
-    });
+      });
+    }).catch(function (err) { if (tok !== formSeq) return; say(window.OESTT("Odczyt kartki nie udał się: ", "Sheet reading failed: ") + (window.OESTBledy ? OESTBledy.text(err) : err.message) + window.OESTT(" Stuknij „Odczytaj kartkę jeszcze raz” albo wpisz tydzień ręcznie.", " Tap “Read the sheet again” or fill in the week by hand.")); }); // jeden .catch na całą kolejkę: rzut w kolejce i odrzucony odczyt – widoczny komunikat (Grzegorz 05/12/2026), kolejne odczyty działają
   });
   // „Odczytaj kartkę jeszcze raz” (Grzegorz 05/12/2026): ostatnie zdjęcie kartki znowu do Gemmy, ta sama droga co po dodaniu zdjęcia
   $("sheetRead").addEventListener("click", function () { var s = sheetPhotos(); if (s.length) document.dispatchEvent(new CustomEvent("oest:kartka", { detail: s[s.length - 1] })); });
