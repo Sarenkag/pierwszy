@@ -20,6 +20,7 @@
     { "id": "settings/drive/copy", "rodzic": "settings/drive", "pudelko": "v-settings", "pl": "Kopia ustawień", "en": "Settings backup" },
     { "id": "settings/drive/folder", "rodzic": "settings/drive", "pudelko": "v-settings", "pl": "Folder backupu", "en": "Backup folder" },
     { "id": "settings/drive/photos", "rodzic": "settings/drive", "pudelko": "v-settings", "pl": "Zdjęcia na Dysku", "en": "Photos on Drive" },
+    { "id": "settings/drive/reports", "rodzic": "settings/drive", "pudelko": "v-settings", "pl": "Odtwórz raporty", "en": "Restore reports" },
     { "id": "settings/mail", "rodzic": "settings", "pudelko": "v-settings", "pl": "Poczta i wysyłka", "en": "Email & delivery" },
     { "id": "settings/calendar", "rodzic": "settings", "pudelko": "v-settings", "pl": "Kalendarz i grafik", "en": "Calendar & shifts" },
     { "id": "settings/my-reports", "rodzic": "settings", "pudelko": "v-settings", "pl": "Moje raporty", "en": "My reports" },

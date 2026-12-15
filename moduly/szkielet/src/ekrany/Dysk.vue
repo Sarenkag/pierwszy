@@ -12,6 +12,7 @@
     <ion-button expand="block" href="#settings/drive/photos">{{ T('Zdjęcia na Dysku', 'Photos on Drive') }}</ion-button>
     <ion-button expand="block" href="#settings/drive/folder">{{ T('Folder backupu', 'Backup folder') }}</ion-button>
     <ion-button expand="block" href="#settings/drive/copy">{{ T('Kopia ustawień', 'Settings backup') }}</ion-button>
+    <ion-button expand="block" href="#settings/drive/reports">{{ T('Odtwórz raporty', 'Restore reports') }}</ion-button>
     <ion-note>{{ T('Pełna historia i raporty inspekcji należą do modułu inspekcji. Ten ekran odtwarza tylko ustawienia, nie udaje pełnego odzyskania aplikacji.', 'Inspection history and reports belong to the inspection module. This screen restores settings only, not the entire application.') }}</ion-note>
     <ion-note v-if="wynik" role="status" aria-live="polite" :color="wynik.blad ? 'danger' : 'success'">{{ wynik.tekst }}</ion-note>
   </div>
