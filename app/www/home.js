@@ -12,6 +12,8 @@
   function X(id, v) { return w.OESTTx ? w.OESTTx("ekran-glowny." + id, v) : id; }
   function en() { return w.OESTBledy ? w.OESTBledy.lang() === "en" : false; }
   function loc() { return en() ? "en-GB" : "pl-PL"; }
+  // odczyt nieudany: kafelki mówią wprost, że liczba jest nieznana, zamiast trzymać stary wynik
+  function nieznanyLicznik() { return en() ? "no reading, count unknown" : "brak odczytu, liczba nieznana"; }
   var esc = w.OESTNarzedzia.esc; // moduly/narzedzia (audyt nr 53)
   var iso = w.OESTNarzedzia.dzienIso; // moduly/narzedzia
   var today = w.OESTNarzedzia.dzis; // moduly/narzedzia
@@ -36,6 +38,7 @@
     return { k: "on", t: X("online") };
   }
   var photo = { pending: 0, bytes: 0, phone: 0, limit: 0, warn: 0 };
+  var photoBlad = false; // ostatni odczyt zdjęć nieudany
   function drivePaused() { return !!(w.OESTZdjeciaUI && w.OESTZdjeciaUI.paused && w.OESTZdjeciaUI.paused()); }
   var gOk = null; // stan połączenia z Dyskiem: tylko z OESTGoogle.ready (to samo źródło co Ustawienia i wysyłka)
   function driveOn() { var G = w.OESTGoogle; return !!(G && G.connected && G.connected("drive")) || gOk === true; }
@@ -48,33 +51,36 @@
   function photoStats() {
     var G = w.OESTGoogle, g = G && G.ready ? G.ready("drive").then(function (ok) { gOk = ok; }, function () { gOk = false; }) : Promise.resolve();
     var Z = w.OESTZdjecia; if (!Z || !Z.list) return g;
-    return g.then(function () { return Z.list(); }).then(function (rs) { var s = Z.stats(rs); photo = { pending: s.pending, bytes: s.pendingBytes, phone: s.phoneBytes, limit: (Z.settings().phoneLimitMB || 200) * 1048576, warn: (Z.settings().warnMB || 100) * 1048576 }; }).catch(function () {}); // blad-ok: background refresh keeps the last count, this screen has no error channel
+    return g.then(function () { return Z.list(); }).then(function (rs) { var s = Z.stats(rs); photo = { pending: s.pending, bytes: s.pendingBytes, phone: s.phoneBytes, limit: (Z.settings().phoneLimitMB || 200) * 1048576, warn: (Z.settings().warnMB || 100) * 1048576 }; photoBlad = false; }).catch(function () { photoBlad = true; });
   }
   // folder zdjęć OEST: ile zajmuje (Grzegorz 05/11). Kolory liczone od progu ostrzeżeń (osobne ustawienie, domyślnie 100 MB),
   // nie od limitu folderu (200 MB = bufor): <50% zielony, <75% pomarańczowy, <90% czerwony, wyżej czerwony z ⚠ (poziom „full”)
   function zdjeciaStan() {
+    if (photoBlad) return { tekst: nieznanyLicznik(), poziom: "mid" };
     var mb = photo.phone / 1048576, base = photo.warn || photo.limit, f = base ? photo.phone / base : 0;
     return { tekst: (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + "/" + Math.round(photo.limit / 1048576) + "MB", poziom: f < 0.5 ? "ok" : f < 0.75 ? "mid" : f < 0.9 ? "hi" : "full" };
   }
 
   // ---------- powiadomienia ----------
   var rxOpen = 0;
+  var rxBlad = false; // ostatni odczyt zadań nieudany
   function rxCount() {
     var H = w.OESTHandover; if (!H || !H.repository || !H.repository.get) return Promise.resolve();
     return H.repository.get().then(function (s) {
       rxOpen = ((s && s.jobs) || []).filter(function (j) { return j.status !== "fixed"; /* jak lista Reactive: także zadania z Handover */ }).length;
-    }).catch(function () {}); // blad-ok: background refresh keeps the last count, this screen has no error channel
+      rxBlad = false;
+    }).catch(function () { rxBlad = true; });
   }
   function notes() {
     var insp = w.OESTPpmUI ? w.OESTPpmUI.licznikDzis() : { today: 0, late: 0 }, out = [];
     if (insp.today || insp.late) out.push({ ikona: "insp", cel: "insp", tytul: X("inspekcje-na-dzis"),
       opis: X("do-zrobienia", { n: insp.today }) + (insp.late ? ", " + X("po-terminie", { n: insp.late }) : "") });
-    if (rxOpen) out.push({ ikona: "rx", cel: "reactive", tytul: "Reactive", opis: X("otwarte-zadania", { n: rxOpen }) });
+    if (rxBlad || rxOpen) out.push({ ikona: "rx", cel: "reactive", tytul: "Reactive", opis: rxBlad ? nieznanyLicznik() : X("otwarte-zadania", { n: rxOpen }) });
     // pliki w Vantify sprawdzane w tle albo niedotarłe (reactive-vantify.js, Grzegorz 05/12/2026)
     if (vtDzwonek) out.push.apply(out, vtDzwonek());
     var q = w.OESTSender && w.OESTSender.count ? w.OESTSender.count() : 0;
     if (q) out.push({ ikona: "mail", cel: "queue", tytul: X("wysylka-raportow"), opis: X("raporty-w-kolejce-n", { n: q }) });
-    if (photo.pending) out.push({ ikona: "drive", cel: "drive", tytul: X("zdjecia-na-dysk"), opis: X("czeka-na-wyslanie", { n: photo.pending }) });
+    if (photoBlad || photo.pending) out.push({ ikona: "drive", cel: "drive", tytul: X("zdjecia-na-dysk"), opis: photoBlad ? nieznanyLicznik() : X("czeka-na-wyslanie", { n: photo.pending }) });
     // nowa wersja apki (stan i pobieranie w update.js): zwykły wpis, nic nie zasłania ekranu; „Później” chowa go do następnej wersji
     var u = w.OESTUpdate && w.OESTUpdate.note ? w.OESTUpdate.note() : null;
     if (u) out.push({ ikona: "upd", cel: "update", tytul: X("nowa-wersja"), opis: en() ? u.en : u.pl, pozniej: !u.busy });
