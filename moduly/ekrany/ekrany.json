@@ -17,6 +17,7 @@
     { "id": "settings/profile", "rodzic": "settings", "pudelko": "v-settings", "pl": "Mój profil", "en": "My Profile", "aliasy": ["profile"] },
     { "id": "settings/contacts", "rodzic": "settings", "pudelko": "v-settings", "pl": "Zespół i kontakty", "en": "Team & contacts" },
     { "id": "settings/drive", "rodzic": "settings", "pudelko": "v-settings", "pl": "Backup", "en": "Backup", "aliasy": ["settings/backup"] },
+    { "id": "settings/drive/folder", "rodzic": "settings/drive", "pudelko": "v-settings", "pl": "Folder backupu", "en": "Backup folder" },
     { "id": "settings/drive/photos", "rodzic": "settings/drive", "pudelko": "v-settings", "pl": "Zdjęcia na Dysku", "en": "Photos on Drive" },
     { "id": "settings/mail", "rodzic": "settings", "pudelko": "v-settings", "pl": "Poczta i wysyłka", "en": "Email & delivery" },
     { "id": "settings/calendar", "rodzic": "settings", "pudelko": "v-settings", "pl": "Kalendarz i grafik", "en": "Calendar & shifts" },
