@@ -4,12 +4,12 @@
  "tasks_dir": "kolejka/zadania",
  "writable": [
   "docs/audyt",
-  "moduly/szkielet/src/czesci",
   "app/www",
-  "moduly/szkielet/src/ekrany",
-  "moduly/ekrany",
-  "moduly/raporty",
-  "app/tests"
+  "app/tests",
+  "app/scripts",
+  "moduly",
+  "inspekcje",
+  "app/android/app/src/main/java"
  ],
  "check_command": "npm --prefix app test",
  "model_minutes": 120,
