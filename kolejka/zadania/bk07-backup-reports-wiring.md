@@ -1,6 +1,6 @@
 # Task bk07 (Grzegorz 15/12/2026: restore reports from the backup by period, kind and file type): connect the restore run to the app
 
-Needs bk06, bk09.
+Needs bk06.
 
 ## Read (only these)
 - `kolejka/PROJECT-RULES.md`
@@ -10,6 +10,7 @@ Needs bk06, bk09.
 - `moduly/raporty/przegladarka.js`
 - `moduly/wysylka/README.md`
 - `app/www/index.html`
+- `app/www/reactive.js`
 
 ## Change / create
 - `app/www/settings-ui.js`
@@ -23,7 +24,7 @@ Needs bk06, bk09.
 - `zip(pliki)`: `new PizZip()`, `file(name, bytes)` for each file, then `generate({ type: 'uint8array', compression: 'DEFLATE' })` (PizZip is already loaded on this page for `moduly/word`).
 - `wyslij({ files, toList })`: `OESTSender.enqueue({ type: 'backup', code: name, name, subject: name, body: name, files, toList, noArchive: true })`, as `moduly/raporty/przegladarka.js` enqueues a report.
 - `adresy()`: `OESTSender.recipients({ sp: true, sm: true })`, using `me` for the work email and `priv` for the private one.
-- `naTelefon(name, bytes)`: the native `ReportShare.save` call added by task bk09, with the bytes as base64.
+- `naTelefon(name, bytes)`: `window.Capacitor.registerPlugin('ReportShare').save({ name, data })`, where `data` is `await window.OESTVoice.base64(new Blob([bytes]))`, as `app/www/reactive.js` builds a file for `ReportShare`. The native `save` method already exists: it writes the file to Downloads/OEST and resolves `{ status: 'saved', path }`.
 - `kroki`: `OESTCzesci.kroki`.
 - No logic in this function beyond building `deps`: every rule stays in `moduly/raporty/odtworz.js`.
 
