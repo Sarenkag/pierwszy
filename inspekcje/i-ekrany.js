@@ -28,7 +28,7 @@
   // Raport w trakcie wysyłki kończymy przed wyjściem na listę (dalsze z kolejki lista PPM wyśle sama)
   // powrót tam, skąd przyszedłem (lista PPM, kalendarz, kolejka…) – zapisane przez app/www/index.html goInsp()
   function backUrl() { if (REC_ID) return "../index.html#settings/my-reports"; var b = OESTPowrot.odczytaj(false); return "../index.html" + (b && /^#[\w=&.-]*$/.test(b.h) ? b.h : "#ppm"); }
-  function leave(url) { saveDraftNow().then(function () { return gm() ? OESTSender.whenIdle() : null; }).then(function () { location.replace(url); }); } // replace: strona inspekcji nie zostaje w historii (Wstecz telefonu przed startem Ionic nie wróci do niej); szkic zapisany, zanim strona zniknie
+  function leave(url) { saveDraftNow().then(function () { return gm() ? OESTSender.whenIdle() : null; }).then(function () { location.replace(url); }, function (e) { say(window.OESTT("Nie udało się dokończyć przed wyjściem z inspekcji (", "Could not finish before leaving the inspection (") + gErr(e) + window.OESTT("). Inspekcja zostaje otwarta, nic nie skasowałem — spróbuj ponownie.", "). The inspection is still open, nothing was deleted — try again.")); }); } // replace: strona inspekcji nie zostaje w historii (Wstecz telefonu przed startem Ionic nie wróci do niej); szkic zapisany, zanim strona zniknie
   // Wysyłka prosto z Gmaila (zalogowany w apce): moduł ../moduly/wysylka, pasek stanu na dole
   function gm() { return APP && !!window.OESTSender && OESTSender.active(); }
   // Podczas przygotowania raportu formularz musi zostać ten sam (wynik dotyczy tego urządzenia i tego zlecenia)
@@ -63,9 +63,11 @@
     renderNet();
   }
   // Urządzenie: kod albo {code, loc, room} z Code.gs; lokalizacja z kodu (TA/TB) albo zapisana przy dodawaniu
+  // Kod bez rozpoznanej wieży nie jest „Tower B”: pokazuje się nieznane, żeby lista ani raport nie zgadywały budynku
   function norm(c) {
-    if (typeof c === "string") return { code: c, loc: RD.wieza(c) || "Tower B", room: "" };
-    return { code: c.code, loc: c.loc || RD.wieza(c.code) || "Tower B", room: c.room || "" };
+    var nieznana = window.OESTT("Nieznana", "Unknown");
+    if (typeof c === "string") return { code: c, loc: RD.wieza(c) || nieznana, room: "" };
+    return { code: c.code, loc: c.loc || RD.wieza(c.code) || nieznana, room: c.room || "" };
   }
   function customList(t) { return load("custom_" + t.id, []).map(norm); }
   function devices(t) {
@@ -76,6 +78,7 @@
   function devOf(code) { return devices(cur.type).filter(function (x) { return x.code === code; })[0] || norm(code); }
   function where(d) { return [d.loc, RD.pietro(d.code), d.room].filter(Boolean).join(", "); }
   var lastQueued = "";
+  var GRUPY = ["Tower A", "Tower B", "Pavilion"]; // kolejność grup na liście – raz, w jednym miejscu; grupy spoza niej (np. nieznana) idą na koniec
   function renderList() {
     var t = cur.type, dn = doneToday(t), q = val("search").toUpperCase();
     var all = devices(t);
@@ -85,7 +88,7 @@
     renderBatchBar();
     var groups = {};
     all.filter(function (d) { return !q || d.code.indexOf(q) >= 0; }).forEach(function (d) { (groups[d.loc] = groups[d.loc] || []).push(d); });
-    var order = ["Tower A", "Tower B", "Pavilion"].concat(Object.keys(groups).filter(function (g) { return ["Tower A", "Tower B", "Pavilion"].indexOf(g) < 0; })).filter(function (g) { return groups[g]; });
+    var order = GRUPY.concat(Object.keys(groups).filter(function (g) { return GRUPY.indexOf(g) < 0; })).filter(function (g) { return groups[g]; });
     widokInspekcji("groups", "fragment", { rodzaj: "grupy", lista: order.map(function (g) {
       var list = groups[g]; return { nazwa: g, zrobione: list.filter(function (d) { return t.batch ? batch.items[d.code] : dn[d.code]; }).length,
         lista: list.map(function (d) {
