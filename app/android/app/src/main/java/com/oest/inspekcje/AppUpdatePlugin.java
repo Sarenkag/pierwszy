@@ -72,6 +72,7 @@ public class AppUpdatePlugin extends Plugin {
             return;
         }
         new Thread(() -> {
+            boolean pl = java.util.Locale.getDefault().getLanguage().equals("pl");
             try {
                 File dir = new File(getContext().getCacheDir(), "update");
                 if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("DIR");
@@ -98,12 +99,12 @@ public class AppUpdatePlugin extends Plugin {
                         }
                     }
                 } finally { c.disconnect(); }
-                if (total > 0 && done != total) throw new IllegalStateException("przerwane (" + (done / 1048576) + " z " + (total / 1048576) + " MB)");
+                if (total > 0 && done != total) throw new IllegalStateException((pl ? "przerwane (" : "interrupted (") + (done / 1048576) + (pl ? " z " : " of ") + (total / 1048576) + " MB)");
                 // Android 12+: sesja PackageInstaller z USER_ACTION_NOT_REQUIRED – apka aktualizuje sama siebie bez potwierdzania palcem.
                 // Gdy system jednak wymaga potwierdzenia (np. pierwszy raz), UpdateStatusReceiver pokaże jego okno.
                 installSession(out);
                 call.resolve();
-            } catch (Exception e) { call.reject("Pobieranie nie powiodło się: " + e.getMessage(), e); }
+            } catch (Exception e) { call.reject((pl ? "Pobieranie nie powiodło się: " : "Download failed: ") + e.getMessage(), e); }
         }).start();
     }
 }
