@@ -65,7 +65,7 @@
   /* wynik zakładania w okienku Ionic, które zostaje do zamknięcia (Grzegorz 21/11/2026: „nie ma jak w apce sprawdzić, czy poszło”);
      okienko ze szkieletu (moduly/szkielet, OESTOkna.komunikat = ion-alert), bez własnego HTML. Pasek na dole mówi to samo. */
   /* wynik w wierszach (Grzegorz 27/11/2026): tresc = [{ etykieta, tekst, uwaga }] → okienko WynikVantify; tekst = zwykły komunikat */
-  const wynik = (tytul, tresc) => Array.isArray(tresc) && w.OESTCzesci?.okno ? w.OESTCzesci.okno('WynikVantify', { dane: () => ({ wiersze: tresc }) }, { tytul, ok: 'OK', anuluj: false }).catch(() => {}) : Array.isArray(tresc) ? wynik(tytul, tresc.map(r => r.etykieta + ': ' + r.tekst).join('\n')) : w.OESTOkna?.komunikat ? w.OESTOkna.komunikat({ tytul, tresc, przyciski: [{ text: 'OK', role: 'ok' }] }).catch(() => {}) : Promise.resolve();
+  const wynik = (tytul, tresc) => Array.isArray(tresc) && w.OESTCzesci?.okno ? w.OESTCzesci.okno('WynikVantify', { dane: () => ({ wiersze: tresc }) }, { tytul, ok: 'OK', anuluj: false }).catch(() => {})/* blad-ok: the message bar shows the same result */ : Array.isArray(tresc) ? wynik(tytul, tresc.map(r => r.etykieta + ': ' + r.tekst).join('\n')) : w.OESTOkna?.komunikat ? w.OESTOkna.komunikat({ tytul, tresc, przyciski: [{ text: 'OK', role: 'ok' }] }).catch(() => {})/* blad-ok: the message bar shows the same result */ : Promise.resolve();
   /* kółko „łączę z Vantify” na czas każdego zapytania wywołanego stuknięciem (Grzegorz 27/11/2026: „długo trwało, wyglądało jak zwis”) –
      jedno kółko apki (moduly/ladowanie, ion-loading); odczyt w tle (odswiez) bez kółka */
   /* zadanie wprost do serwera Vantify (Grzegorz 29/11/2026 „Tak”: bez strony Vantify w tle): przebieg w vantify-akcje.js (OESTVantifyAkcje.run),
@@ -144,7 +144,7 @@
       const photos = files.length ? { hrefs: Array.isArray(r.hrefs) ? r.hrefs : [], seen: Array.isArray(r.seenHrefs) ? r.seenHrefs : [], ids: files.map(f => f.id) } : null;
       await saved(x, { id: r.id, status: r.job?.status || 'approval_pending', summary: r.job?.summary || summary, ...(priority ? { priority, priorityName: prioName } : {}), ...(jobgroup ? { jobgroup, groupName } : {}), ...(photos ? { photos } : {}), startNote: String(x.draft.note || '') });
       const miss = photos ? photosMissing(x.draft) : 0;
-      if (miss) { x.draft.vantify = { ...x.draft.vantify, ...czekaj() }; await x.persist(); x.render(); pilnuj(SPR_CO); licz().catch(() => {}); }
+      if (miss) { x.draft.vantify = { ...x.draft.vantify, ...czekaj() }; await x.persist(); x.render(); pilnuj(SPR_CO); licz().catch(() => {})/* blad-ok: background refresh keeps the last count */; }
       const wiersze = [{ etykieta: L('Numer zlecenia', 'Job number'), tekst: '#' + r.id }, { etykieta: 'Summary', tekst: r.job?.summary || summary }, { etykieta: 'Status', tekst: L('Czeka na zatwierdzenie (Pending Approval)', 'Awaiting approval (Pending Approval)') }];
       if (photos) wiersze.push({ etykieta: L('Zdjęcia przed przy zleceniu', 'Before photos on the job'), tekst: (miss ? photos.seen.length : photos.hrefs.length) + '/' + photos.hrefs.length + (miss ? (r.photoError ? ' – Vantify: ' + r.photoError : L(' – sprawdzam w Vantify, czy dotarły; dam znać', ' – checking Vantify whether they arrived; I will let you know')) : ''), uwaga: !!(miss && r.photoError) });
       const done = wynik(L('Założone w Vantify', 'Created in Vantify'), wiersze);
@@ -172,7 +172,7 @@
   async function podglad(x, tytul, dane) {
     const C = w.OESTCzesci; if (!C?.okno) return null;
     const stan = { wiadomosci: (dane.wiadomosci || []).map(m => ({ ...m })), zdjecia: dane.zdjecia || [], etZdjecia: x.L('Zdjęcia do wysłania', 'Photos to send') };
-    const r = await C.okno('PodgladUpdate', { dane: () => stan, akcja: (n, i, v) => { if (n === 'tekst' && stan.wiadomosci[i]) stan.wiadomosci[i].tekst = String(v == null ? '' : v); } }, { tytul, ok: x.L('Wyślij', 'Send'), anuluj: x.L('Wróć', 'Back') }).catch(() => null);
+    const r = await C.okno('PodgladUpdate', { dane: () => stan, akcja: (n, i, v) => { if (n === 'tekst' && stan.wiadomosci[i]) stan.wiadomosci[i].tekst = String(v == null ? '' : v); } }, { tytul, ok: x.L('Wyślij', 'Send'), anuluj: x.L('Wróć', 'Back') }).catch(() => null)/* blad-ok: a failed preview counts as cancel, nothing is sent */;
     return r && r.ok ? stan.wiadomosci : null;
   }
   /* świeży odczyt przed wysyłką: zlecenie zamknięte albo inna nazwa w Vantify = null (nic nie wysyłamy) */
@@ -315,7 +315,7 @@
     /* lista plików nieodczytana = nie wiadomo, co jest – bez dosyłania (żeby nie dublować zdjęć), poprzedni stan zostaje */
     if (miss && !Array.isArray(j.seenHrefs)) return x.message('Vantify #' + v.id + ': ' + label(j, L) + L('. Nie udało się odczytać plików przy zleceniu – spróbuj później. Nic nie wysłałem.', '. Could not read the files on the job – try later. Nothing was sent.'));
     if (miss && sprawdza(v) && photosMissing(x.draft)) return ok(x, 'Vantify #' + v.id + ': ' + label(j, L) + L('. Zdjęcia jeszcze nie widać – sprawdzam dalej, dam znać.', '. The photos are not visible yet – still checking, I will let you know.'));
-    if (miss && !brakPlikow(x.draft.vantify).length && v.czekaDo) { x.draft.vantify = { ...x.draft.vantify, czekaDo: null, nieDotarlo: false }; await x.persist(); x.render(); licz().catch(() => {}); }
+    if (miss && !brakPlikow(x.draft.vantify).length && v.czekaDo) { x.draft.vantify = { ...x.draft.vantify, czekaDo: null, nieDotarlo: false }; await x.persist(); x.render(); licz().catch(() => {})/* blad-ok: background refresh keeps the last count */; }
     if (miss) return photosAgain(x, P, j);
     ok(x, 'Vantify #' + v.id + ': ' + label(j, L) + (nofile ? (j.fileSeen ? L(', Job Sheet jest przy zleceniu.', ', the Job Sheet is on the job.') : L(', ale nadal nie widzę Job Sheet przy zleceniu – dodaj go w Vantify.', ', but I still do not see the Job Sheet on the job – add it in Vantify.')) : ''));
   }
@@ -363,19 +363,19 @@
   }
   function label(j, L) { return j.final ? L('zamknięte', 'closed') : j.status === 'approval_pending' ? L('czeka na zatwierdzenie', 'awaiting approval') : j.status === 'acknowledged' ? L('zatwierdzone – można zamknąć', 'approved – ready to close') : j.status === 'commenced' ? L('rozpoczęte', 'commenced') : j.status; }
   /* zamknięte w Vantify = w apce Zakończone (Grzegorz 03/12/2026): karta (szkic) i zlecenie na liście – ten sam zapis co odczyt w tle (setReactiveVantify) */
-  async function update(x, j, extra) { const v = x.draft.vantify, konczy = !!j.final && x.draft.status !== 'completed'; if (v.status === j.status && !!v.final === !!j.final && !extra && !konczy) return; x.draft.vantify = { ...v, status: j.status, final: !!j.final, ...(j.final && !v.closedAt ? { closedAt: new Date().toISOString() } : {}), ...(extra || {}) }; if (konczy) { x.draft.status = 'completed'; x.draft.temporary = false; } await x.persist(); if (j.final && w.OESTHandover?.repository) await w.OESTHandover.repository.setReactiveVantify([{ id: v.id, status: j.status, final: true }]).catch(() => 0); x.render(); }
+  async function update(x, j, extra) { const v = x.draft.vantify, konczy = !!j.final && x.draft.status !== 'completed'; if (v.status === j.status && !!v.final === !!j.final && !extra && !konczy) return; x.draft.vantify = { ...v, status: j.status, final: !!j.final, ...(j.final && !v.closedAt ? { closedAt: new Date().toISOString() } : {}), ...(extra || {}) }; if (konczy) { x.draft.status = 'completed'; x.draft.temporary = false; } await x.persist(); if (j.final && w.OESTHandover?.repository) await w.OESTHandover.repository.setReactiveVantify([{ id: v.id, status: j.status, final: true }]).catch(() => 0)/* blad-ok: best-effort list mirror, the next download re-syncs */; x.render(); }
 
   /* po wysyłce: zapis „sprawdzam do …” na karcie, komunikat zamiast błędu, sprawdzanie w tle */
   async function czekajNaPliki(x, tekst) {
     x.draft.vantify = { ...x.draft.vantify, ...czekaj() }; await x.persist(); x.render();
-    ok(x, tekst); pilnuj(SPR_CO); licz().catch(() => {});
+    ok(x, tekst); pilnuj(SPR_CO); licz().catch(() => {}); // blad-ok: background refresh keeps the last count
   }
   /* sprawdzanie w tle: co 30 s przez 10 min wszystkie zlecenia z plikami „czeka” (karta otwarta albo nie, także na innym ekranie apki);
      po zamknięciu apki – od nowa przy następnym otwarciu (termin minął = jeden ostatni odczyt, potem ⚠). Wynik: krótki napis na dole ekranu
      i wpis w dzwonku (dzwonek()) – „sprawdzam (n)” albo „⚠ nie dotarło” do czasu ponownej wysyłki */
   let pilnujT = null, pilnujTrwa = false, dzwonekStan = { czeka: 0, nie: [] };
-  function pilnuj(za) { clearTimeout(pilnujT); pilnujT = setTimeout(() => { runda().catch(() => {}); }, za == null ? 0 : za); }
-  const toast = t => { try { w.OESTOkna?.toast?.(t); } catch (e) {} };
+  function pilnuj(za) { clearTimeout(pilnujT); pilnujT = setTimeout(() => { runda().catch(() => {})/* blad-ok: background poll, the next trigger restarts it */; }, za == null ? 0 : za); }
+  const toast = t => { try { w.OESTOkna?.toast?.(t); } catch (e) {} /* blad-ok: best-effort toast, the bell entries carry the same info */ };
   function coDotarlo(v, nv) { const z = (v.photos?.hrefs || []).some(h => !(v.photos.seen || []).includes(h)), s = v.sheet?.href && v.sheet.seen === false && nv.sheet?.seen; return z && s ? w.OESTT('zdjęcia i Job Sheet dotarły', 'photos and Job Sheet arrived') : s ? w.OESTT('Job Sheet dotarł', 'Job Sheet arrived') : w.OESTT('zdjęcia dotarły', 'photos arrived'); }
   async function runda() {
     const P = plugin(), H = w.OESTHandover?.repository;
@@ -399,9 +399,9 @@
         else dalej = true;
       }
       const n = zmiany.length ? await H.setReactiveVantify(zmiany) : 0;
-      if (n) try { w.dispatchEvent(new CustomEvent('oest:reactive-vantify', { detail: { n } })); } catch (e) {}
+      if (n) try { w.dispatchEvent(new CustomEvent('oest:reactive-vantify', { detail: { n } })); } catch (e) {} // blad-ok: best-effort event, the write already happened
       /* następna runda z aktualnego zapisu (plik wysłany w trakcie odczytu też dostaje swoje sprawdzanie, przegląd Codex #282) */
-      const s2 = await H.get().catch(() => null), czeka = v => !!(v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length);
+      const s2 = await H.get().catch(() => null)/* blad-ok: background re-read, null ends the poll */, czeka = v => !!(v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length);
       if (s2 && ((s2.jobs || []).some(j => czeka(j.reactive?.vantify)) || Object.values(s2.reactiveDrafts || {}).some(d => czeka(d?.vantify)))) dalej = true;
       await licz(H);
     } finally { pilnujTrwa = false; }
@@ -410,11 +410,11 @@
   /* stan dzwonka z zapisu (bez Vantify): ile sprawdzam, które nie dotarły (z trasą zlecenia) */
   async function licz(H) {
     H = H || w.OESTHandover?.repository; if (!H) return;
-    const s = await H.get().catch(() => null); if (!s) return;
+    const s = await H.get().catch(() => null)/* blad-ok: the bell keeps the last count */; if (!s) return;
     const st = { czeka: 0, nie: [] }, add = (v, cel) => { if (sprawdza(v)) st.czeka++; else if (nieDotarlo(v)) st.nie.push({ id: v.id, cel }); };
     (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => { if (!d?.jobId) add(d?.vantify, 'reactive/draft/' + d?.draftId); });
     dzwonekStan = st;
-    try { w.dispatchEvent(new CustomEvent('oest:vantify-czeka', { detail: { ...st, wpisy: dzwonek } })); } catch (e) {}
+    try { w.dispatchEvent(new CustomEvent('oest:vantify-czeka', { detail: { ...st, wpisy: dzwonek } })); } catch (e) {} // blad-ok: best-effort event dispatch
   }
   /* wpisy dzwonka na ekranie głównym (home.js): { ikona, cel, tytul, opis } */
   function dzwonek() {
@@ -424,7 +424,7 @@
     return out;
   }
   w.addEventListener('oest:vantify-pobrane', () => { pilnuj(); });
-  setTimeout(() => { licz().catch(() => {}); pilnuj(); }, 3000);
+  setTimeout(() => { licz().catch(() => {})/* blad-ok: background refresh keeps the last count */; pilnuj(); }, 3000);
 
   /* status z Vantify dla wszystkich zleceń Reactive z numerem, jeszcze niezamkniętych (Grzegorz 26/11/2026: „w apce W trakcie, a w Vantify
      od dawna zamknięte”): po każdym udanym pobraniu z Vantify (ręcznym i co 4 h) ten sam odczyt co „Sprawdź” na karcie, po 20 numerów */
@@ -441,9 +441,9 @@
       const all = [...ids], got = [];
       for (let i = 0; i < all.length; i += 20) { const r = await act(P, { op: 'status', ids: all.slice(i, i + 20) }, true); if (r.status !== 'ok') break; got.push(...(r.jobs || [])); }
       const n = got.length ? await H.setReactiveVantify(got) : 0;
-      if (n) try { w.dispatchEvent(new CustomEvent('oest:reactive-vantify', { detail: { n } })); } catch (e) {}
+      if (n) try { w.dispatchEvent(new CustomEvent('oest:reactive-vantify', { detail: { n } })); } catch (e) {} // blad-ok: best-effort event, the write already happened
       return n;
-    })().catch(() => 0).finally(() => { refreshing = null; });
+    })().catch(() => 0)/* blad-ok: background refresh, 0 means nothing updated */.finally(() => { refreshing = null; });
     return refreshing;
   }
   w.addEventListener('oest:vantify-pobrane', () => { odswiez(); });
@@ -460,7 +460,7 @@
       x.message(L('Sprawdzam, czy Job Sheet jest już w Vantify…', 'Checking whether the Job Sheet is already in Vantify…'));
       const c = await act(P, { op: 'status', ids: [d.vantify.id], fileHrefs: [sh.href] }), j = c.status === 'ok' ? (c.jobs || [])[0] : null;
       if (!j || j.error || !Array.isArray(j.seenHrefs)) return x.message(L('Nie udało się odczytać plików przy zleceniu – spróbuj później. Nic nie wysłałem.', 'Could not read the files on the job – try later. Nothing was sent.'));
-      if (j.seenHrefs.includes(sh.href)) { const nv = { ...d.vantify, sheet: { ...sh, seen: true } }; await update(x, j, { sheet: nv.sheet, ...(brakPlikow(nv).length ? {} : { czekaDo: null, nieDotarlo: false }) }); licz().catch(() => {}); return ok(x, L('✓ Job Sheet jest już w Vantify. Nic nie wysyłałem drugi raz.', '✓ The Job Sheet is already in Vantify. Nothing was sent twice.')); }
+      if (j.seenHrefs.includes(sh.href)) { const nv = { ...d.vantify, sheet: { ...sh, seen: true } }; await update(x, j, { sheet: nv.sheet, ...(brakPlikow(nv).length ? {} : { czekaDo: null, nieDotarlo: false }) }); licz().catch(() => {})/* blad-ok: background refresh keeps the last count */; return ok(x, L('✓ Job Sheet jest już w Vantify. Nic nie wysyłałem drugi raz.', '✓ The Job Sheet is already in Vantify. Nothing was sent twice.')); }
     }
     if (!await ask({ title: L('Job Sheet do Vantify #', 'Job Sheet to Vantify #') + d.vantify.id, text: L('Wyślę Job Sheet (PDF) do plików zlecenia w Vantify. Zlecenie czeka na zatwierdzenie: gdy Vantify je zatwierdzi, bot sam je zamknie z tym Job Sheetem i przyśle maila. Do tego czasu apka sprawdza stan w Vantify, a napis przycisku się zmienia.', 'I will send the Job Sheet (PDF) to the job files in Vantify. The job is awaiting approval: once Vantify approves it, the bot closes it with this Job Sheet and emails you. Until then the app checks the state in Vantify and the button label changes.'), ok: L('Tak, wyślij', 'Yes, send'), cancel: L('Wróć', 'Back') })) return x.message('');
     x.message(L('Biorę Job Sheet (PDF) z podglądu…', 'Taking the Job Sheet (PDF) from the preview…'));
@@ -471,7 +471,7 @@
     if (r.status === 'nowzor') return x.message(L('Vantify nie przyjął pliku z apki (', 'Vantify did not accept the file from the app (') + (r.code || '') + L('). Dodaj Job Sheet w Vantify ręcznie albo zamknij po zatwierdzeniu.', '). Add the Job Sheet in Vantify by hand or close after approval.'));
     if (r.status !== 'ok') return x.message(why(r, L));
     await update(x, r.job || { status: d.vantify.status }, { sheet: { title: js.title, href: r.href, at: new Date().toISOString(), seen: !!r.fileSeen }, ...(r.fileSeen || !r.href ? {} : czekaj()) });
-    if (!r.fileSeen && r.href) { pilnuj(SPR_CO); licz().catch(() => {}); return ok(x, L('Job Sheet wysłany. Sprawdzam w Vantify, czy dotarł – dam znać.', 'Job Sheet sent. Checking Vantify whether it arrived – I will let you know.')); }
+    if (!r.fileSeen && r.href) { pilnuj(SPR_CO); licz().catch(() => {})/* blad-ok: background refresh keeps the last count */; return ok(x, L('Job Sheet wysłany. Sprawdzam w Vantify, czy dotarł – dam znać.', 'Job Sheet sent. Checking Vantify whether it arrived – I will let you know.')); }
     (r.fileSeen ? t => ok(x, t) : x.message)(r.fileSeen ? L('✓ Job Sheet w Vantify. Bot zamknie zlecenie po zatwierdzeniu.', '✓ Job Sheet in Vantify. The bot closes the job after approval.') : L('Job Sheet wysłany, ale nie widzę go jeszcze przy zleceniu – sprawdź w Vantify.', 'Job Sheet sent, but I do not see it on the job yet – check in Vantify.'));
   }
   /* bot na tym zleceniu (Grzegorz 27/11/2026: „zlecenia, których nie chcę, żeby automat zamykał”): wyłączony = plik „BOT STOP <nr>” w OEST Raporty
