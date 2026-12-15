@@ -122,16 +122,17 @@
       adapter = drive;
       accountRoot();
       syncing = (async function () {
-        var me = deps.owner(), sent = 0;
+        var me = deps.owner(), sent = 0, failed = [];
         function allowed() { return !o.allowed || o.allowed(); }
         var folderId = N().folderyDysku(drive, { id: function () { return root(drive); }, zapomnij: function () { rootId = ''; } }); // moduly/narzedzia
         var todo = (await mine()).filter(function (r) { return !complete(r); })
           .sort(function (a, b) { return a.updated < b.updated ? -1 : 1; });
         for (var i = 0; i < todo.length; i++) {
-          if (deps.owner() !== me) return { skipped: 'account', sent: sent };
-          if (!allowed()) return { skipped: 'network', sent: sent };
+          if (deps.owner() !== me) return { skipped: 'account', sent: sent, failed: failed };
+          if (!allowed()) return { skipped: 'network', sent: sent, failed: failed };
           var r = todo[i], base = r.file || r.name, file = base + '.docx', parent;
-          if (!r.pdf || !(r.pdf.byteLength || r.pdf.length)) throw Error('REPORT_PDF');
+          // raport bez PDF czeka na telefonie do czasu, aż PDF powstanie: jeden taki raport nie blokuje kolejnych w kolejce
+          if (!r.pdf || !(r.pdf.byteLength || r.pdf.length)) { failed.push({ id: r.id, name: r.name, error: 'REPORT_PDF' }); continue; }
           parent = await folderId(r.folder);
           var parts = [
             { field: 'driveId', name: file, blob: toBlob(r.docx) },
@@ -165,7 +166,8 @@
           if (!stored) continue;
           sent++; emit();
         }
-        return { sent: sent };
+        if (!sent && failed.length) throw Error(failed[0].error); // gdy nic nie poszło, sync kończy się jawnym błędem jak dotąd; pominięte raporty są w wyniku w failed obok sent
+        return { sent: sent, failed: failed };
       })().finally(function () {
         syncing = null;
         // limit telefonu także po błędzie / przerwie Dysku (chronione: raporty bez aktualnej kopii)
