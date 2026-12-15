@@ -22,8 +22,8 @@
   function zmiana() { w.dispatchEvent(new CustomEvent("oest:home")); }
   // ---------- nagłówek, lampki ----------
   function initials() {
-    var p = {}; try { p = w.OESTSettings.get().profile || {}; } catch (e) {}
-    var a = {}; try { a = w.OESTKonto.get() || {}; } catch (e) {}
+    var p = {}; try { p = w.OESTSettings.get().profile || {}; } catch (e) {} // blad-ok: initials show ? without the profile module
+    var a = {}; try { a = w.OESTKonto.get() || {}; } catch (e) {} // blad-ok: initials show ? without the account module
     var f = p.first || a.first || "", l = p.last || a.last || "";
     var s = (f.charAt(0) + l.charAt(0)) || (a.name || a.email || "").charAt(0);
     return (s || "?").toUpperCase();
@@ -48,7 +48,7 @@
   function photoStats() {
     var G = w.OESTGoogle, g = G && G.ready ? G.ready("drive").then(function (ok) { gOk = ok; }, function () { gOk = false; }) : Promise.resolve();
     var Z = w.OESTZdjecia; if (!Z || !Z.list) return g;
-    return g.then(function () { return Z.list(); }).then(function (rs) { var s = Z.stats(rs); photo = { pending: s.pending, bytes: s.pendingBytes, phone: s.phoneBytes, limit: (Z.settings().phoneLimitMB || 200) * 1048576, warn: (Z.settings().warnMB || 100) * 1048576 }; }).catch(function () {});
+    return g.then(function () { return Z.list(); }).then(function (rs) { var s = Z.stats(rs); photo = { pending: s.pending, bytes: s.pendingBytes, phone: s.phoneBytes, limit: (Z.settings().phoneLimitMB || 200) * 1048576, warn: (Z.settings().warnMB || 100) * 1048576 }; }).catch(function () {}); // blad-ok: background refresh keeps the last count, this screen has no error channel
   }
   // folder zdjęć OEST: ile zajmuje (Grzegorz 05/11). Kolory liczone od progu ostrzeżeń (osobne ustawienie, domyślnie 100 MB),
   // nie od limitu folderu (200 MB = bufor): <50% zielony, <75% pomarańczowy, <90% czerwony, wyżej czerwony z ⚠ (poziom „full”)
@@ -63,7 +63,7 @@
     var H = w.OESTHandover; if (!H || !H.repository || !H.repository.get) return Promise.resolve();
     return H.repository.get().then(function (s) {
       rxOpen = ((s && s.jobs) || []).filter(function (j) { return j.status !== "fixed"; /* jak lista Reactive: także zadania z Handover */ }).length;
-    }).catch(function () {});
+    }).catch(function () {}); // blad-ok: background refresh keeps the last count, this screen has no error channel
   }
   function notes() {
     var insp = w.OESTPpmUI ? w.OESTPpmUI.licznikDzis() : { today: 0, late: 0 }, out = [];
