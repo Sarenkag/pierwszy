@@ -81,9 +81,10 @@
   function audioPut(id, blob) { return tx('audio', 'readwrite', function (s, m) { if (m) m[id] = blob; else s.put(blob, id); }).then(function (x) { zgloszenie(); return x; }); }
   // zapis zatwierdzony → synchronizacja telefon ↔ tablet (moduly/synchronizacja; bez modułu – nic)
   function zgloszenie() { var S = w.OESTSynchronizacja; if (S) S.zmiana('notatki'); }
+  // najpierw rekord, potem nagrania: awaria drugiego kroku zostawia osierocone nagranie, nie notatkę bez dźwięku
   function remove(n) {
-    return tx('audio', 'readwrite', function (s, m) { (n.audio || []).forEach(function (a) { if (m) delete m[a]; else s.delete(a); }); })
-      .then(function () { return tx('notes', 'readwrite', function (s, m) { if (m) delete m[n.id]; else s.delete(n.id); }); })
+    return tx('notes', 'readwrite', function (s, m) { if (m) delete m[n.id]; else s.delete(n.id); })
+      .then(function () { return tx('audio', 'readwrite', function (s, m) { (n.audio || []).forEach(function (a) { if (m) delete m[a]; else s.delete(a); }); }); })
       .then(function () { emit(n.scope); zgloszenie(); });
   }
   // notatki, które poszły do Vantify (Grzegorz 05/12/2026): znacznik vant = czas wysyłki; w okienku bez „Popraw” i usuwania, nowe można dopisywać
@@ -334,8 +335,10 @@
      akcja('edit'|'del'|'play', id) · ('tab', 'pl'|'en') · ('pole', 'pl'|'en', tekst) · ('cancel') · ('save') · ('redo') · ('tlo') */
   function open(scope, o) {
     o = o || {};
-    var editing = null, tab = 'en', player = null, playing = '', sure = '', notes = [], warnTxt = '', saving = false, redoing = false, redoTok = 0;
+    var editing = null, tab = 'en', player = null, playing = '', sure = '', notes = [], warnTxt = '', bladTxt = '', saving = false, redoing = false, redoTok = 0;
     function stop() { if (player) { try { player.pause(); } catch (e) {} URL.revokeObjectURL(player.src); player = null; } playing = ''; } // blad-ok: pause can throw on a finished player, the cleanup goes on
+    // awaria magazynu w okienku: lista znika, człowiek widzi błąd zamiast milczenia albo starych notatek
+    function blad(e) { notes = []; bladTxt = w.OESTT('Nie udało się odczytać notatek: ', 'Could not read the notes: ') + (e && e.message || String(e)); S.emit(); }
     function dane() {
       var d = { tryb: editing ? 'edycja' : 'lista', readonly: !!o.readonly, koniec: false };
       if (editing) {
@@ -345,7 +348,7 @@
         return d;
       }
       d.naglowek = (o.title || '') + (notes.length && !o.readonly ? ' · ' + w.OESTT('stuknij „Popraw”, żeby zmienić tekst', 'tap “Edit” to change the text') : '');
-      d.pusto = notes.length ? '' : w.OESTT('Brak notatek. Przytrzymaj „Nagraj notatkę” i mów.', 'No notes yet. Hold “Record note” and speak.');
+      d.pusto = bladTxt || (notes.length ? '' : w.OESTT('Brak notatek. Przytrzymaj „Nagraj notatkę” i mów.', 'No notes yet. Hold “Record note” and speak.'));
       d.notatki = notes.map(function (n) {
         var s = state(n), miss = s === 'check' ? missing(n.pl, n.en) : [];
         return { id: n.id, meta: hhmm(n.at) + (n.ctx ? ' · ' + n.ctx : '') + (n.audio && n.audio.length ? ' · ' + clock(n.ms) : ''), stan: s, tag: tag(s), en: n.en || '', pl: n.pl ? '„' + n.pl + '”' : '',
@@ -363,8 +366,8 @@
         // stuknięta ikonka: tylko ta jedna notatka; po jej usunięciu okienko pokazuje pozostałe (Grzegorz 27/11/2026: „Brak notatek”, choć druga jest)
         if (o.only && !a.some(function (n) { return n.id === o.only; })) o.only = '';
         if (o.only) a = a.filter(function (n) { return n.id === o.only; });
-        notes = a; S.emit();
-      });
+        notes = a; bladTxt = ''; S.emit();
+      }).catch(blad);
     }
     function warn() {
       if (!editing) return;
@@ -414,7 +417,7 @@
         if (a === 'edit') { stop(); redoing = false; redoTok++; editing = n; tab = n.en ? 'en' : 'pl'; drawEdit(); return; }
         if (a === 'del') { if (sure !== n.id) { sure = n.id; draw(); return; } sure = ''; if (playing === n.id) stop(); remove(n).then(draw); return; }
         if (a === 'play') graj(n);
-      });
+      }).catch(blad);
     }
     function graj(n) {
       if (playing === n.id) { stop(); editing ? drawEdit() : draw(); return; }
@@ -425,7 +428,7 @@
         player.onended = function () { stop(); editing ? drawEdit() : draw(); };
         player.play().catch(function () { stop(); });
         editing ? drawEdit() : draw();
-      });
+      }).catch(blad);
     }
     var zamkniete = false;
     var off = on(function (s) { if (s === scope && !editing && !zamkniete) draw(); });
@@ -433,7 +436,7 @@
       // zamknięte w trakcie poprawiania (Wstecz, stuknięcie obok): poprawka nie ginie – przy następnym otwarciu wraca edycja
       zamknij: function () { if (zamkniete) return; zamkniete = true; if (editing) szkice[scope] = { id: editing.id, pl: editing.pl || '', en: editing.en || '', tab: tab }; off(); stop(); } };
     var sz = o.readonly ? null : szkice[scope]; if (sz && o.only && sz.id !== o.only) sz = null; // ikonka innej notatki: przerwana poprawka czeka na swoją notatkę (Codex #144) // tylko odczyt: nie wracamy do przerwanej poprawki
-    if (sz) list(scope).then(function (all) { var n = all.filter(function (x) { return x.id === sz.id; })[0]; if (!n) { delete szkice[scope]; draw(); return; } n.pl = sz.pl; n.en = sz.en; editing = n; tab = sz.tab; drawEdit(); });
+    if (sz) list(scope).then(function (all) { var n = all.filter(function (x) { return x.id === sz.id; })[0]; if (!n) { delete szkice[scope]; draw(); return; } n.pl = sz.pl; n.en = sz.en; editing = n; tab = sz.tab; drawEdit(); }).catch(blad);
     else draw();
     return UI().okno('NotatkiOkno', ctrl, { tytul: w.OESTT('Notatki', 'Notes'), ok: w.OESTT('Zamknij', 'Close'), anuluj: false }).then(function () {});
   }
