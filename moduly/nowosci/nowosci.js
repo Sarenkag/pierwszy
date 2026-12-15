@@ -61,14 +61,14 @@
     });
     return w.fetch(u).then(function (r) { if (!r.ok) throw Error("NEWS_HTTP"); return r.text(); });
   }
-  function cache() { try { return JSON.parse(w.localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  function cache() { try { return JSON.parse(w.localStorage.getItem(KEY) || "null"); } catch (e) { return null; } } // blad-ok: unreadable cache falls back to null, the news load again
   var loading = null;
   function load(force) {
     var c = cache();
     if (!force && c && Date.now() - c.t < AGE) return Promise.resolve(c);
     if (!w.OESTNarzedzia.online() || !w.DOMParser) return Promise.resolve(c); // najpierw połączenie; bez sieci – ostatnie zapisane
     if (loading) return loading;
-    loading = Promise.all(KANALY.map(function (k) { return get(url(k)).then(function (x) { return parse(x, k); }).catch(function () { return null; }); }))
+    loading = Promise.all(KANALY.map(function (k) { return get(url(k)).then(function (x) { return parse(x, k); }).catch(function () { return null; }); })) // blad-ok: a failed channel keeps the last saved items
       .then(function (lists) {
         if (lists.every(function (l) { return l === null; })) return c; // nic nie przyszło – nie kasuj zapisanych
         var seen = {}, items = [], old = Date.now() - MAX_DAYS * 86400000, jobs = null;
@@ -89,7 +89,7 @@
         // gdy któryś kanał zawiódł, ponów za godzinę zamiast za dobę
         var fail = lists.some(function (l) { return l === null; });
         var out = { t: fail ? Date.now() - AGE + 3600000 : Date.now(), items: items.slice(0, 40), jobs: jobs };
-        try { w.localStorage.setItem(KEY, JSON.stringify(out)); } catch (e) {}
+        try { w.localStorage.setItem(KEY, JSON.stringify(out)); } catch (e) {} // blad-ok: the cache write fails, the news still show
         return out;
       }).finally(function () { loading = null; });
     return loading;
@@ -101,12 +101,12 @@
     return it.slice(0, n || 5);
   }
   function jobs() { var c = cache(); return (c && c.jobs && c.jobs.n) ? c.jobs : null; }
-  function seenAt() { try { return +w.localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } }
+  function seenAt() { try { return +w.localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } } // blad-ok: unreadable seen marker counts as 0
   function unread() { var s = seenAt(); return top(5).filter(function (x) { return x.date > s; }).length; }
   function markSeen() {
     var c = cache(), m = 0; ((c && c.items) || []).forEach(function (x) { if (x.date > m) m = x.date; });
     if (!m || m <= seenAt()) return; // nic nie pobrane jeszcze – nie przesuwaj granicy (późniejsze nagłówki dostaną znaczek)
-    try { w.localStorage.setItem(SEEN, String(m)); } catch (e) {}
+    try { w.localStorage.setItem(SEEN, String(m)); } catch (e) {} // blad-ok: best-effort seen write, the badge repeats next open
   }
   w.OESTNowosci = { load: load, cache: cache, top: top, jobs: jobs, unread: unread, seen: markSeen, parse: parse, FIRMY: FIRMY, KANALY: KANALY };
 })(window);

@@ -60,7 +60,7 @@
     // zapisy do bazy po kolei (zapis nowej wersji, zwalnianie miejsca, wynik wysyłki na Dysk): równoległy zapis nie zostanie skasowany
     var serial = N().poKolei(); // zapis jeden po drugim (moduly/narzedzia)
     function now() { return new Date(deps.now ? deps.now() : Date.now()).toISOString(); }
-    function emit() { if (deps.onChange) try { deps.onChange(); } catch (e) {} }
+    function emit() { if (deps.onChange) try { deps.onChange(); } catch (e) {} } // blad-ok: best-effort notification, a failing listener must not break the save
     // „gone” = raport zwolniony z telefonu (jest na Dysku): zostaje mały ślad z nazwą pliku i id na Dysku, żeby inny raport nie dostał tej nazwy
     async function mine(all) { var me = deps.owner(); return (await deps.db.all()).filter(function (r) { return r.owner === me && (all || !r.gone); }); }
 
@@ -169,7 +169,7 @@
       })().finally(function () {
         syncing = null;
         // limit telefonu także po błędzie / przerwie Dysku (chronione: raporty bez aktualnej kopii)
-        return enforce().catch(function () {}).then(emit);
+        return enforce().catch(function () {}).then(emit); // blad-ok: keeps the sync result visible, the cleanup can fail
       });
       return syncing;
     }
@@ -290,7 +290,7 @@
     var store = createStore({
       db: db,
       owner: who,
-      onChange: function () { listeners.forEach(function (f) { try { f(); } catch (e) {} }); try { win.dispatchEvent(new win.CustomEvent('oest:raporty')); } catch (e) {} }
+      onChange: function () { listeners.forEach(function (f) { try { f(); } catch (e) {} }); try { win.dispatchEvent(new win.CustomEvent('oest:raporty')); } catch (e) {} } // blad-ok: best-effort notification, a failing listener or event must not stop the rest
     });
     store.onChange = function (f) { listeners.push(f); };
     var driveProvider = null;

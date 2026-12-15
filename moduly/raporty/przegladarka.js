@@ -47,7 +47,7 @@
   function lista() {
     var R = w.OESTRaporty, my = ++seq;
     if (!R) return Promise.resolve({ odzyskane: [], raporty: [], pusto: w.OESTT("Archiwum raportów niedostępne.", "Report archive unavailable.") });
-    var rec = R.recovered ? R.recovered().catch(function () { return []; }) : Promise.resolve([]);
+    var rec = R.recovered ? R.recovered().catch(function () { return []; }) : Promise.resolve([]); // blad-ok: the recovered list is optional, a broken storage fails the main list too
     var problem = "";
     var dysk = R.listaDysku ? R.listaDysku().catch(function(e) { problem = blad(e); return []; }) : Promise.resolve([]);
     return Promise.all([rec, R.list(), dysk]).then(function (x) {
@@ -122,7 +122,7 @@
   var sluchacze = [], podpiety = false;
   function zmiany(fn) {
     sluchacze.push(fn);
-    if (!podpiety && w.OESTRaporty && w.OESTRaporty.onChange) { podpiety = true; w.OESTRaporty.onChange(function () { sluchacze.forEach(function (f) { try { f(); } catch (e) {} }); }); }
+    if (!podpiety && w.OESTRaporty && w.OESTRaporty.onChange) { podpiety = true; w.OESTRaporty.onChange(function () { sluchacze.forEach(function (f) { try { f(); } catch (e) {} }); }); } // blad-ok: one failing listener must not stop the others
     return function () { var i = sluchacze.indexOf(fn); if (i >= 0) sluchacze.splice(i, 1); };
   }
 

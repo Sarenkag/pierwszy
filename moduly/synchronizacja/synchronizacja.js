@@ -217,8 +217,8 @@
       deps.zmienione({ ostatnia: ostatniaCzas, lampka: l, dane: dane || [] });
     }
     // ruch: każde wysłanie i pobranie liczone do dziennego limitu; po przekroczeniu reszta czeka do jutra
-    async function wczytajRuch() { if (!ruch) ruch = (await czytajStan('ruch').catch(function () { return null; })) || null; return ruch; }
-    async function policz(n) { ruch = dolicz(await wczytajRuch(), dzis(), n); await zapiszStan('ruch', ruch).catch(function () {}); }
+    async function wczytajRuch() { if (!ruch) ruch = (await czytajStan('ruch').catch(function () { return null; })) || null; return ruch; } // blad-ok: no stored counter means the day starts fresh
+    async function policz(n) { ruch = dolicz(await wczytajRuch(), dzis(), n); await zapiszStan('ruch', ruch).catch(function () {}); } // blad-ok: best-effort counter write, the in-memory count still works
     function pilnuj() { if (ponadLimit(ruch, dzis())) throw Error('SYNC_LIMIT'); }
     function rozmiar(b) { return b ? b.byteLength != null ? b.byteLength : b.size != null ? b.size : b.length || 0 : 0; }
 
@@ -300,7 +300,7 @@
           var tresc = new Blob([JSON.stringify(w.zdalny)], { type: 'application/json' });
           var wynik = glowny ? await G.updateFile(glowny, tresc) : await G.uploadFile(folder, nazwaPliku, tresc, { oestDane: nazwa });
           await policz(tresc.size);
-          for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {});
+          for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {}); // blad-ok: best-effort cleanup, a failed removal retries next sync
           nowyZnak = znakPlikow([wynik]); // Dysk oddaje czas zmiany i sumę: następnym razem bez pobierania, jeśli nikt nie zmienił
         }
         // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
@@ -308,7 +308,7 @@
         st.wyslij = 0; st.znak = nowyZnak; st.zd = nowyZnak ? w.zdalny : null;
         await zapiszStan(klucz, st);
         delete niewyslane[nazwa];
-        if (a.uzupelnij) await a.uzupelnij(function (id) { return pobierz(G, id); }).catch(function () {});
+        if (a.uzupelnij) await a.uzupelnij(function (id) { return pobierz(G, id); }).catch(function () {}); // blad-ok: optional fill step, the next sync tries again
         return zmienione.length ? 'dane' : 'ok';
       });
     }
@@ -356,7 +356,7 @@
             if (/404/.test(blad)) foldery = { konto: '' };
           }
         }
-        if (ok) { ostatniaCzas = new Date(deps.teraz()).toISOString(); blad = ''; await zapiszStan('ostatnia|' + konto(), ostatniaCzas).catch(function () {}); }
+        if (ok) { ostatniaCzas = new Date(deps.teraz()).toISOString(); blad = ''; await zapiszStan('ostatnia|' + konto(), ostatniaCzas).catch(function () {}); } // blad-ok: best-effort timestamp write, the next success rewrites it
         oglos(dane.length ? dane : null); // dane = magazyny zmienione z innego urządzenia: otwarte ekrany wczytują je od nowa
         return ok;
       });
@@ -392,7 +392,7 @@
       blad: function () { return blad; },
       wczytaj: function () {
         var kto = konto();
-        return Promise.all([kto ? czytajStan('ostatnia|' + kto).catch(function () { return ''; }) : '', wczytajRuch()]).then(function (x) {
+        return Promise.all([kto ? czytajStan('ostatnia|' + kto).catch(function () { return ''; }) : '', wczytajRuch()]).then(function (x) { // blad-ok: unreadable timestamp leaves the last sync unknown
           if (typeof x[0] === 'string' && x[0] && konto() === kto) ostatniaCzas = x[0];
           oglos(); return ostatniaCzas;
         });
@@ -403,7 +403,7 @@
 
   function createBrowser(w) {
     // Ustawienia → Konto (czas ostatniej synchronizacji), lampka „Dysk” w pasku i otwarte ekrany (dane z innego urządzenia): jedno zdarzenie
-    function ogloszenie(detail) { try { w.dispatchEvent(new w.CustomEvent('oest:synchronizacja', { detail: detail })); } catch (e) {} }
+    function ogloszenie(detail) { try { w.dispatchEvent(new w.CustomEvent('oest:synchronizacja', { detail: detail })); } catch (e) {} } // blad-ok: best-effort event dispatch, the sync already happened
     var api = create({
       konto: function () { return w.OESTKonto ? w.OESTKonto.email() : ''; }, // moduly/konto
       baza: N().baza(w.indexedDB, 'oest-synchronizacja', function (d) { d.createObjectStore('stan'); }, 'SYNC_STORAGE'), // moduly/narzedzia
