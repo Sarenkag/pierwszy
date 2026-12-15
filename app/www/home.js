@@ -193,7 +193,8 @@
   function jezyk() {
     var next = en() ? "pl" : "en";
     try { w.OESTSettings.update(function (s) { s.appearance.language = next; }); w.OESTSettingsUI.applyTheme(); }
-    catch (e) { w.OESTBledy.zapiszJezyk(next); } // klucz oest.lang: moduly/bledy
+    // awaryjnie klucz oest.lang (moduly/bledy); bez tego modułu błąd oryginału zostaje zgłoszony zamiast TypeErrora z protekcji
+    catch (e) { if (w.OESTBledy && w.OESTBledy.zapiszJezyk) w.OESTBledy.zapiszJezyk(next); else throw e; }
   }
 
   w.addEventListener("oest:update", zmiana);
