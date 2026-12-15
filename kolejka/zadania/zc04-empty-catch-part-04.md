@@ -6,18 +6,16 @@ Needs zc03.
 - `kolejka/PROJECT-RULES.md`
 - `docs/audyt/PROPOZYCJA-ZABEZPIECZEN.md`
 - `app/www/reactive.js`
-- `app/www/settings-google.js`
 - `app/www/settings-ui.js`
 - `app/www/start-ui.js`
 
 ## Change / create
 - `app/www/reactive.js`
-- `app/www/settings-google.js`
 - `app/www/settings-ui.js`
 - `app/www/start-ui.js`
 
 ## What to do
-- Go through each listed file in turn: `app/www/reactive.js`, `app/www/settings-google.js`, `app/www/settings-ui.js`, `app/www/start-ui.js`.
+- Go through each listed file in turn: `app/www/reactive.js`, `app/www/settings-ui.js`, `app/www/start-ui.js`.
 - This prepares item 4 of `docs/audyt/PROPOZYCJA-ZABEZPIECZEN.md`. A later task adds a check that fails on every empty `catch` with no reason, so each one in these files gets fixed or marked now.
 - In the files listed, find every empty catch: `catch {}`, `catch (e) {}`, `.catch(function () {})`, `.catch(() => {})`, and `.catch(() => null)` or `.catch(() => 0)` that hide a failure.
 - For each one decide:
@@ -25,6 +23,7 @@ Needs zc03.
 - The silence is deliberate (best-effort cleanup, an optional feature probe, a value that has a safe default): keep the behaviour and put the comment `// blad-ok: <reason in a few English words>` on the same line as the catch.
 - When unsure, use `// blad-ok:` with the reason. Never change what the code does on the success path. Change nothing else in these files.
 - Inside a `.vue` template or HTML attribute where a `//` comment is not possible, use `/* blad-ok: reason */`.
+- In the comments you add, do not use the words token, key, password or secret: the queue rejects such a change.
 - At the end write in one sentence how many you fixed and how many you marked.
 
 ## Done when
