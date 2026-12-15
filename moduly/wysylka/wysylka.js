@@ -14,7 +14,7 @@
   // nie otwiera bazy sama – używa OESTSender.baza. Bez magazynu: odczyt = pusto, zapis = jawny błąd STORAGE_WRITE
   // (przegląd ChatGPT 09/11/2026 pkt 4, D11 – zapis NIE może udawać sukcesu).
   var dbP = root.OESTNarzedzia.baza(root.indexedDB, "inspekcje", function (db) { db.createObjectStore("queue", { keyPath: "id" }); db.createObjectStore("kv"); })() // moduly/narzedzia
-    .catch(function () { return null; });
+    .catch(function () { return null; }); // blad-ok: no database; every read returns empty and every write throws STORAGE_WRITE
   function sklep(store, mode, fn) {
     return dbP.then(function (db) {
       if (!db) { if (mode === "readwrite") throw Error("STORAGE_WRITE"); return undefined; }
@@ -45,7 +45,7 @@
   function unconfirmed() { return items.filter(function (q) { return q.status === "shared" && mine(q); }); } // przekazane przez Udostępnij, czekają na „Potwierdzam, wysłane”
 
   // ---------- warunki ----------
-  function cfg() { try { return JSON.parse(root.localStorage.getItem("insp.cfg") || "{}"); } catch (e) { return {}; } }
+  function cfg() { try { return JSON.parse(root.localStorage.getItem("insp.cfg") || "{}"); } catch (e) { return {}; } } // blad-ok: unreadable settings fall back to the defaults
   function wifiOnly() { return cfg().wifiOnly !== false; } // domyślnie czekamy na Wi‑Fi (Grzegorz 01/11)
   function account() { return root.OESTKonto.get(); } // moduly/konto
   function active() {
@@ -63,7 +63,7 @@
   function onWifi() { return root.OESTNarzedzia.wifi(); } // nieznana sieć = jak komórkowa (czeka na kliknięcie); moduly/narzedzia
   // ustawienia obecnego konta (Mój profil, kontakty, Wysyłka) podaje strona w init({ ustawienia }) – właścicielem zapisu
   // jest settings-store.js (klucz oest.settings.v1.*), moduł nie czyta go sam
-  function ustawienia() { try { return opts.ustawienia ? opts.ustawienia() : null; } catch (e) { return null; } }
+  function ustawienia() { try { return opts.ustawienia ? opts.ustawienia() : null; } catch (e) { return null; } } // blad-ok: optional page settings; the recipients keep their defaults
   function myEmail() { // tylko z ustawień obecnego konta; brak adresu = raport czeka (nigdy adres innego konta)
     var c = cfg(); if (c.email) return c.email;
     var st = ustawienia(); return st && st.profile && st.profile.companyEmail || "";
@@ -103,7 +103,7 @@
     if (it.docx && it.docx.length) f.push({ name: it.name + ".docx", mime: root.OESTNarzedzia.DOCX, bytes: it.docx });
     return f;
   }
-  function changed(it) { if (opts.onChange) try { opts.onChange(it); } catch (e) {} }
+  function changed(it) { if (opts.onChange) try { opts.onChange(it); } catch (e) {} } // blad-ok: optional page callback; the queue state is already updated
   // ---------- raporty na Dysk (moduly/raporty, Grzegorz 08/11/2026) ----------
   // Mail = Word + PDF. Dysk = Word + PDF + dane inspekcji (Grzegorz 24/11/2026), w OEST Raporty / budynek / rodzaj.
   // Ponowna wysyłka nadpisuje komplet. Błąd Dysku nie psuje wysyłki maila: raport czeka na następną próbę.
@@ -133,7 +133,7 @@
     var todo = items.filter(function (q) { return q.status === "sent" && q.arch === "todo" && (!q.acct || q.acct.toLowerCase() === me); });
     return todo.reduce(function (p, it) {
       return p.then(function () { return archive(it).then(function (ok) { if (!ok) return; it.arch = ""; it.docx = new Uint8Array(0); it.files = []; return put(it); }); });
-    }, Promise.resolve()).catch(function () {});
+    }, Promise.resolve()).catch(function () {}); // blad-ok: background Drive re-archive; a failure keeps the Word in the queue for the next round
   }
   // „Update” odzyskanej inspekcji: nowa wersja w telefonie i nadpisanie kompletu na Dysku, BEZ maila.
   // Zwraca { saved, drive }: saved = zapis w telefonie się udał; drive = wynik próby wysyłki na Dysk (null = nie było jak: brak sieci / Dysku / logowania).
@@ -161,7 +161,7 @@
         var job = function () { return R.sync(driveAdapter(g), { allowed: allowed }); };
         return (g.background && !o.wrap ? g.background(job) : job());
       });
-    }).catch(function () { return null; }); // GOOGLE_BUSY, brak sieci itp.: raporty czekają w telefonie na następną próbę
+    }).catch(function () { return null; }); // blad-ok: background sync, no error channel // GOOGLE_BUSY, brak sieci itp.: raporty czekają w telefonie na następną próbę
   }
   // o.login: wolno pokazać okno logowania Google (tylko po kliknięciu); o.anyNet: wyślij też bez Wi‑Fi
   function run(o) {
@@ -224,7 +224,7 @@
       sending = false; pos = null; skipWifi = false; lock = null; render();
       // po każdej rundzie (też pustej albo bez Gmaila): zaległe raporty na Dysk, poza blokadą wysyłki maili; zgoda na dane z kliknięcia przechodzi dalej
       later({ anyNet: !!o.anyNet });
-      if (opts.onIdle) try { opts.onIdle(); } catch (e) {}
+      if (opts.onIdle) try { opts.onIdle(); } catch (e) {} // blad-ok: optional page callback; the round is already finished
       var w = idle; idle = []; w.forEach(function (f) { f(); });
     }));
   }
@@ -279,7 +279,7 @@
     stan = { widoczny: true, ton: cls, tekst: txt, opis: opis, przyciski: more, postep: prog, siec: { stan: net[0], tekst: net[1] }, otwarty: open };
     emit();
   }
-  function emit() { try { root.dispatchEvent(new root.CustomEvent("oest:wysylka", { detail: stan })); } catch (e) {} }
+  function emit() { try { root.dispatchEvent(new root.CustomEvent("oest:wysylka", { detail: stan })); } catch (e) {} } // blad-ok: best-effort event dispatch to the bar
   function refresh() { return loadAll().then(render, render); }
 
   function auto() { return cfg().auto !== false ? run() : Promise.resolve(); } // „Wysyłaj kolejkę sama” z Ustawień inspekcji
@@ -290,7 +290,7 @@
     }));
   }
   var readyOk, ready = new Promise(function (r) { readyOk = r; }); // wysyłka startuje dopiero po sprzątnięciu przerwanych
-  function init(o) { Object.assign(opts, o || {}); return refresh().then(orphans).catch(function () {}).then(function () { readyOk(); render(); }).then(auto); }
+  function init(o) { Object.assign(opts, o || {}); return refresh().then(orphans).catch(function () {}).then(function () { readyOk(); render(); }).then(auto); } // blad-ok: startup read retries at the next start, the queue keeps the reports
   var kick = function () { refresh().then(auto); };
   root.addEventListener("oest:lang", function () { render(); }); // zmiana języka: tylko nowy tekst paska
   root.addEventListener("online", kick); root.addEventListener("offline", render);
