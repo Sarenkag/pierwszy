@@ -1,0 +1,13 @@
+// Strona części w Storybooku (storybook/). Każda część w czesci/ ma swoją stronę – pilnuje app/tests/storybook-czesci.test.cjs.
+// Pasek czyta stan z window.OESTSender i lampkę z window.OESTSynchronizacja przy montażu, więc strona ustawia je przed renderem.
+import PasekWysylki from './PasekWysylki.vue';
+const T = (pl) => pl;
+const paski = (stan, lampka) => (a) => ({ components: { PasekWysylki }, setup() { window.OESTSender = stan ? { stan: () => stan, akcja: () => {} } : undefined; window.OESTSynchronizacja = { lampka: () => lampka }; return { a }; }, template: '<PasekWysylki v-bind="a" />' });
+export default { title: 'Części/PasekWysylki', component: PasekWysylki, render: paski(undefined, '') };
+export const Niewidoczny = { args: { T } };
+export const Wysylanie = { args: { T }, render: paski({ widoczny: true, ton: '', otwarty: false, postep: 0.5, tekst: 'Wysyłam raport 1/2', siec: { stan: 'ok', tekst: 'Online' } }, 'ok') }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const BezSieci = { args: { T }, render: paski({ widoczny: true, ton: 'czeka', otwarty: false, postep: 0, tekst: 'Czekam na Wi‑Fi', siec: { stan: 'na', tekst: 'HDD · brak połączenia' } }, 'czeka') }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const Otwarty = { args: { T }, render: paski({ widoczny: true, ton: 'blad', otwarty: true, postep: 0, tekst: 'Błąd wysyłki', opis: 'Raport 1 z 2 nie wysłany', przyciski: [{ a: 'ponow', tekst: 'Ponów', glowny: true }, { a: 'potem', tekst: 'Później', glowny: false }], siec: { stan: 'na', tekst: 'HDD · brak połączenia' } }, 'czeka') }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const DyskSpójny = { args: { T }, render: paski({ widoczny: true, ton: 'ok', otwarty: false, postep: 1, tekst: 'Wysłano raport 2/2', siec: { stan: 'ok', tekst: 'Online' } }, 'ok') }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const DyskNiewysłane = { args: { T }, render: paski({ widoczny: true, ton: 'czeka', otwarty: false, postep: 0, tekst: 'Zmiany zapisane lokalnie', siec: { stan: 'na', tekst: 'HDD' } }, 'czeka') }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const DyskLimit = { args: { T }, render: paski({ widoczny: true, ton: 'blad', otwarty: false, postep: 0, tekst: 'Limit na dziś', siec: { stan: 'na', tekst: 'HDD' } }, 'limit') }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
