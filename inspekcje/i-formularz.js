@@ -142,7 +142,7 @@
       var qWas = !!n.q; PPM.setNeeds(cur.ppm, patch);
       if (patch.q != null && patch.q !== qWas && !cur.type.flush) formMode();
       applyNeeds(patch.q && !qWas); ppmTrack(false); try { suggestOverall(); } catch (e) {} /* blad-ok: the suggestion is best-effort, the form still updates */ updateFormHint(); scheduleDraft();
-    }).finally(function () { if (box.__oestCzesc) box.__oestCzesc.unmount(); });
+    }).catch(function (e) { OESTPrzycisk.alert(window.OESTT("Nie udało się zapisać ustawień wysyłki (", "Could not save the sending settings (") + (window.OESTBledy ? OESTBledy.text(e) : (e && e.message) ? e.message : String(e)) + window.OESTT("). Nic nie zmieniono — otwórz ⚙ i spróbuj jeszcze raz.", "). Nothing was changed — open ⚙ and try again.")); }).finally(function () { if (box.__oestCzesc) box.__oestCzesc.unmount(); });
   });
   // dodane zdjęcie = chcę je w raporcie: odznaczona kategoria zaznacza się sama (Grzegorz 04/11 11:28)
   function needOn(k) { var n = needsNow(); if (n && !n[k] && cur.ppm && PPM.setNeeds) { var p = {}; p[k] = true; PPM.setNeeds(cur.ppm, p); applyNeeds(); } }
