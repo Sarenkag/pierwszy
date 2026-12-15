@@ -8,7 +8,9 @@
   'use strict';const w=typeof window!=='undefined'?window:globalThis;
   function createController(o){let fingerprint='';const serial=w.OESTNarzedzia.poKolei();const day=()=>w.OESTNarzedzia.dzienIso(new Date());
     function settings(){return o.store.get();}function key(owner){return 'oest.calendar.v1.'+encodeURIComponent(owner);}
-    function read(owner){const text=o.storage.getItem(key(owner));return text?JSON.parse(text):{receipts:[],lastSyncAt:'',lastError:'',eventCount:0};}
+    const empty=()=>({receipts:[],lastSyncAt:'',lastError:'',eventCount:0});
+    /* uszkodzony zapis nie blokuje synchronizacji i odczytu grafiku na zawsze: stan startuje pusty, a blad widać dopóki nie zapisze się poprawnie */
+    function read(owner){const text=o.storage.getItem(key(owner));if(!text)return empty();try{return JSON.parse(text);}catch(e){return {...empty(),lastError:'CALENDAR_STORAGE_CORRUPT'};}}
     function write(owner,s){o.storage.setItem(key(owner),JSON.stringify(s));if(o.changed)o.changed();}
     function plugin(){const p=o.plugin();if(!p)throw Error('ANDROID_CALENDAR_REQUIRED');return p;}
     function same(owner,config){const current=settings();if(current.owner!==owner)throw Error('CALENDAR_ACCOUNT_CHANGED');if(config&&JSON.stringify(current.calendar)!==JSON.stringify(config))throw Error('CALENDAR_CONFIG_CHANGED');}
