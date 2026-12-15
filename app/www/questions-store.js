@@ -6,7 +6,8 @@
   function zgloszenie(){const S=globalThis.OESTSynchronizacja;if(S)S.zmiana('pytania');}
   function createRepository(o){const b=o.backend||browserBackend();function owner(){const x=o.owner();if(!x)throw Error('QUESTIONS_ACCOUNT');return String(x);}function same(id){if(owner()!==id)throw Error('QUESTIONS_ACCOUNT_CHANGED');}
     function load(old){if(!old)return Q.seed(o.ppm,o.proposals);const s=Q.validate(old,o.ppm),before=JSON.stringify(s.proposalKeys||null),r=Q.syncProposals(s,o.proposals);if(r.added)s.revision++;return r.added||JSON.stringify(s.proposalKeys||null)!==before?Q.validate(s,o.ppm):s;}
-    async function read(){const id=owner(),s=await b.update(id,old=>{same(id);return load(old);});same(id);return s;}
+    /* odczyt bez zapisu: czytanie pytań nie może zapisywać ani zgłaszać synchronizacji na Dysk */
+    async function read(){const id=owner(),s=load(await b.read(id));same(id);return s;}
     async function change(fn){const id=owner();let result;const state=await b.update(id,old=>{same(id);const s=load(old);result=fn(s);if(result?.then)throw Error('QUESTIONS_ASYNC_MUTATION');s.revision++;return Q.validate(s,o.ppm);});same(id);return {state,result};}
     async function exportJSON(){const id=owner(),s=await read();same(id);return JSON.stringify({...s,owner:id,exportedAt:new Date().toISOString()},null,2);}
     function checkBackup(raw){if(raw?.owner!==owner())throw Error('QUESTIONS_BACKUP_ACCOUNT');return Q.validate(raw,o.ppm);}
