@@ -78,13 +78,13 @@
   }
   // ---------- co ta inspekcja wymaga (Grzegorz 04/11): pytania aktywne, zdjęcia, zdjęcie formularza ----------
   // Zapis na stałe dla tej inspekcji z listy PPM (ppm.js → P.needs). Pytania wyłączone: checklista schowana, wszystkie „–” (nie idą do raportu).
-  var qSaved = null;
+  var qSaved = null, qApplied = null; // qApplied = „Nasz raport" (fl.on) ostatnio ustawiony z listy PPM: raz na formularz, dotknięcie Grzegorza zostaje
   function needsNow() { return cur.ppm && PPM && PPM.needs ? PPM.needs(cur.ppm) : null; }
   function applyNeeds(toggled) { // toggled = Grzegorz właśnie włączył pytania (tylko wtedy wracają domyślne odpowiedzi)
     var n = needsNow(), F = cur.type && cur.type.flush;
     if (!n) { syncSendHint(); return; }
     // Flushing / AOV: „Nasz raport” = formularz elektroniczny (wcześniej osobny przełącznik w Flushingu)
-    if (F) { if (fl.on !== !!n.q) { fl.on = !!n.q; renderFlush(); } syncSendHint(); return; }
+    if (F) { if (qApplied !== !!n.q) { qApplied = !!n.q; if (fl.on !== qApplied) { fl.on = qApplied; renderFlush(); } } syncSendHint(); return; }
     syncSendHint();
     if (!RD.pytaniaMozliwe(cur.type) || cur.mode !== "one") return;
     var ckp = $("ck").closest("[data-ui~=panel]");
@@ -105,7 +105,7 @@
     var F = cur.type && cur.type.flush;
     return { q: RD.pytaniaMozliwe(cur.type) || !!F, t: !!F || RD.pytaniaMozliwe(cur.type), qLabel: F ? (F.points ? window.OESTT("Nasz raport (lista punktów)", "Our report (point list)") : window.OESTT("Nasz raport (formularz elektroniczny)", "Our report (electronic form)")) : window.OESTT("Pytania w raporcie", "Questions in the report") };
   }
-  function hasWord() { var F = cur.type && cur.type.flush; return !!cur.type && !cur.type.temp ? true : !!(cur.type && cur.type.temp); } // czy ta inspekcja ma raport w Wordzie
+  function hasWord() { var F = cur.type && cur.type.flush; return !!cur.type && (!F || !!fl.on); } // czy ta inspekcja ma raport w Wordzie
   function syncSendHint() {
     var n = needsNow(), h = $("sendHint"); if (!h) return;
     if (!n || cur.mode !== "one") { h.textContent = ""; return; }
@@ -150,7 +150,7 @@
     if (draftT && cur.type && cur.formType === cur.type.id) saveDraftNow(); // zmiana sprzed chwili (przed upływem 300 ms) idzie do szkicu poprzedniego formularza, zanim go wyczyścimy
     draftOn = false; clearTimeout(draftT); draftT = 0;
     roomNotes = {}; qNotes = {};
-    restoring = 0; formSeq++; cur.sumDevs = null; pendingPh = 0; keptSaved = []; recLost = 0; built = null; trOriginal = null; override = {}; faultsOn = {}; dateTouched = false; susN = {}; rsel = {};
+    restoring = 0; formSeq++; cur.sumDevs = null; pendingPh = 0; keptSaved = []; recLost = 0; built = null; trOriginal = null; override = {}; faultsOn = {}; dateTouched = false; susN = {}; rsel = {}; qSaved = null; qApplied = null;
     photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); photos = []; renderPhotos(); $("sugBox").hidden = true;
     states = cur.type.checks.map(function (c) { return c.def; }); renderChecks(); renderFaults();
     $("dzien").value = NZ.dzienIso(new Date()); $("podpis").value = cfg.insp; $("dateSug").hidden = true;
