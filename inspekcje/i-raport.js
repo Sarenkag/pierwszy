@@ -106,7 +106,7 @@
   // zakres („Scope: visual inspection only…”) ma być i w PDF, i w Wordzie; wzór bez znacznika {zakres} dostaje go na końcu opisu
   function scopeForWord(tpl, d) {
     if (!d.zakres) return d;
-    var x = ""; try { x = OESTWord.tekst(tpl); } catch (_) {}
+    var x = ""; try { x = OESTWord.tekst(tpl); } catch (_) {} // blad-ok: template text probe, the scope is appended anyway
     return x.indexOf("zakres") >= 0 ? d : Object.assign({}, d, { details: (d.details ? d.details + "\n" : "") + d.zakres });
   }
   function english(d) {
@@ -187,7 +187,7 @@
       if (r.error) tplState(r.error);
       else {
         serverTpl = { name: r.templateName, bytes: NZ.b64ToBytes(r.template) }; tplState();
-        kvSet("tpl", serverTpl).catch(function () {});
+        kvSet("tpl", serverTpl).catch(function () {}); // blad-ok: offline template copy is best-effort, the memory copy is set
       }
       renderHome(); updateFormHint();
     }).catch(function (e) { tplState(gErr(e)); });

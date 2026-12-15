@@ -29,7 +29,7 @@
       zapis: function (zmiany) {
         Object.keys(zmiany).forEach(function (k) {
           var v = zmiany[k];
-          if (v === null) { try { localStorage.removeItem("insp." + k); } catch (e) {} return; }
+          if (v === null) { try { localStorage.removeItem("insp." + k); } catch (e) {} /* blad-ok: best-effort key removal during sync */ return; }
           if (k === "cfg" && v && typeof v === "object") { var tu = load("cfg", {}); v = Object.assign({}, v); TYLKO_TU.forEach(function (x) { if (tu[x] !== undefined) v[x] = tu[x]; }); }
           save(k, v);
         });
@@ -80,5 +80,5 @@
   // jeden właściciel bazy: moduly/wysylka (OESTSender.baza, karta K10) – strona nie otwiera jej sama
   var BAZA = window.OESTSender.baza;
   var kvGet = BAZA.kvGet, kvAll = BAZA.kvAll, kvSet = BAZA.kvSet, qAll = BAZA.qAll, qPut = BAZA.qPut, qDel = BAZA.qDel, bazaJest = BAZA.dostepna;
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); // blad-ok: optional persistence probe, IndexedDB still works
 

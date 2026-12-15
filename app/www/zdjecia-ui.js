@@ -35,12 +35,12 @@
   function paused() { try { return w.localStorage.getItem('oest.zdjecia.pause') === '1'; } catch (_) { return false; } }
   function auto() {
     if (!G || Z.busy() || paused()) return; // „Wstrzymaj” z okienka Dysku na ekranie głównym
-    G.ready('drive').then(function (ok) { if (!ok || Z.busy() || paused()) return; /* „Wstrzymaj” mogło przyjść w trakcie sprawdzania */ return G.background ? G.background(function () { return Z.sync(drive(), false); }) : Z.sync(drive(), false); }).then(function (r) { if (r && r.sent) { msg = w.OESTT('Wysłano na Dysk: ', 'Uploaded to Drive: ') + r.sent + '.'; render(); } }).catch(function () {});
+    G.ready('drive').then(function (ok) { if (!ok || Z.busy() || paused()) return; /* „Wstrzymaj” mogło przyjść w trakcie sprawdzania */ return G.background ? G.background(function () { return Z.sync(drive(), false); }) : Z.sync(drive(), false); }).then(function (r) { if (r && r.sent) { msg = w.OESTT('Wysłano na Dysk: ', 'Uploaded to Drive: ') + r.sent + '.'; render(); } }).catch(function (e) { msg = errText(e); render(); });
   }
 
   // ---------- dane ekranu (moduly/szkielet/src/ekrany/Zdjecia.vue): zwykły obiekt, ekran niczego nie liczy ----------
   var sluchacze = [];
-  function render() { sluchacze.forEach(function (f) { try { f(); } catch (e) {} }); } // zmiana danych → ekran Vue pyta o dane() jeszcze raz
+  function render() { sluchacze.forEach(function (f) { try { f(); } catch (e) {} /* blad-ok: one failing listener must not stop the others */ }); } // zmiana danych → ekran Vue pyta o dane() jeszcze raz
   function zmiany(fn) { sluchacze.push(fn); return function () { var i = sluchacze.indexOf(fn); if (i >= 0) sluchacze.splice(i, 1); }; }
   function pasek(used, limit) { var p = Math.min(100, Math.round(used / limit * 100)); return { procent: p, pelny: p >= 90 }; }
   async function dane() {
@@ -123,5 +123,5 @@
   w.setTimeout(auto, 3000);
 
   w.OESTZdjeciaUI = { open: function () { msg = ''; render(); auto(); }, dane: dane, zmiany: zmiany, szukaj: szukaj, miniatura: miniatura, zwolnij: zwolnij, wyslij: wyslij, zapisz: zapisz, podglad: podglad, usun: usun, auto: auto, errText: errText,
-    paused: paused, setPaused: function (on) { try { if (on) w.localStorage.setItem('oest.zdjecia.pause', '1'); else w.localStorage.removeItem('oest.zdjecia.pause'); } catch (_) {} if (!on) auto(); } };
+    paused: paused, setPaused: function (on) { try { if (on) w.localStorage.setItem('oest.zdjecia.pause', '1'); else w.localStorage.removeItem('oest.zdjecia.pause'); } catch (_) {} /* blad-ok: the pause flag is a UI preference, sync works without it */ if (!on) auto(); } };
 })(window);
