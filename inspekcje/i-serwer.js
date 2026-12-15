@@ -14,6 +14,8 @@
   function api(fn, arg) {
     if (IN_GAS) return gs(fn, arg, window.GAS_KEY || ""); // klucz wstawia doGet
     if (!cfg.api) return Promise.reject(new Error(window.OESTT("brak adresu skryptu w Ustawieniach", "no script address in Settings")));
+    var adres; try { adres = new URL(cfg.api); } catch (e) { adres = null; } // klucz idzie POST-em: tylko poprawny adres https//
+    if (!adres || adres.protocol !== "https:") return Promise.reject(new Error(window.OESTT("nieprawidłowy adres skryptu w Ustawieniach — użyj adresu https://", "invalid script address in Settings — use an https:// address")));
     return fetch(cfg.api, {
       method: "POST", redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" }, // bez preflight CORS
@@ -40,7 +42,7 @@
   }
   $("translate").addEventListener("click", function () {
     var txt = $("komentarz").value.trim(); if (!txt) return;
-    var b = this, nt = nativeTr(); b.disabled = true; $("trHint").textContent = nt ? window.OESTT("Tłumaczę…", "Translating…") : window.OESTT("Tłumaczę…", "Translating…");
+    var b = this, nt = nativeTr(); b.disabled = true; $("trHint").textContent = window.OESTT("Tłumaczę…", "Translating…");
     (nt ? nt.english(txt, '') : api("translate", txt)).then(function (out) {
       out = (out || "").trim();
       if (out) { trOriginal = txt; $("komentarz").value = out; ppmTrack(false, true); /* przetłumaczony komentarz = zmiana */ $("undoTr").hidden = false; $("trHint").textContent = window.OESTT("Gotowe. Możesz poprawić tekst ręcznie.", "Done. You can edit the text by hand.");  }
@@ -54,7 +56,8 @@
   var mdReady = false, mdSeq = 0, mdInput = null;
   function renderModel() {
     if (IN_GAS || !window.OESTModel || !OESTModel.available()) return;
-    OESTModel.ready().then(function (r) { mdReady = r; $("mdRun").hidden = !r; });
+    OESTModel.ready().then(function (r) { mdReady = r; $("mdRun").hidden = !r; })
+      .catch(function (e) { mdReady = false; $("mdRun").hidden = true; $("trHint").textContent = window.OESTT("Model niedostępny: ", "Model not available: ") + gErr(e); });
   }
   function runModel(auto) {
     var txt = $("komentarz").value.trim(); if (!txt || !mdReady) return;
