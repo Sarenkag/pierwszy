@@ -40,8 +40,14 @@
     if (nazwa === "potwierdz" || nazwa === "ponow") {
       var sit = queue.filter(function (q) { return q.id === id && q.status === "shared"; })[0];
       if (!sit) return;
-      if (nazwa === "potwierdz") markSent(sit, null); else { sit.status = "wait"; sit.err = ""; } // ponownie = znów w kolejce, wychodzi przez „Wyślij”
-      return qPut(sit).then(refresh);
+      // stan zapisany w telefonie dopiero po potwierdzonym zapisie: pamiec i baza nie rozjeżdżają się przy błędzie zapisu
+      var nowa = Object.assign({}, sit);
+      if (nazwa === "potwierdz") markSent(nowa, null); else { nowa.status = "wait"; nowa.err = ""; } // ponownie = znów w kolejce, wychodzi przez „Wyślij”
+      return qPut(nowa).then(function () {
+        queue = queue.map(function (q) { return q.id === id ? nowa : q; }); refresh(); // potwierdzenie: pliki zwolnione, PPM „wysłane” – po zapisie
+      }).catch(function (e) {
+        blad = window.OESTT("Nie udało się zapisać stanu kolejki: ", "Could not save the queue state: ") + String((e && e.message) || e); refresh();
+      });
     }
     if (nazwa !== "usun") return;
     return ask(window.OESTT("Usunąć ten raport z kolejki? Nie zostanie wysłany.", "Remove this report from the queue? It will not be sent.")).then(function (tak) {
