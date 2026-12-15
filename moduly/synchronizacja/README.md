@@ -78,8 +78,9 @@ po `moduly/narzedzia` i `moduly/konto`, przed magazynami (inspekcje: `../moduly/
 ## Testy i ograniczenia
 
 - `app/tests/synchronizacja.test.cjs`: bezpieczniki – odstęp 30 s (`zaIle`) i limit 50 MB na dzień (`dolicz`, `ponadLimit`).
-- Pozostałe czyste funkcje (`scal`, `roznice`, `rozloz`, `zloz`, `wygrywa`, `koduj`, `dekoduj`, `znakPlikow`) są eksportowane;
-  testu automatycznego scalania jeszcze nie ma.
+- `app/tests/scal-wygrywa.test.cjs`: serce scalania – kto wygrywa konflikt (`wygrywa`) i co wraca do urządzenia (`scal`).
+- Pozostałe czyste funkcje (`roznice`, `rozloz`, `zloz`, `koduj`, `dekoduj`, `znakPlikow`) są eksportowane;
+  testu automatycznego dla nich nie ma.
 - Niesprawdzone na urządzeniach: Pixel 8 Pro + tablet (to sprawdza Grzegorz). Założenie do sprawdzenia: zakres `drive.file`
   pozwala drugiemu urządzeniu tej samej apki widzieć pliki utworzone przez pierwsze.
 - Strona inspekcji (stary kod formularza) widzi dane z drugiego urządzenia po ponownym wejściu.
