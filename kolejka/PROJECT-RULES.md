@@ -36,3 +36,11 @@
 - Every file you write ends with one empty line.
 - Do not run git, npm install or any command that changes files; the queue commits and runs the checks itself.
 - Before finishing, run the command the task names under 'Done when' and confirm it passes.
+
+## Safety rules from the audit (Grzegorz 15/12/2026, docs/audyt/PROPOZYCJA-ZABEZPIECZEN.md)
+- A stamp, counter, deletion or "sent" flag is written after the operation confirmed and persisted, never before, and a read path never triggers an upload or a sync. (proposal item 2)
+- A tile, badge or button state is refreshed from the last successful read only, a failed read shows a visible failure state instead of the old number, a busy or "czeka" flag always clears in its finally, and a missing value is shown as an explicit unknown, never NaN. (proposal item 3)
+- Every call the user waits for (native plugin, fetch, upload chain) runs under a timeout, a stalled call is released with an error state, and an unbounded wait never blocks the worker or the screen. (proposal item 6)
+- A toast, badge or "sent" state appears only after the operation confirmed, a backdrop tap or Android Back is never a yes, and a failure is never reported as success or the reverse. (proposal item 7)
+- A global module (`root.OESTNarzedzia`, `window.OESTBledy`, a plugin result) is read through a guard that shows a visible error when it is missing, and a document, bitmap or blob URL opened for the work is closed on the failure path too. (proposal item 8)
+- A check whose mandatory list is empty is reported NOT RUN, a comment or doc never claims a test, a count or a gate the code does not produce, a step that adds or removes a test registers it in `quality/required-tests.json` in the same step, and the gate's own files are changed only in a step that names them. (proposal item 9)
