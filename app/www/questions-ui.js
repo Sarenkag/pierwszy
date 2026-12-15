@@ -5,7 +5,7 @@
   'use strict';const L=(pl,en)=>w.OESTT(pl,en),A=w.OESTQuestions,Q=w.OESTQuestionsCore,P=w.OEST_PPM,uid=()=>crypto.randomUUID();
   const X0='_'; // wartość „puste” w polach wyboru (ion-select nie lubi pustego napisu)
   let s=null,tab='base',draft=null,profile=null,taskId='',dirty=false,busy=false,search='',filter='',proposal=null,preview=[],epoch=0,message='',report=null,loading=true,failure='',picked=null,replace=false,sectionEdit={id:'',name:'',parentId:''},scaleDraft=null,json='',zywy=false;
-  function notify(){try{w.dispatchEvent(new CustomEvent('oest:pytania-stan'));}catch(e){}}
+  function notify(){try{w.dispatchEvent(new CustomEvent('oest:pytania-stan'));}catch(e){}} // blad-ok: best-effort event dispatch to the screen
   function msg(text){message=text;notify();}
   const ask=(tresc,o)=>w.OESTOkna.pytaj(Object.assign({tresc:tresc},o||{}));
   // Wyjście z ekranu (Wstecz): bez zmian – od razu; z niezapisanymi – pytanie, a „Opuść” dokończy wyjście (OESTEkrany.ponow)
