@@ -1,0 +1,130 @@
+# Task audyt09 (Grzegorz 15/12/2026, audit of the whole OEST app, read-only): audit part 9 of 12 and write docs/audyt/czesc-09.md
+
+## Read (only these)
+- `moduly/szkielet/src/czesci/Kafelki.vue`
+- `moduly/szkielet/src/czesci/Klocek.stories.js`
+- `moduly/szkielet/src/czesci/Klocek.vue`
+- `moduly/szkielet/src/czesci/KolejkaInsp.vue`
+- `moduly/szkielet/src/czesci/Kroki.vue`
+- `moduly/szkielet/src/czesci/Ladowanie.vue`
+- `moduly/szkielet/src/czesci/Lampka.stories.js`
+- `moduly/szkielet/src/czesci/Lampka.vue`
+- `moduly/szkielet/src/czesci/LiniaStanu.stories.js`
+- `moduly/szkielet/src/czesci/LiniaStanu.vue`
+- `moduly/szkielet/src/czesci/LogoTytul.vue`
+- `moduly/szkielet/src/czesci/MenuGlowne.stories.js`
+- `moduly/szkielet/src/czesci/MenuGlowne.vue`
+- `moduly/szkielet/src/czesci/MiniaturaInspekcji.vue`
+- `moduly/szkielet/src/czesci/NaglowekInspekcji.vue`
+- `moduly/szkielet/src/czesci/NaglowekKarty.stories.js`
+- `moduly/szkielet/src/czesci/NaglowekKarty.vue`
+- `moduly/szkielet/src/czesci/Nagrywanie.vue`
+- `moduly/szkielet/src/czesci/Notatka.stories.js`
+- `moduly/szkielet/src/czesci/Notatka.vue`
+- `moduly/szkielet/src/czesci/NotatkaNowa.vue`
+- `moduly/szkielet/src/czesci/Notatki.vue`
+- `moduly/szkielet/src/czesci/NotatkiOkno.vue`
+- `moduly/szkielet/src/czesci/NotatkiPropozycja.vue`
+- `moduly/szkielet/src/czesci/OdczytArkusz.vue`
+- `moduly/szkielet/src/czesci/OdczytKartki.vue`
+- `moduly/szkielet/src/czesci/Okno.stories.js`
+- `moduly/szkielet/src/czesci/Okno.vue`
+- `moduly/szkielet/src/czesci/PasekDni.stories.js`
+- `moduly/szkielet/src/czesci/PasekDni.vue`
+- `moduly/szkielet/src/czesci/PasekWysylki.vue`
+- `moduly/szkielet/src/czesci/Pigulka.stories.js`
+- `moduly/szkielet/src/czesci/Pigulka.vue`
+- `moduly/szkielet/src/czesci/PodgladUpdate.stories.js`
+- `moduly/szkielet/src/czesci/PodgladUpdate.vue`
+- `moduly/szkielet/src/czesci/Polaczenie.stories.js`
+- `moduly/szkielet/src/czesci/Polaczenie.vue`
+- `moduly/szkielet/src/czesci/PoleDaty.stories.js`
+- `moduly/szkielet/src/czesci/PoleDaty.vue`
+- `moduly/szkielet/src/czesci/PrzegladZdjec.vue`
+- `moduly/szkielet/src/czesci/PrzelacznikJezyka.vue`
+- `moduly/szkielet/src/czesci/PrzelacznikMiesiaca.vue`
+- `moduly/szkielet/src/czesci/PrzyciskUpdate.stories.js`
+- `moduly/szkielet/src/czesci/PrzyciskUpdate.vue`
+- `moduly/szkielet/src/czesci/Pytanie.stories.js`
+- `moduly/szkielet/src/czesci/Pytanie.vue`
+- `moduly/szkielet/src/czesci/RozmiarZdjec.vue`
+- `moduly/szkielet/src/czesci/StatusInspekcji.stories.js`
+- `moduly/szkielet/src/czesci/StatusInspekcji.vue`
+- `moduly/szkielet/src/czesci/TekstKoncowy.stories.js`
+- `moduly/szkielet/src/czesci/TekstKoncowy.vue`
+- `moduly/szkielet/src/czesci/TloNawigacji.stories.js`
+- `moduly/szkielet/src/czesci/TloNawigacji.vue`
+- `moduly/szkielet/src/czesci/WierszKlocka.stories.js`
+- `moduly/szkielet/src/czesci/WierszKlocka.vue`
+- `moduly/szkielet/src/czesci/WyborInspekcji.vue`
+- `moduly/szkielet/src/czesci/WyborPracy.stories.js`
+- `moduly/szkielet/src/czesci/WyborPracy.vue`
+- `moduly/szkielet/src/czesci/WynikVantify.vue`
+- `moduly/szkielet/src/czesci/Zablokowane.stories.js`
+- `moduly/szkielet/src/czesci/Zablokowane.vue`
+- `moduly/szkielet/src/czesci/ZakladkiReactive.stories.js`
+- `moduly/szkielet/src/czesci/ZakladkiReactive.vue`
+- `moduly/szkielet/src/czesci/kontroler.js`
+- `moduly/szkielet/src/czesci/listaInspekcji.js`
+- `moduly/szkielet/src/czesci/pytania.js`
+- `moduly/szkielet/src/czesci/wyborZdjec.js`
+- `moduly/szkielet/src/ekrany/Ai.vue`
+- `moduly/szkielet/src/ekrany/Czat.vue`
+- `moduly/szkielet/src/ekrany/Dysk.vue`
+- `moduly/szkielet/src/ekrany/Dzial.vue`
+- `moduly/szkielet/src/ekrany/Glowny.vue`
+- `moduly/szkielet/src/ekrany/Inspekcje.vue`
+- `moduly/szkielet/src/ekrany/Kalendarz.vue`
+- `moduly/szkielet/src/ekrany/KalendarzGrafik.vue`
+- `moduly/szkielet/src/ekrany/Kontakty.vue`
+- `moduly/szkielet/src/ekrany/Konto.vue`
+- `moduly/szkielet/src/ekrany/MojeRaporty.vue`
+- `moduly/szkielet/src/ekrany/OAplikacji.vue`
+- `moduly/szkielet/src/ekrany/OpisZdjecia.vue`
+- `moduly/szkielet/src/ekrany/PlanTB.vue`
+- `moduly/szkielet/src/ekrany/Poczta.vue`
+- `moduly/szkielet/src/ekrany/Profil.vue`
+- `moduly/szkielet/src/ekrany/Pytania.vue`
+- `moduly/szkielet/src/ekrany/RaportPodglad.vue`
+- `moduly/szkielet/src/ekrany/Raporty.vue`
+- `moduly/szkielet/src/ekrany/Reactive.vue`
+- `moduly/szkielet/src/ekrany/Start.vue`
+- `moduly/szkielet/src/ekrany/Synchronizacja.vue`
+- `moduly/szkielet/src/ekrany/Ustawienia.vue`
+- `moduly/szkielet/src/ekrany/Vantify.vue`
+- `moduly/szkielet/src/ekrany/WBudowie.vue`
+- `moduly/szkielet/src/ekrany/Zdjecia.vue`
+- `moduly/szkielet/src/ekrany/ZdjeciePodglad.vue`
+- `moduly/szkielet/src/ekrany/glowny/Nowosci.vue`
+- `moduly/szkielet/src/ekrany/glowny/Opcje.vue`
+- `moduly/szkielet/src/ekrany/glowny/Powiadomienia.vue`
+- `moduly/szkielet/src/ekrany/glowny/Prognoza.vue`
+- `moduly/szkielet/src/ekrany/glowny/ikony.js`
+- `moduly/szkielet/src/ekrany/glowny/okna.js`
+- `moduly/szkielet/src/ekrany/glowny/swieze.js`
+- `moduly/szkielet/src/ekrany/index.js`
+- `moduly/szkielet/src/ekrany/inspekcja/Checklista.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Formularz.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Fragment.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Kolejka.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/KolejkaStrony.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Lista.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Podglad.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Pola.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Raport.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/RaportNaglowek.vue`
+
+## Change / create
+- `docs/audyt/czesc-09.md` (NEW)
+
+## What to do
+- Read every file listed under Read. Do not read other files.
+- Audit them as described in kolejka/PROJECT-RULES.md: bugs and logic errors, crashes and unhandled errors, security problems, data loss risks, important logic without tests, dead or duplicated code, docs or config that do not match the code, build and CI problems. Skip style comments.
+- Write the report to `docs/audyt/czesc-09.md`. Start it with the line '# Audit part 9 of 12', then a list of the files read in this part.
+- Then a section '## Findings' with one bullet per finding, HIGH first, then MEDIUM, then LOW. Each bullet: severity, file path with line or function, what is wrong, why it matters, a one-line fix idea.
+- End with a section '## Summary' of at most 10 lines: the state of this part of the app and the three most important problems.
+- Change no other file. Code files stay exactly as they are.
+
+## Done when
+- `docs/audyt/czesc-09.md` exists with the sections '## Findings' and '## Summary'.
+- Run before finishing: `npm --prefix app test` (the existing app tests still pass, because no code changed).
