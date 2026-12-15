@@ -2,6 +2,7 @@
    Kreator opisu zlecenia Reactive (Grzegorz 18/11/2026 „Tak, ruszaj”, PROD-039): TYP pracy → CO (grupa → pozycje, kilka naraz)
    → NA CZYM → GDZIE; apka składa po angielsku Summary, Description (Open Vantify) i opis Job Sheet (3 akapity).
    13 zdań do najczęstszych robót zatwierdził Grzegorz 18/11/2026 17:02 („Jest ok”) – nie zmieniać bez jego zgody.
+   W FIXED zapisane jako 17 kluczy = 13 unikalnych zdań; 4 klucze są dublami par czasowników i dzierżą ten sam tekst.
    Reszta zdań z szablonu typu pracy. Ciężkie: tylko „(approx. 60–100 kg)” / „(approx. over 100 kg)”; nigdy „moved alone”
    ani sprzętu (przepisy UK manual handling). Moduł czysty (bez DOM); ekran kreatora korzysta z niego, testy też. */
 (function (root, factory) { const api = factory(); if (typeof module === 'object' && module.exports) module.exports = api; else root.OESTKreator = api; })(typeof window === 'undefined' ? globalThis : window, function () {
@@ -29,7 +30,8 @@
     MOVE: '{I} moved to the requested location.',
     LEAK: 'Source of leak at the {i} identified and repaired, checked, no further leaks.'
   };
-  /* 13 zdań zatwierdzonych przez Grzegorza 18/11/2026 (klucz: TYP:pozycja; '*' = dowolna pozycja tego typu) */
+  /* 13 zdań zatwierdzonych przez Grzegorza 18/11/2026, zapisanych jako 17 kluczy (4 duble par czasowników dzierżą ten sam tekst)
+     (klucz: TYP:pozycja; '*' = dowolna pozycja tego typu) */
   const FIXED = {
     'HANG:coat hooks': 'Coat hooks fixed to the door, evenly spaced and checked secure.',
     'HANG:LED strip': 'LED strip refitted and secured, tested and working correctly.',
