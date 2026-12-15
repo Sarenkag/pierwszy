@@ -194,7 +194,7 @@
     var z = zapis().z, S = plugin("ReportShare");
     if (!z) return;
     var json = JSON.stringify(z, null, 1), d = new Date(), name = "vantify-zbadaj-" + w.OESTNarzedzia.pad(d.getDate()) + w.OESTNarzedzia.pad(d.getMonth() + 1) + d.getFullYear() + ".json";
-    if (!S) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name; a.click(); return; }
+    if (!S) { var u = URL.createObjectURL(new Blob([json], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); return; }
     var b64 = w.OESTNarzedzia.bytesToB64(new TextEncoder().encode(json)); // base64: moduly/narzedzia
     S.share({ subject: "Vantify – zapis Zbadaj", body: L("Zapis bez haseł, tokenów i danych osób.", "Log without passwords, tokens or personal data."), files: [{ name: name, data: b64 }] })
       .then(function () { ui.vantify = L("Przekazano do udostępnienia.", "Handed over for sharing."); zmiana(); })
