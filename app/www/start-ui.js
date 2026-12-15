@@ -14,13 +14,19 @@
     if (!cfg.social || !cfg.conf.googleWebClientId) return Promise.resolve(false);
     return cfg.social.initialize({ google: { webClientId: cfg.conf.googleWebClientId } }).then(function () { return true; });
   }
+  function zLimitemCzasu(p, ms) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error(w.OESTT("Przekroczono czas oczekiwania na logowanie Google.", "Google sign-in timed out."))); }, ms);
+      p.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
   function dane() { return { blad: ui.blad, pomin: ui.pomin }; }
   function google() {
     ui.blad = ""; zmiana();
-    return ready().then(function (ok) {
+    return zLimitemCzasu(ready().then(function (ok) {
       if (!ok) throw new Error(cfg.native ? w.OESTT("Logowanie Google nie jest jeszcze ustawione w tej wersji apki.", "Google sign-in is not set up in this app version yet.") : w.OESTT("Logowanie Google działa tylko w apce na telefonie.", "Google sign-in works only in the phone app."));
-      return cfg.social.login({ provider: "google", options: { scopes: ["email", "profile"] } });
-    }).then(function (res) {
+      return cfg.social.login({ provider: "google", options: { mode: "online", scopes: ["email", "profile"] } });
+    }), 90000).then(function (res) {
       var p = (res && res.result && res.result.profile) || {};
       if (!p.email) throw new Error(w.OESTT("Google nie zwrócił adresu e-mail.", "Google did not return an email address."));
       w.OESTKonto.set({ provider: "google", id: p.id || "", email: p.email, name: p.name || "", first: p.givenName || "", last: p.familyName || "", pic: p.imageUrl || "", t: Date.now() });
