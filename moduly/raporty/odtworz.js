@@ -69,7 +69,6 @@
   // ---------- przebieg odzysku (bk06) ----------
   var biezacy = null, oknoKrokow = null, krokTeraz = '';
 
-  function T(pl, en) { return globalThis.OESTT ? globalThis.OESTT(pl, en) : pl; } // PL domyślnie, EN gdy apka ma język
   function opis(e) { return String((e && e.message) || e || ''); }
   function rozmiar(b) { return b ? (b.byteLength || b.length || 0) : 0; }
 
@@ -81,7 +80,7 @@
       if (oknoKrokow && !oknoKrokow.otwarte()) oknoKrokow.start(krokTeraz); // okienko kroków zamyka jedno stuknięcie – otwieramy je z powrotem
       return biezacy;
     }
-    oknoKrokow = deps.kroki(T('Odzyskiwanie raportów', 'Recovering reports'));
+    oknoKrokow = deps.kroki(globalThis.OESTT('Odzyskiwanie raportów', 'Recovering reports'));
     var nieudane = [];
     function krok(t, fn) { krokTeraz = t; return oknoKrokow.krok(t, fn); }
     function nieZrobiono(name, powod) { nieudane.push({ name: name, powod: powod }); }
@@ -89,12 +88,12 @@
     function wynik(ok) { return { ok: ok, nieudane: nieudane }; }
     biezacy = (async function () {
       try {
-        if (!(await krok(T('Konto Google', 'Google account'), function () { return deps.google(); }))) {
-          oknoKrokow.blad(T('Nie zalogowano do Google', 'Not signed in to Google')); return wynik(false);
+        if (!(await krok(globalThis.OESTT('Konto Google', 'Google account'), function () { return deps.google(); }))) {
+          oknoKrokow.blad(globalThis.OESTT('Nie zalogowano do Google', 'Not signed in to Google')); return wynik(false);
         }
-        var naDysku = await krok(T('Raporty na Dysku', 'Reports on Drive'), function () { return deps.listaDysku(); });
+        var naDysku = await krok(globalThis.OESTT('Raporty na Dysku', 'Reports on Drive'), function () { return deps.listaDysku(); });
         // data i rodzaj raportu są dopiero w jego .json – awaria odczytu jednego raportu nie przerywa przebiegu
-        var raporty = await krok(T('Daty i rodzaje raportów', 'Report dates and kinds'), async function () {
+        var raporty = await krok(globalThis.OESTT('Daty i rodzaje raportów', 'Report dates and kinds'), async function () {
           var out = [];
           for (var i = 0; i < (naDysku || []).length; i++) {
             var e = naDysku[i];
@@ -105,14 +104,14 @@
           }
           return out;
         });
-        var wybor = await krok(T('Zaznaczone raporty', 'Ticked reports'), function () { return wybierz(raporty, o); });
-        wybor.bezDaty.forEach(function (r) { nieZrobiono(r.name, T('Brak daty raportu', 'No report date')); });
+        var wybor = await krok(globalThis.OESTT('Zaznaczone raporty', 'Ticked reports'), function () { return wybierz(raporty, o); });
+        wybor.bezDaty.forEach(function (r) { nieZrobiono(r.name, globalThis.OESTT('Brak daty raportu', 'No report date')); });
         if (!wybor.wybrane.length) {
-          oknoKrokow.blad(nieudane.length ? T('Nie zrobiono: ', 'Not done: ') + listaNieZrobionych() : T('Nie znaleziono raportów z tego okresu', 'No reports found for this period'));
+          oknoKrokow.blad(nieudane.length ? globalThis.OESTT('Nie zrobiono: ', 'Not done: ') + listaNieZrobionych() : globalThis.OESTT('Nie znaleziono raportów z tego okresu', 'No reports found for this period'));
           return wynik(false);
         }
         var pliki = [];
-        await krok(T('Pobieranie plików', 'Downloading files'), async function () {
+        await krok(globalThis.OESTT('Pobieranie plików', 'Downloading files'), async function () {
           for (var i = 0; i < wybor.wybrane.length; i++) {
             var r = wybor.wybrane[i], typy = [], pobrane = [];
             if (o.pdf) typy.push({ konca: '.pdf', id: r.pliki.pdf });
@@ -121,16 +120,16 @@
               for (var j = 0; j < typy.length; j++) {
                 if (!typy[j].id) continue;
                 var bajty = await deps.pobierz(typy[j].id);
-                if (!rozmiar(bajty)) throw Error(T('Pusty plik na Dysku', 'Empty file on Drive'));
-                if (rozmiar(bajty) > MAX) throw Error(T('Za duży plik', 'File too big'));
+                if (!rozmiar(bajty)) throw Error(globalThis.OESTT('Pusty plik na Dysku', 'Empty file on Drive'));
+                if (rozmiar(bajty) > MAX) throw Error(globalThis.OESTT('Za duży plik', 'File too big'));
                 pobrane.push({ name: r.name + typy[j].konca, bytes: rozmiar(bajty), dane: bajty });
               }
-              if (!pobrane.length) throw Error(T('Brak plików', 'No files'));
+              if (!pobrane.length) throw Error(globalThis.OESTT('Brak plików', 'No files'));
             } catch (e) { nieZrobiono(r.name, opis(e)); continue; }
             pliki = pliki.concat(pobrane);
           }
         });
-        var paczkiDoWyslane = await krok(T('Pakowanie paczek', 'Packing parcels'), async function () {
+        var paczkiDoWyslane = await krok(globalThis.OESTT('Pakowanie paczek', 'Packing parcels'), async function () {
           var p = paczki(pliki), out = [];
           for (var i = 0; i < p.paczki.length; i++) {
             out.push({ nazwa: 'OEST-raporty-' + (o.od || '') + '-' + (o.do || '') + '-' + (i + 1) + '.zip', dane: await deps.zip(p.paczki[i]) });
@@ -138,7 +137,7 @@
           return out;
         });
         var dostarczone = 0;
-        await krok(T('Wysyłka paczek', 'Sending parcels'), async function () {
+        await krok(globalThis.OESTT('Wysyłka paczek', 'Sending parcels'), async function () {
           var adresy = await deps.adresy(), mile = [];
           if (o.firmowy && adresy.me) mile.push(adresy.me);
           if (o.prywatny && adresy.priv) mile.push(adresy.priv);
@@ -149,9 +148,9 @@
             dostarczone += mile.length + (o.telefon ? 1 : 0);
           }
         });
-        if (!dostarczone) nieZrobiono(T('Raporty', 'Reports'), T('brak odbiorcy – nic nie wysłano', 'no recipient – nothing sent'));
-        if (nieudane.length) { oknoKrokow.blad(T('Nie zrobiono: ', 'Not done: ') + listaNieZrobionych()); return wynik(false); }
-        oknoKrokow.gotowe(T('Odzyskano raporty.', 'Reports recovered.'));
+        if (!dostarczone) nieZrobiono(globalThis.OESTT('Raporty', 'Reports'), globalThis.OESTT('brak odbiorcy – nic nie wysłano', 'no recipient – nothing sent'));
+        if (nieudane.length) { oknoKrokow.blad(globalThis.OESTT('Nie zrobiono: ', 'Not done: ') + listaNieZrobionych()); return wynik(false); }
+        oknoKrokow.gotowe(globalThis.OESTT('Odzyskano raporty.', 'Reports recovered.'));
         return wynik(true);
       } catch (e) {
         oknoKrokow.blad(opis(e));

@@ -1,5 +1,6 @@
 // Odzyskiwanie raportów z kopii (moduly/raporty/odtworz.js, zadanie bk05, Grzegorz 15/12/2026):
 // wybór po okresie (od–do włącznie) i zaznaczonych rodzajach, raport bez daty osobno, paczki plików do 18 MB.
+globalThis.OESTT = globalThis.OESTT || ((pl) => pl); // tłumaczenie apki (OESTT) – w teście tekst PL
 const test = require('node:test');
 const assert = require('node:assert');
 const O = require('../../moduly/raporty/odtworz.js');

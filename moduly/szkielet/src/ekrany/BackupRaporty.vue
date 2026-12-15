@@ -1,4 +1,4 @@
-<!-- Odzyskiwanie raportów z kopii: zakres dat i zaznaczenia. Przebieg i reguły: moduly/raporty/odtworz.js; wywołanie: OESTSettingsUI.backupRaporty() (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
+<!-- Odzyskiwanie raportów z kopii: zakres dat i zaznaczenia. Przebieg i reguły: moduly/raporty/odtworz.js; wywołanie: OESTBackupRaporty.uruchom() (app/www/backup-raporty.js) – tu tylko komponenty Ionic. -->
 <template>
   <div class="ion-padding">
     <ion-card>
@@ -21,7 +21,7 @@ import { computed, ref } from 'vue';
 import { IonCard, IonListHeader, IonItem, IonCheckbox, IonButton, IonNote } from '@ionic/vue';
 import PoleDaty from '../czesci/PoleDaty.vue';
 const props = defineProps({ T: Function, wersja: Number });
-const S = window.OESTSettingsUI;
+const B = window.OESTBackupRaporty;
 const zakres = ref({ od: '', do: '' });
 const zaznaczone = ref({ reactive: false, ppm: false, pdf: false, word: false, firmowy: false, prywatny: false, telefon: false });
 const GRUPY = [
@@ -36,6 +36,6 @@ const gotowe = computed(() => GRUPY.every(zaznaczoneWGrupie));
 // Drugie stuknięcie w trakcie przebiegu otwiera okno kroków ponownie: reguła jest w moduly/raporty/odtworz.js, tu tylko przekazanie zaznaczeń.
 async function wyslij() {
   blad.value = '';
-  try { await S.backupRaporty(Object.assign({}, zakres.value, zaznaczone.value)); } catch (e) { blad.value = String((e && e.message) || e); }
+  try { await B.uruchom(Object.assign({}, zakres.value, zaznaczone.value)); } catch (e) { blad.value = String((e && e.message) || e); }
 }
 </script>
