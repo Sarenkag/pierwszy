@@ -2,7 +2,7 @@ package com.oest.inspekcje;
 
 /**
  * Zmniejszanie zdjęcia z aparatu już w Javie (audyt wydajności zdjęć, punkt 2; zgoda Grzegorza 09/11/2026).
- * Czysta logika bez Androida – sprawdzana testem app/tests/aparat-java.test.cjs (javac).
+ * Czysta logika bez Androida.
  * Zasada: dekodowanie 1/2, 1/4… (inSampleSize), ale dłuższy bok NIGDY poniżej rozmiaru, w jakim moduł zdjęć zapisze zdjęcie
  * (KINDS w moduly/zdjecia: punkt/dowód 800, formularz/ogólne 1600, Duże 2560). Rozmiary zapisu się nie zmieniają.
  */
