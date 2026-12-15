@@ -25,7 +25,9 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
@@ -74,7 +76,13 @@ class ModelPlugin : Plugin() {
                         when (st) {
                             DownloadManager.STATUS_SUCCESSFUL -> { prefs().edit().remove("dl:$name").apply(); out.put("ready", file.exists() && file.length() > 0) }
                             DownloadManager.STATUS_FAILED -> { prefs().edit().remove("dl:$name").apply(); file.delete(); out.put("error", "DOWNLOAD_FAILED_" + c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))) }
-                            else -> { out.put("downloading", true); out.put("paused", st == DownloadManager.STATUS_PAUSED || st == DownloadManager.STATUS_PENDING); out.put("got", got); out.put("total", total) }
+                            else -> {
+                                out.put("downloading", true)
+                                out.put("paused", st == DownloadManager.STATUS_PAUSED || st == DownloadManager.STATUS_PENDING)
+                                // zlecenie jest tylko po Wi-Fi (download()), więc pobór, który jeszcze nie ruszył, czeka na Wi-Fi – użytkownik dostaje powód
+                                if (st == DownloadManager.STATUS_PENDING) out.put("pausedReason", "WAITING_FOR_WIFI")
+                                out.put("got", got); out.put("total", total)
+                            }
                         }
                     } else prefs().edit().remove("dl:$name").apply()
                 }
@@ -155,7 +163,7 @@ class ModelPlugin : Plugin() {
                 )
                 val image = image64?.let { jpeg(Base64.decode(it, Base64.DEFAULT)) }
                 val text = eng.createConversation(cfg).use { conv ->
-                    runBlocking { if (image != null) conv.sendMessage(Contents.of(Content.ImageBytes(image), Content.Text(prompt))) else conv.sendMessage(prompt) }.toString()
+                    withDeadline { if (image != null) conv.sendMessage(Contents.of(Content.ImageBytes(image), Content.Text(prompt))) else conv.sendMessage(prompt) }.toString()
                 }
                 val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
             } catch (e: Throwable) {
@@ -193,7 +201,7 @@ class ModelPlugin : Plugin() {
                         samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = temperature),
                     )).also { chat = it; chatKey = key }
                 }
-                val text = runBlocking { conv.sendMessage(message) }.toString()
+                val text = withDeadline { conv.sendMessage(message) }.toString()
                 val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
             } catch (e: Throwable) {
                 closeChat()
@@ -226,7 +234,7 @@ class ModelPlugin : Plugin() {
         closeEngine()
         // visionBackend: Gemma 4 E2B/E4B widzi zdjęcia (opis zdjęcia, Grzegorz 28/11/2026)
         val e = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path))
-        runBlocking { e.initialize() }
+        withDeadline { e.initialize() }
         engine = e; engineFile = file.path
         return e
     }
@@ -261,10 +269,15 @@ class ModelPlugin : Plugin() {
         prefs().edit().remove("dl:$name").apply(); return false
     }
 
+    /** Wywołanie modelu pod limitem czasu: zawieszone wywołanie kończy się błędem, worker wraca do pracy, a `finally` zamyka usługę. */
+    private fun <T> withDeadline(block: suspend CoroutineScope.() -> T): T = runBlocking {
+        withTimeoutOrNull(MODEL_TIMEOUT, block) ?: throw IllegalStateException("MODEL_TIMEOUT")
+    }
+
     private fun closeChat() { try { chat?.close() } catch (_: Throwable) {} ; chat = null; chatKey = "" }
     private fun closeEngine() { closeChat(); try { engine?.close() } catch (_: Throwable) {} ; engine = null; engineFile = "" }
 
-    private companion object { const val MAX_IMAGE = 1024 }
+    private companion object { const val MAX_IMAGE = 1024; const val MODEL_TIMEOUT = 600_000L } // 10 minut: odczyt zdjęcia i wczytanie modelu są długie, dalej to zawieszone wywołanie
 
     override fun handleOnDestroy() { worker.execute { closeEngine() }; worker.shutdown(); super.handleOnDestroy() }
 }
