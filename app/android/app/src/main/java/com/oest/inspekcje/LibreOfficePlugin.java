@@ -28,6 +28,7 @@ public class LibreOfficePlugin extends Plugin {
     private static final ExecutorService LOK = Executors.newSingleThreadExecutor();
     private static Office office;
     private static long initMs = -1;
+    private static final int MAX_DOCX_B64 = 64 * 1024 * 1024; // sample: 64M znaków base64 (~48MB Worda) – granica przed OOM przy Base64.decode, do potwierdzenia z Grzegorzem
 
     @PluginMethod public void toPdf(PluginCall call) {
         String b64 = call.getString("docx");
@@ -48,21 +49,25 @@ public class LibreOfficePlugin extends Plugin {
                 if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("cache");
                 File in = new File(dir, "in.docx"), out = new File(dir, "out.pdf");
                 out.delete();
+                if (b64.length() > MAX_DOCX_B64) throw new IllegalStateException(pl ? "Za długi plik Worda: " : "Word file too long: ");
                 try (FileOutputStream fo = new FileOutputStream(in)) { fo.write(Base64.decode(b64, Base64.DEFAULT)); }
                 long t1 = System.currentTimeMillis();
                 Document doc = office.documentLoad("file://" + in.getAbsolutePath());
                 if (doc == null) throw new IllegalStateException((pl ? "Nie otworzył Worda: " : "Could not open the Word file: ") + office.getError());
-                doc.saveAs("file://" + out.getAbsolutePath(), "pdf", "");
-                doc.destroy();
-                long ms = System.currentTimeMillis() - t1;
-                if (!out.exists() || out.length() == 0) throw new IllegalStateException((pl ? "Brak PDF: " : "No PDF: ") + office.getError());
-                byte[] pdf = read(out);
-                JSObject r = new JSObject();
-                r.put("pdf", Base64.encodeToString(pdf, Base64.NO_WRAP));
-                r.put("ms", ms);
-                r.put("initMs", initMs);
-                r.put("bytes", pdf.length);
-                call.resolve(r);
+                try {
+                    doc.saveAs("file://" + out.getAbsolutePath(), "pdf", "");
+                    long ms = System.currentTimeMillis() - t1;
+                    if (!out.exists() || out.length() == 0) throw new IllegalStateException((pl ? "Brak PDF: " : "No PDF: ") + office.getError());
+                    byte[] pdf = read(out);
+                    JSObject r = new JSObject();
+                    r.put("pdf", Base64.encodeToString(pdf, Base64.NO_WRAP));
+                    r.put("ms", ms);
+                    r.put("initMs", initMs);
+                    r.put("bytes", pdf.length);
+                    call.resolve(r);
+                } finally {
+                    doc.destroy();
+                }
             } catch (Throwable e) {
                 call.reject("LOK: " + e);
             }
@@ -79,6 +84,8 @@ public class LibreOfficePlugin extends Plugin {
         copyAsset(getContext().getAssets(), "unpack", data);
         if (!new File(data, "program/udkapi.rdb").exists()) throw new IllegalStateException(java.util.Locale.getDefault().getLanguage().equals("pl") ? "brak program/udkapi.rdb po rozpakowaniu" : "program/udkapi.rdb missing after unpacking");
         mark.createNewFile();
+        File[] old = data.listFiles((d, name) -> name.startsWith("lok-unpacked-") && !name.equals(mark.getName()));
+        if (old != null) for (File f : old) f.delete();
     }
 
     private static void copyAsset(AssetManager am, String path, File dst) throws Exception {
