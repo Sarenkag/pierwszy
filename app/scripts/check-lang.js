@@ -5,6 +5,8 @@
  *    albo jako pierwszy element pary ['pl', 'en'].
  *  - HTML: tekst / placeholder / title / aria-label z polskimi literami wymaga data-en / data-en-placeholder / …
  *  - Wyjątek: komentarz „i18n-ok” w tej samej linii (np. wzorce rozpoznawania mowy, nie tekst na ekranie).
+ *  - Java/Kotlin (Grzegorz 15/12/2026, docs/audyt/PROPOZYCJA-ZABEZPIECZEN.md pkt 10): napis z polskimi literami poza komentarzem
+ *    wymaga w tej samej linii wyboru języka ("pl" / getLanguage() / pl ? … : …) albo komentarza „i18n-ok”.
  * Uruchamiane przy budowie (npm run copy-web) – nowy tekst bez tłumaczenia zatrzymuje budowę.
  * Użycie: node scripts/check-lang.js [--list]  */
 'use strict';
@@ -188,6 +190,32 @@ for (const f of files()) {
   if (/i18n-ok-file:/.test(src)) continue; // plik bez ekranu – powód w komentarzu
   if (f.endsWith('.html')) checkHtml(src, f, out); else checkJs(src, f, 1, out, src.split('\n'));
 }
+// kod natywny (Java/Kotlin): polski napis poza komentarzem bez wyboru języka w tej samej linii (Grzegorz 15/12/2026)
+function checkNative(src, f, out) {
+  let blok = false;
+  src.split('\n').forEach((raw, i) => {
+    let l = raw;
+    if (blok) { const e = l.indexOf('*/'); if (e < 0) return; l = l.slice(e + 2); blok = false; }
+    l = l.replace(/\/\*.*?\*\//g, '');
+    const s = l.indexOf('/*'); if (s >= 0) { l = l.slice(0, s); blok = true; }
+    if (/i18n-ok/.test(raw) || /"pl"|getLanguage\(\)|\bpl\s*\?/.test(l)) return;
+    let kod = '', w = false;
+    for (let k = 0; k < l.length; k++) { const c = l[k]; if (c === '"' && l[k - 1] !== '\\') w = !w; if (!w && c === '/' && l[k + 1] === '/') break; kod += c; }
+    (kod.match(/"(?:[^"\\]|\\.)*"/g) || []).forEach(m => { if (PLD.test(m)) out.push(f + ':' + (i + 1) + '  (napis natywny bez EN) ' + m.slice(0, 90)); });
+  });
+}
+function nativeFiles() {
+  const out = [], d0 = 'app/android/app/src/main/java';
+  (function walk(d) {
+    if (!fs.existsSync(path.join(ROOT, d))) return;
+    for (const f of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
+      const p = d + '/' + f.name;
+      if (f.isDirectory()) walk(p); else if (/\.(java|kt)$/.test(f.name)) out.push(p);
+    }
+  })(d0);
+  return out;
+}
+for (const f of nativeFiles()) checkNative(fs.readFileSync(path.join(ROOT, f), 'utf8'), f, out);
 // drzewko Reactive: każda etykieta (kategoria, akcja, gotowiec) ma angielską wersję
 try {
   const RT = require(path.join(ROOT, 'app/www/reactive-tree.js'));
