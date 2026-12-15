@@ -241,7 +241,7 @@
   }
   function csv(tabela) {
     return tabela.map(function (w) {
-      return w.map(function (c) { c = String(c == null ? '' : c); return /[",\r\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',');
+      return w.map(function (c) { c = String(c == null ? '' : c); if (/^[=+\-@]/.test(c)) c = "'" + c; return /[",\r\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',');
     }).join('\r\n');
   }
 
@@ -354,7 +354,10 @@
       eksportJSON: function () { return czytaj(function (s) { return JSON.stringify(Object.assign({ format: 'oest.wiedza.v1', eksport: zegar() }, s)); }); },
       importJSON: function (json) {
         if (typeof json !== 'string' || json.length > 50 * 1024 * 1024) return Promise.reject(blad('WIEDZA_IMPORT_ROZMIAR'));
-        var dane = JSON.parse(json);
+        var dane;
+        // zła składnia: błąd idzie przez promise jak reszta API, a nie jako rzut synchroniczny
+        try { dane = JSON.parse(json); }
+        catch (e) { return Promise.reject(blad('WIEDZA_IMPORT_FORMAT', e && e.message)); }
         return zmien(function (s) { var r = scal(s, dane); s.obiekty = r.stan.obiekty; s.powiazania = r.stan.powiazania; return { dodane: r.dodane, zmienione: r.zmienione, pominiete: r.pominiete }; });
       },
       arkusz: function () { return czytaj(arkusz); },
