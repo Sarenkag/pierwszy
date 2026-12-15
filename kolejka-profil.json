@@ -8,7 +8,8 @@
   "app/tests",
   "moduly",
   "inspekcje",
-  "app/android/app/src/main/java"
+  "app/android/app/src/main/java",
+  "tools/bot-vantify"
  ],
  "check_command": "npm --prefix app test",
  "model_minutes": 120,
