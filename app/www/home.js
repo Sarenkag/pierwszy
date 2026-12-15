@@ -13,7 +13,7 @@
   function en() { return w.OESTBledy ? w.OESTBledy.lang() === "en" : false; }
   function loc() { return en() ? "en-GB" : "pl-PL"; }
   // odczyt nieudany: kafelki mówią wprost, że liczba jest nieznana, zamiast trzymać stary wynik
-  function nieznanyLicznik() { return en() ? "no reading, count unknown" : "brak odczytu, liczba nieznana"; }
+  function nieznanyLicznik() { return w.OESTT("brak odczytu, liczba nieznana", "no reading, count unknown"); }
   var esc = w.OESTNarzedzia.esc; // moduly/narzedzia (audyt nr 53)
   var iso = w.OESTNarzedzia.dzienIso; // moduly/narzedzia
   var today = w.OESTNarzedzia.dzis; // moduly/narzedzia
