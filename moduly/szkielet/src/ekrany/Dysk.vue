@@ -9,12 +9,7 @@
       <ion-item><ion-label class="ion-text-wrap">{{ T('Kopia ustawień: profil, kontakty, grafik i preferencje w wybranym poniżej folderze kopii.', 'Settings backup: profile, contacts, shifts and preferences in the backup folder selected below.') }}</ion-label></ion-item>
       <ion-button fill="clear" href="#settings/my-reports">{{ T('Moje raporty', 'My reports') }}</ion-button>
     </ion-card>
-    <ion-card v-if="zd">
-      <ion-list-header>{{ T('Zdjęcia na Dysku', 'Photos on Drive') }}</ion-list-header>
-      <ion-item><ion-input id="zdDrive" type="number" min="100" step="100" :label="T('Limit na Dysku (MB)', 'Drive limit (MB)')" label-placement="stacked" :value="zd.driveLimitMB" @ionInput="zd.driveLimitMB = $event.detail.value"></ion-input></ion-item>
-      <ion-item><ion-checkbox id="zdWifi" label-placement="end" :checked="zd.wifiOnly" @ionChange="zd.wifiOnly = $event.detail.checked">{{ T('Wysyłaj automatycznie tylko przez Wi-Fi', 'Upload automatically only over Wi-Fi') }}</ion-checkbox></ion-item>
-      <ion-button expand="block" @click="wynik = S.zdjeciaDyskZapisz(zd)">{{ T('Zapisz ustawienia zdjęć na Dysku', 'Save Drive photo settings') }}</ion-button>
-    </ion-card>
+    <ion-button expand="block" href="#settings/drive/photos">{{ T('Zdjęcia na Dysku', 'Photos on Drive') }}</ion-button>
     <ion-card>
       <ion-list-header>{{ T('Folder backupu', 'Backup folder') }}</ion-list-header>
       <ion-item>
@@ -60,13 +55,12 @@
 
 <script setup>
 import { reactive, ref, onMounted } from 'vue';
-import { IonCard, IonListHeader, IonItem, IonLabel, IonNote, IonInput, IonSelect, IonSelectOption, IonButton, IonCheckbox } from '@ionic/vue';
+import { IonCard, IonListHeader, IonItem, IonLabel, IonNote, IonInput, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
 import Polaczenie from '../czesci/Polaczenie.vue';
 defineProps({ T: Function, wersja: Number });
 const S = window.OESTSettingsUI;
 const odswiez = ref(0);
 const f = reactive(S.dyskDane());
-const zd = ref(S.zdjeciaDyskDane());
 const nowy = ref('OEST Backup');
 const lista = ref([]);
 const podglad = ref('');
