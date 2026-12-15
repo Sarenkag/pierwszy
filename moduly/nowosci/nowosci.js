@@ -75,7 +75,7 @@
         lists.forEach(function (l, i) {
           if (KANALY[i].praca) { // oferty pracy: wiersz zbiorczy + tylko te z Birmingham/Midlands jako osobne pozycje
             if (l) jobs = { n: l.length, url: KARIERA }; else if (c && c.jobs) jobs = c.jobs;
-            l = (l || []).filter(function (x) { return x.blisko; });
+            if (l) l = l.filter(function (x) { return x.blisko; }); // awaria kanału (l === null) nie jest rzucana na []: zapisane oferty przywraca poniżej
           }
           // kanał bez odpowiedzi: zostają jego ostatnio zapisane pozycje (nic nie znika przez chwilowy błąd)
           if (l === null) l = ((c && c.items) || []).filter(function (x) { return x.k === i; });
