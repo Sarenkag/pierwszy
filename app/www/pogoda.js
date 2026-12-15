@@ -5,7 +5,7 @@
 (function (w) {
   "use strict";
   var LAT = 52.4797, LON = -1.8834; // One Eastside, Birmingham
-  var WX_KEY = "oest.weather", WX_AGE = 3600000;
+  var WX_KEY = "oest.weather", WX_AGE = 3600000, WX_TIMEOUT = 15000;
   // kod pogody → nazwa ikony Ionicons (ekran mapuje ją na ikonę; bez emoji w interfejsie)
   function wxIcon(c) {
     if (c == null) return "";
@@ -21,14 +21,15 @@
     if (wxLoading) return wxLoading;
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
       "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=14";
-    wxLoading = w.fetch(url).then(function (r) { if (!r.ok) throw Error("WEATHER_HTTP"); return r.json(); }).then(function (j) {
+    var wxAbort = new w.AbortController(), wxTimer = w.setTimeout(function () { wxAbort.abort(); }, WX_TIMEOUT);
+    wxLoading = w.fetch(url, { signal: wxAbort.signal }).then(function (r) { if (!r.ok) throw Error("WEATHER_HTTP"); return r.json(); }).then(function (j) {
       if (!j || !j.daily || !Array.isArray(j.daily.time)) throw Error("WEATHER_DATA");
       var days = {};
       j.daily.time.forEach(function (k, i) { days[k] = { c: j.daily.weather_code[i], hi: Math.round(j.daily.temperature_2m_max[i]), lo: Math.round(j.daily.temperature_2m_min[i]) }; });
       var out = { t: Date.now(), now: j.current ? { temp: Math.round(j.current.temperature_2m), c: j.current.weather_code } : null, days: days };
       try { w.localStorage.setItem(WX_KEY, JSON.stringify(out)); } catch (e) {} // blad-ok: weather still shows, only the offline cache write fails
       return out;
-    }).catch(function () { return c; }).finally(function () { wxLoading = null; });
+    }).catch(function () { return c; }).finally(function () { wxLoading = null; w.clearTimeout(wxTimer); });
     return wxLoading;
   }
 
