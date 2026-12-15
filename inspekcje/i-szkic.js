@@ -106,7 +106,7 @@
       if (my !== restoring || tok !== formSeq) { ok.forEach(function (p) { URL.revokeObjectURL(p.url); }); return; }
       keptSaved = ps.filter(function (p) { return p.failed; }).map(function (p) { return p.failed; });
       photos = ok.concat(photos); restoring = 0; renderPhotos(); updateFormHint();
-      $("formHint").textContent = window.OESTT("Wczytano zapisaną inspekcję (", "Saved inspection loaded (") + ok.length + " zdj.)." + (keptSaved.length ? window.OESTT(" Nie udało się pokazać ", " Could not show ") + keptSaved.length + window.OESTT(" zdjęć — zostają w zapisie.", " photos — they stay in the save.") : "");
+      $("formHint").textContent = window.OESTT("Wczytano zapisaną inspekcję (", "Saved inspection loaded (") + ok.length + window.OESTT(" zdj.", " photos") + ")." + (keptSaved.length ? window.OESTT(" Nie udało się pokazać ", " Could not show ") + keptSaved.length + window.OESTT(" zdjęć — zostają w zapisie.", " photos — they stay in the save.") : "");
     });
   }
   // zmiany w formularzu: kliknięcia (Yes/No, tydzień, przełączniki), wpisywanie, wybór daty
