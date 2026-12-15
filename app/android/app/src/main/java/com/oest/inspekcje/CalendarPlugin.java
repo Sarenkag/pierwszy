@@ -38,6 +38,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name="OESTCalendar",permissions={@Permission(alias="calendar",strings={Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR})})
 public class CalendarPlugin extends Plugin {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private static final String RRULE_DAY="(MO|TU|WE|TH|FR|SA|SU)";
     private interface Work { JSObject run() throws Exception; }
     private void run(PluginCall call,Work work){worker.execute(()->{try{if(getPermissionState("calendar")!=PermissionState.GRANTED)throw new IllegalStateException("CALENDAR_PERMISSION_REQUIRED");call.resolve(work.run());}catch(Exception e){call.reject(e.getMessage()==null?"CALENDAR_FAILED":e.getMessage());}});}
     private JSObject calendar(long id) throws Exception {
@@ -78,7 +79,7 @@ public class CalendarPlugin extends Plugin {
         JSObject o=new JSObject();o.put("instances",rows);return o;});}
     /** Od dnia "from": wpisy o tym tytule kończą się dzień wcześniej (seria) albo są usuwane (zaczynają się od "from"), potem jedna nowa seria. Jedna paczka zmian. */
     @PluginMethod public void replaceShifts(PluginCall call){run(call,()->{if(!Boolean.TRUE.equals(call.getBoolean("confirmed",false)))throw new IllegalStateException("CALENDAR_SHIFT_CONFIRMATION");String scope=scope(call);long id=bound(call,scope);String title=shiftTitle(call);long from=localDay(call.getString("from",""));String start=call.getString("start",""),duration=call.getString("duration",""),rrule=call.getString("rrule","");
-        if(!start.matches("\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d")||!duration.matches("P(\\d{1,2}D)?(T\\d{1,4}M)?")||duration.equals("P")||!rrule.matches("FREQ=DAILY;INTERVAL=8|FREQ=WEEKLY;BYDAY=(MO,TU,WE,TH,FR|SA,SU)"))throw new IllegalArgumentException("CALENDAR_SHIFT_INVALID");Date parsed=localStamp().parse(start);if(parsed==null||parsed.getTime()<from)throw new IllegalArgumentException("CALENDAR_SHIFT_INVALID");
+        if(!start.matches("\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d")||!duration.matches("P(\\d{1,2}D)?(T\\d{1,4}M)?")||duration.equals("P")||!rrule.matches("FREQ=DAILY;INTERVAL=8|FREQ=WEEKLY;BYDAY="+RRULE_DAY+"(,"+RRULE_DAY+")*"))throw new IllegalArgumentException("CALENDAR_SHIFT_INVALID");Date parsed=localStamp().parse(start);if(parsed==null||parsed.getTime()<from)throw new IllegalArgumentException("CALENDAR_SHIFT_INVALID");
         ArrayList<ContentProviderOperation> batch=new ArrayList<>();int removed=0,trimmed=0;
         /* Wystąpienie, które zaczęło się przed datą zmiany i trwa dłużej (np. 12/12 08:00–15/12 20:00, zmiana od 14/12): skracamy je do ostatniego dnia przed zmianą (albo odwołujemy), część historyczna zostaje. */
         int cut=0;Uri.Builder ib=Instances.CONTENT_URI.buildUpon();ContentUris.appendId(ib,from-40L*86400000L);ContentUris.appendId(ib,from+1L);
