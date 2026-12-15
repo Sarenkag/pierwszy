@@ -74,12 +74,12 @@ const OESTOkna = {
     // wpis zdejmuje samo okienko (zwolnij), gdy naprawdę się zamknie – okienko zajęte (np. aparat przy edycji) może odmówić i zostaje na stosie
     if (stos.length) { const z = stos[stos.length - 1]; try { z(); } catch (e) { console.error(e); const i = stos.lastIndexOf(z); if (i >= 0) stos.splice(i, 1); } return true; }
     const dl = d.querySelectorAll('dialog[open]');
-    if (dl.length) { try { dl[dl.length - 1].close(); } catch (e) {} return true; }
+    if (dl.length) { try { dl[dl.length - 1].close(); } catch (e) {} /* blad-ok: best-effort dialog close, Back is already handled */ return true; }
     return false;
   },
   zamknijWszystkie() { // zmiana ekranu: zamyka wszystko i czyści stos także z okienek, które odmówiły
     while (stos.length) { const z = stos.pop(); try { z(); } catch (e) { console.error(e); } }
-    d.querySelectorAll('dialog[open]').forEach(x => { try { x.close(); } catch (e) {} });
+    d.querySelectorAll('dialog[open]').forEach(x => { try { x.close(); } catch (e) {} }); // blad-ok: best-effort dialog close on the screen change
   },
   // okienko z komunikatem Ionic (ion-alert) dla starego kodu: zostaje do zamknięcia, Wstecz je zamyka; zwraca rolę wciśniętego przycisku
   // OESTOkna.komunikat({ tytul, tresc, przyciski: [{ text, role }] }) → Promise<role>
@@ -179,7 +179,7 @@ function wykonaj(cel, o) {
   stan.trasa = cel; stan.meta = r.meta; stan.glowny = !r.meta.rodzic; naglowekDomyslny();
   const k = EKRANY_VUE[r.meta.id]; stan.komponent = k ? markRaw(k) : null;
   const wrap = d.querySelector('.wrap'); if (wrap) wrap.hidden = !!k; // ekran na Vue: stary kod schowany
-  try { history.replaceState(null, '', '#' + cel); } catch (e) {}
+  try { history.replaceState(null, '', '#' + cel); } catch (e) {} // blad-ok: the address bar is cosmetic, the screen state lives in stan.trasa
   d.dispatchEvent(new CustomEvent('oest:ekran', { detail: { trasa: cel, wstecz: !!(o && o.wstecz) } }));
   if (naEkran) naEkran(cel);
   if (k) { const y = wroc ? pozycje[cel] || 0 : 0; let n = 0; const pr = () => { OESTEkrany.przewin(y); if (Math.abs(OESTEkrany.przewiniecie() - y) > 1 && ++n < 30) requestAnimationFrame(pr); }; nextTick(pr); } // komponenty Ionic dorysowują się chwilę – ponawiaj do skutku (max ~0,5 s)
@@ -263,13 +263,13 @@ const OESTEkrany = {
   strona(o) { if (tryb) return; tryb = 'strona'; stronaUp = o && o.up; montuj(false); },
   go, up, ponow, trasa: () => stan.trasa,
   jestVue: t => !!EKRANY_VUE[dopasuj(t).meta.id],
-  zamien(cel) { cel = czysta(cel); router.replace('/' + cel); stan.trasa = cel; try { history.replaceState(null, '', '#' + cel); } catch (e) {} },
+  zamien(cel) { cel = czysta(cel); router.replace('/' + cel); stan.trasa = cel; try { history.replaceState(null, '', '#' + cel); } catch (e) {} }, // blad-ok: the address bar is cosmetic, the screen state lives in stan.trasa
   straz(p, fn) { straze.push({ p: czysta(p), fn }); },
   rodzicDanych(p, fn) { rodziceDanych.push({ p: czysta(p), fn }); },
   rodzic,
   otworzStrone(url) { location.replace(url); },
   // usunięcie jednorazowych danych z adresu (np. link z Apps Script #api=…&key=…) – adres zmienia tylko szkielet (R25 „historia”)
-  czyscAdres() { try { history.replaceState(null, '', location.pathname + location.search + (stan.trasa ? '#' + stan.trasa : '')); } catch (e) {} },
+  czyscAdres() { try { history.replaceState(null, '', location.pathname + location.search + (stan.trasa ? '#' + stan.trasa : '')); } catch (e) {} }, // blad-ok: the address bar is cosmetic, the screen state lives in stan.trasa
   naGore() { if (scrollEl) scrollEl.scrollTop = 0; else w.scrollTo(0, 0); },
   przewiniecie() { return scrollEl ? scrollEl.scrollTop : (w.scrollY || 0); },
   przewin(y) { if (scrollEl) scrollEl.scrollTop = y || 0; else w.scrollTo(0, y || 0); }

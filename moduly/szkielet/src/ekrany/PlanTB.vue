@@ -102,7 +102,7 @@ async function stuk(p, cel) {
   const nowa = P.stuk((p.x - r.left) / r.width, (p.y - r.top) / r.height, 16 / r.width);
   if (!nowa) return;
   const o = await window.OESTOkna.okno({ tytul: () => props.T('Nowa kropka', 'New dot'), komponent: NowaKropka, wlasciwosci: { miejsce: nowa.miejsce },
-    ok: props.T('Zapisz', 'Save'), anuluj: props.T('Anuluj', 'Cancel'), karta: true }).catch(() => null);
+    ok: props.T('Zapisz', 'Save'), anuluj: props.T('Anuluj', 'Cancel'), karta: true }).catch(() => null); // blad-ok: a failed dialog counts as cancel, no dot is added
   if (o && o.ok && o.dane) P.dodaj(o.dane); else P.anuluj();
 }
 async function usun(id) {

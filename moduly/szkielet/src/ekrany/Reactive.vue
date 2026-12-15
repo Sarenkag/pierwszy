@@ -131,7 +131,7 @@ function kafel(it) { A.akcja(it.rx, { id: it.id }); }
 // przytrzymanie klocka: to samo okno informacji co w Inspekcjach (czesci/InfoInspekcji.vue)
 function info(k) { const x = A.info(k); if (x) window.OESTOkna.okno({ tytul: window.OESTT('Informacje', 'Details'), komponent: InfoInspekcji, wlasciwosci: { nazwa: x.tytul, wiersze: x.wiersze }, bezPrzyciskow: true }); }
 async function dodaj() {
-  const r = await window.OESTOkna.okno({ tytul: props.T('＋ Dodaj', '＋ Add'), komponent: DodajPozycje, ok: props.T('Dodaj', 'Add'), anuluj: props.T('Wróć', 'Back'), wyglad: 'DodajPozycje' }).catch(() => null);
+  const r = await window.OESTOkna.okno({ tytul: props.T('＋ Dodaj', '＋ Add'), komponent: DodajPozycje, ok: props.T('Dodaj', 'Add'), anuluj: props.T('Wróć', 'Back'), wyglad: 'DodajPozycje' }).catch(() => null); // blad-ok: a failed dialog counts as cancel, no item is added
   if (r && r.ok && r.dane) A.akcja('kr-add', r.dane);
 }
 // przyciski ekranu (rząd na górze treści, nie header): ⋮ na karcie (stan, części, kosztorys). Zębatki „Ustawienia Reactive” nie ma (Grzegorz 25.11.2026: nic nie robiła).
