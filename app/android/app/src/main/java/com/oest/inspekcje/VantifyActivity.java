@@ -97,8 +97,6 @@ public class VantifyActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         if (android.os.Build.VERSION.SDK_INT >= 26) web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES); // menedżer haseł Google może podpowiedzieć login
-        try { rejestr = asset("public/vantify-rejestr.js"); } catch (Exception e) { rejestr = ""; }
-        try { akcje = asset("public/vantify-akcje.js"); } catch (Exception e) { akcje = ""; }
         String fp = getIntent().getStringExtra("file");
         if (fp != null && !fp.isEmpty() && new File(fp).isFile()) sheet = new File(fp);
         String sum = getIntent().getStringExtra("summary"), desc = getIntent().getStringExtra("description");
@@ -107,6 +105,11 @@ public class VantifyActivity extends Activity {
         String txt = getIntent().getStringExtra("text");
         if (txt != null && !txt.isEmpty()) { bar.addView(copy(pl ? "Kopiuj tekst" : "Copy text", "Update", txt), 0); info.setText(pl ? "Dodaj wiadomość do zlecenia i wklej tekst" : "Add a message to the job and paste the text"); }
         if (sheet != null) info.setText(pl ? "Przy Upload apka poda plik: " + sheet.getName() : "At Upload the app offers the file: " + sheet.getName());
+        // wczytanie skryptów po tekstach z intencji: brak skryptu ma zostać ostatnim, widocznym komunikatem
+        boolean brakSkryptow = false;
+        try { rejestr = asset("public/vantify-rejestr.js"); } catch (Exception e) { rejestr = ""; brakSkryptow = true; }
+        try { akcje = asset("public/vantify-akcje.js"); } catch (Exception e) { akcje = ""; brakSkryptow = true; }
+        if (brakSkryptow) info.setText(pl ? "Nie wczytano skryptów Vantify – zapis „Zbadaj” może być niepełny." : "The Vantify scripts did not load – the „Zbadaj” log may be incomplete.");
         web.addJavascriptInterface(new Bridge(), "OESTVantifyBridge");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
