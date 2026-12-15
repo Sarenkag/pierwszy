@@ -3,7 +3,8 @@
  "root": "C:\\Users\\Godziu\\oest-podglad\\calosc",
  "tasks_dir": "kolejka/zadania",
  "writable": [
-  "docs/audyt"
+  "docs/audyt",
+  "moduly/szkielet/src/czesci"
  ],
  "check_command": "npm --prefix app test",
  "model_minutes": 120,

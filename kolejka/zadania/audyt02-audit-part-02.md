@@ -15,7 +15,6 @@
 - `app/tests/raporty-wysylka.test.cjs`
 - `app/tests/raporty.test.cjs`
 - `app/tests/report-template.test.cjs`
-- `app/tests/storybook-czesci.test.cjs`
 - `app/tests/synchronizacja.test.cjs`
 - `app/tests/wysylka-kolejka.test.cjs`
 - `app/tests/zdjecia.test.cjs`
