@@ -6,7 +6,6 @@
   "docs/audyt",
   "app/www",
   "app/tests",
-  "app/scripts",
   "moduly",
   "inspekcje",
   "app/android/app/src/main/java"
@@ -14,5 +13,6 @@
  "check_command": "npm --prefix app test",
  "model_minutes": 120,
  "check_minutes": 20,
- "rules_file": "kolejka/PROJECT-RULES.md"
+ "rules_file": "kolejka/PROJECT-RULES.md",
+ "gate_command": "python kolejka/straz.py {id}"
 }
