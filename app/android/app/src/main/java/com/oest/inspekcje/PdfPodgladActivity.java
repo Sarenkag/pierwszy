@@ -16,6 +16,7 @@ import java.io.FileOutputStream;
 public class PdfPodgladActivity extends Activity {
     static final String PLIK = "plik";
     static final int SZER = 1400; // px strony: ostre przy powiększeniu, bez nadmiaru pamięci
+    static final int MAX_WYS = 4 * SZER; // sufit wysokości bitmapy: strona o skrajnej proporcji nie zabierze pamięci (≈30 MB przy SZER=1400)
     private WebView web;
 
     @Override protected void onCreate(Bundle b) {
@@ -50,7 +51,9 @@ public class PdfPodgladActivity extends Activity {
             for (int i = 0; i < r.getPageCount(); i++) {
                 try (PdfRenderer.Page p = r.openPage(i)) {
                     int h = Math.max(1, Math.round(SZER * (float) p.getHeight() / p.getWidth()));
-                    Bitmap bm = Bitmap.createBitmap(SZER, h, Bitmap.Config.ARGB_8888);
+                    int w = SZER;
+                    if (h > MAX_WYS) { h = MAX_WYS; w = Math.max(1, Math.round(h * p.getWidth() / (float) p.getHeight())); } // proporcja zostaje, skala maleje
+                    Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                     bm.eraseColor(Color.WHITE);
                     p.render(bm, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
                     File out = new File(pdf.getParentFile(), "strona-" + (i + 1) + ".jpg");
