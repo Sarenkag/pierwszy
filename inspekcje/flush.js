@@ -5,11 +5,13 @@
   var LABEL = { yes: "Yes", no: "No", na: "N/A" };
   var GREEN = "92D050";
   var tools = root.OESTNarzedzia || (typeof require === "function" && require("../moduly/narzedzia/narzedzia.js"));
+  if (!tools || !tools.esc || !tools.pad) throw Error("FLUSH_NARZEDZIA_BRAK"); // strażnik: bez modułu narzędzi nie ma esc i pad (audyt 15/12/2026)
   var x = tools.esc, pad = tools.pad; // moduly/narzedzia (audyt nr 53)
   // d: { noDate (Date odznaczone), building: "A"|"B"|"Pavilion", year, month (0–11), week (1–5), date: Date, name, taps: [{ name, state, note }] }
   function fill(xml, d) {
     var parts = xml.split("<!--ROW-->");
     if (parts.length !== 3) throw Error("FLUSH_TPL");
+    if (!(d.week >= 1 && d.week <= 5)) throw Error("FLUSH_WEEK"); // tydzień nie wybrany (start = 0): pola tygodnia nie istnieją, a podsumowanie udaje sukces
     var dateTxt = d.noDate ? "" : pad(d.date.getDate()) + "." + pad(d.date.getMonth() + 1) + "." + d.date.getFullYear(); // „Date” odznaczone w nagłówku → puste
     var rows = d.taps.map(function (t) {
       var v = { o: t.name, c11: d.name, c12: t.note || "" };
