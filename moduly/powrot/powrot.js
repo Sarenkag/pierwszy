@@ -7,10 +7,10 @@
 (function (w) {
   "use strict";
   var KLUCZ = "oest.back";
-  function zapisz(o) { try { w.sessionStorage.setItem(KLUCZ, JSON.stringify(o)); } catch (e) {} }
+  function zapisz(o) { try { w.sessionStorage.setItem(KLUCZ, JSON.stringify(o)); } catch (e) {} } // blad-ok: no sessionStorage means the back place is not restored
   function odczytaj(usun) {
     var b = null;
-    try { b = JSON.parse(w.sessionStorage.getItem(KLUCZ) || "null"); if (usun) w.sessionStorage.removeItem(KLUCZ); } catch (e) {}
+    try { b = JSON.parse(w.sessionStorage.getItem(KLUCZ) || "null"); if (usun) w.sessionStorage.removeItem(KLUCZ); } catch (e) {} // blad-ok: unreadable entry means no saved place
     return b;
   }
   w.OESTPowrot = { zapisz: zapisz, odczytaj: odczytaj };

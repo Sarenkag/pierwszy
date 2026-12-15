@@ -28,5 +28,5 @@ const A = window.OESTReactiveUI;
 const lista = computed(() => (props.faza === 'after' ? props.z.po : props.z.przed) || []);
 function kontekst(e) { A.wyborZdjec(true); e.detail.opcje = { max: window.OESTZdjecia?.maxPx?.('ogolne') || 0, prepare: b => window.OESTZdjecia.prepare(b, 'ogolne') }; }
 function blad(e) { window.OESTOkna.toast(window.OESTBledy?.text(e) || e.message); }
-function powieksz(p) { window.OESTOkna.okno({ tytul: p.alt, komponent: Zdjecie, wlasciwosci: { url: p.url, alt: p.alt }, ok: props.T('Zamknij', 'Close'), anuluj: false, wyglad: 'zdjecie' }).catch(() => {}); }
+function powieksz(p) { window.OESTOkna.okno({ tytul: p.alt, komponent: Zdjecie, wlasciwosci: { url: p.url, alt: p.alt }, ok: props.T('Zamknij', 'Close'), anuluj: false, wyglad: 'zdjecie' }).catch(() => {}); /* blad-ok: opening the preview is best-effort, the photo stays on the screen */ }
 </script>

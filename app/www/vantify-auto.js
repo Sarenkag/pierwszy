@@ -18,7 +18,7 @@
     if (st.at && now - st.at < EVERY && now >= st.at) return;
     st.at = now; V.state(st);
     return V.sync().then(function (r) {
-      if (r.status === "ok") { try { V.zapiszPlan(V.apiPreview(r)); } catch (e) {} return; }
+      if (r.status === "ok") { try { V.zapiszPlan(V.apiPreview(r)); } catch (e) {}/* blad-ok: silent by design, the next check retries in 4 h */ return; }
       if (r.status === "login") {
         var s2 = V.state(); if (s2.askedLogin && now - s2.askedLogin < ASK_LOGIN && now >= s2.askedLogin) return;
         s2.askedLogin = now; V.state(s2);
@@ -28,7 +28,7 @@
         return ask({ title: "Vantify", text: L("Logowanie do Vantify wygasło (trwa 24 h). Zalogować się teraz, żeby apka pobrała nowe terminy? Możesz też zapisać login i hasło w Ustawienia → Vantify – wtedy apka loguje się sama.", "Your Vantify sign-in has expired (it lasts 24 h). Sign in now so the app can get new due dates? You can also save the login and password in Settings → Vantify – then the app signs in by itself."), ok: L("Zaloguj", "Sign in"), cancel: L("Później", "Later") })
           .then(function (yes) { if (yes) V.go("login"); });
       }
-    }).catch(function () {});
+    }).catch(function () {}); // blad-ok: a background check stays silent by design, the next one retries
   }
   // statusy otwartych zleceń Reactive przy otwarciu apki (start i powrót na ekran), najwyżej co 5 min, niezależnie od pełnego pobrania co 4 h;
   // bez licznika w tle (Grzegorz 26/11/2026: „każde otwarcie apki”, „5 minut”)

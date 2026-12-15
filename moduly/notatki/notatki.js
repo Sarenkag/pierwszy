@@ -57,7 +57,7 @@
   var mem = { notes: {}, audio: {} };
   var otworz = w.OESTNarzedzia.baza(w.indexedDB, 'oest-notatki', function (d) { d.createObjectStore('notes', { keyPath: 'id' }).createIndex('scope', 'scope'); d.createObjectStore('audio'); }); // moduly/narzedzia
   function db() {
-    return otworz().catch(function () { return null; }); // bez bazy: notatki w pamięci; następna próba otworzy bazę od nowa
+    return otworz().catch(function () { return null; }); /* blad-ok: open failure falls back to null, tx() reports it */ // bez bazy: notatki w pamięci; następna próba otworzy bazę od nowa
   }
   function tx(store, mode, fn) {
     return db().then(function (d) {
@@ -102,7 +102,7 @@
       queue(function () { if (!(n.audio && n.audio.length)) return retext(n); /* notatka pisana: tylko tłumaczenie od nowa */ return audioGet(n.audio && n.audio[0]).then(function (blob) {
         if (blob) return transcribe(n, blob);
         n.st = ''; n.err = w.OESTT('Brak nagrania – wpisz tekst w „Popraw”.', 'Recording missing – type the text in “Edit”.'); return keep(n);
-      }); }).catch(function () {}).then(function () { delete running[n.id]; });
+      }); }).catch(function () {}).then(function () { delete running[n.id]; }); // blad-ok: keeps the queue alive, the note result is recorded inside
     });
     return a;
   }
@@ -111,7 +111,7 @@
   }
   var subs = [];
   function on(fn) { subs.push(fn); return function () { subs = subs.filter(function (f) { return f !== fn; }); }; }
-  function emit(scope) { subs.slice().forEach(function (f) { try { f(scope); } catch (e) {} }); }
+  function emit(scope) { subs.slice().forEach(function (f) { try { f(scope); } catch (e) {} }); } // blad-ok: one failing listener must not stop the others
 
   // ---------- tekst: mowa → PL → EN → model ----------
   function native() { var C = w.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform()); }
@@ -147,7 +147,7 @@
     var n = { id: id, scope: scope, at: Date.now(), seq: ++seq, ctx: ctx || '', ms: media.ms || 0, audio: [aid], pl: '', en: '', st: 'busy', err: '' };
     return audioPut(aid, media.blob).then(function () { return put(n); }).then(function () {
       running[id] = 1;
-      queue(function () { return transcribe(n, media.blob); }).catch(function () {}).then(function () { delete running[id]; });
+      queue(function () { return transcribe(n, media.blob); }).catch(function () {}).then(function () { delete running[id]; }); // blad-ok: keeps the queue alive, the note result is recorded inside
       return n;
     });
   }
@@ -256,7 +256,7 @@
           // ponumerowane ikonki notatek: rodzaj (nagranie / pisana) i stan (busy = zamieniam, ready = gotowa, w = do sprawdzenia)
           st.ikony = a.map(function (n, i) { var s = state(n); return { id: n.id, nr: i + 1, rodzaj: n.audio && n.audio.length ? 'glos' : 'tekst', stan: s === 'busy' ? 'busy' : s === 'ready' ? 'ready' : 'w' }; });
           S.emit();
-        }, function () {});
+        }, function (e) { if (o.onError) o.onError(e); });
     };
     var zywy = function () { return !m.box || m.box.isConnected; };
     m.akcja = function (a, x) {
@@ -294,11 +294,11 @@
     var n = { id: id, scope: scope, at: Date.now(), seq: ++seq, ctx: ctx || '', ms: 0, audio: [], pl: pl, en: '', st: 'busy', err: '' };
     running[id] = 1; // przed put(): odświeżenie paska (summary → resume) nie może uruchomić drugiego tłumaczenia (Codex #144)
     return put(n).then(function () {
-      queue(function () { return retext(n); }).catch(function () {}).then(function () { delete running[id]; });
+      queue(function () { return retext(n); }).catch(function () {}).then(function () { delete running[id]; }); // blad-ok: keeps the queue alive, the note result is recorded inside
       return n;
     }, function (e) { delete running[id]; throw e; });
   }
-  function retext(n) { return english(n.pl, n.ctx).then(function (en) { n.en = en || ''; }, function () {}).then(function () { n.st = ''; return keep(n); }); }
+  function retext(n) { return english(n.pl, n.ctx).then(function (en) { n.en = en || ''; }, function () {}).then(function () { n.st = ''; return keep(n); }); } // blad-ok: a failed translation leaves the note Polish-only, the state shows it
   // okienko „Nowa notatka” (część NotatkaNowa.vue): tekst po polsku albo po angielsku → angielski w tle jak przy nagraniu; Anuluj = null
   function write(scope, ctx) {
     var tekst = '';
@@ -335,7 +335,7 @@
   function open(scope, o) {
     o = o || {};
     var editing = null, tab = 'en', player = null, playing = '', sure = '', notes = [], warnTxt = '', saving = false, redoing = false, redoTok = 0;
-    function stop() { if (player) { try { player.pause(); } catch (e) {} URL.revokeObjectURL(player.src); player = null; } playing = ''; }
+    function stop() { if (player) { try { player.pause(); } catch (e) {} URL.revokeObjectURL(player.src); player = null; } playing = ''; } // blad-ok: pause can throw on a finished player, the cleanup goes on
     function dane() {
       var d = { tryb: editing ? 'edycja' : 'lista', readonly: !!o.readonly, koniec: false };
       if (editing) {

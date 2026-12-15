@@ -63,9 +63,9 @@
     ls().setItem(KEY, JSON.stringify(rec));
     var back = stored(); if (!back || back.exported !== rec.exported) throw new Error("VANTIFY_SAVE");
     use(back);
-    try { w.dispatchEvent(new CustomEvent("oest:vantify", { detail: { exported: back.exported } })); } catch (e) {}
+    try { w.dispatchEvent(new CustomEvent("oest:vantify", { detail: { exported: back.exported } })); } catch (e) {} // blad-ok: best-effort event dispatch, the plan is already saved
     // zmiana terminów: ten sam sygnał co przy zmianie terminów PPM (kalendarz telefonu, ekran główny)
-    try { w.dispatchEvent(new CustomEvent("oest:ppm-due-changed", { detail: { source: "vantify" } })); } catch (e) {}
+    try { w.dispatchEvent(new CustomEvent("oest:ppm-due-changed", { detail: { source: "vantify" } })); } catch (e) {} // blad-ok: best-effort event dispatch, the plan is already saved
     return back;
   }
   // Pobranie z Vantify (ręczne i przy starcie) i eksport z okna Vantify od razu zapisują plan (Grzegorz 26/11/2026:
@@ -73,7 +73,7 @@
   function zapiszPlan(r) {
     var ch = r.changes;
     var back = save(r.plan, { api: !!r.api, zmiany: { nowe: ch.added, zamkniete: ch.closed, pominiete: r.plan.missing || [], starszy: !!r.older, dataObecna: r.currentDate } });
-    if (r.api && r.reactive) { try { ls().setItem(RKEY, JSON.stringify({ at: back.at, jobs: r.reactive })); } catch (e) {} }
+    if (r.api && r.reactive) { try { ls().setItem(RKEY, JSON.stringify({ at: back.at, jobs: r.reactive })); } catch (e) {} } // blad-ok: the reactive list is a cache, the next download writes it again
     zmiana(); // otwarty ekran Ustawienia → Vantify od razu pokazuje nowy plan (także po zapisie przy starcie apki)
     return back;
   }
@@ -113,7 +113,7 @@
     function cut(part) { var k = Math.floor(all.length * part); return big ? Math.min(k, all.length - entries.length) : k; }
     for (;;) {
       while ((s = JSON.stringify(rec = { at: new Date().toISOString(), entries: all })).length > MAXB && all.length > 50 && cut(1 / 4) > 0) all = all.slice(cut(1 / 4));
-      if (!big || s.length <= MAXB) try { ls().setItem(ZKEY, s); var back = JSON.parse(ls().getItem(ZKEY) || "null"); if (back && back.entries && back.entries.length === all.length) { inMemory = null; return "ok"; } } catch (e) {}
+      if (!big || s.length <= MAXB) try { ls().setItem(ZKEY, s); var back = JSON.parse(ls().getItem(ZKEY) || "null"); if (back && back.entries && back.entries.length === all.length) { inMemory = null; return "ok"; } } catch (e) {} // blad-ok: no space, the loop retries with a smaller write
       if (all.length <= entries.length || all.length <= 50 || cut(1 / 2) <= 0) break;
       all = all.slice(cut(1 / 2)); // najpierw oddaj starsze wpisy
     }
@@ -123,7 +123,7 @@
   function plugin(name) { var C = w.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; return (C.Plugins && C.Plugins[name]) || (C.registerPlugin && C.registerPlugin(name)); }
   var AKEY = "oest.vantify.auto";
   function getJson(k) { try { return JSON.parse(ls().getItem(k) || "null"); } catch (e) { return null; } }
-  function setJson(k, v) { try { if (v == null) ls().removeItem(k); else ls().setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function setJson(k, v) { try { if (v == null) ls().removeItem(k); else ls().setItem(k, JSON.stringify(v)); } catch (e) {} } // blad-ok: best-effort state write, the stored value stays
   setJson("oest.vantify.nowe", null); // odłożony podgląd ze starszej wersji apki (już nieużywany)
   function sync() {
     var V = plugin("Vantify");
@@ -131,7 +131,7 @@
     return V.sync({}).then(function (r) {
       var st = getJson(AKEY) || {}; st.at = Date.now(); st.last = (r && r.status) || "error"; setJson(AKEY, st);
       // po udanym pobraniu (ręcznym i co 4 h) odświeżany jest też status zleceń Reactive z numerem (reactive-vantify.js, Grzegorz 26/11/2026)
-      if (r && r.status === "ok") { try { w.dispatchEvent(new CustomEvent("oest:vantify-pobrane")); } catch (e) {} }
+      if (r && r.status === "ok") { try { w.dispatchEvent(new CustomEvent("oest:vantify-pobrane")); } catch (e) {} } // blad-ok: best-effort event dispatch to the screen
       return r || {};
     });
   }
@@ -140,7 +140,7 @@
   var ui, goAfter = null, zywy = false;
   function zeruj() { ui = { pobierz: null, login: null, vantify: null, wynik: null, fokus: 0, pobieranie: false, zbadaj: false }; }
   zeruj();
-  function zmiana() { try { w.dispatchEvent(new CustomEvent("oest:vantify-stan")); } catch (e) {} }
+  function zmiana() { try { w.dispatchEvent(new CustomEvent("oest:vantify-stan")); } catch (e) {} } // blad-ok: best-effort event dispatch to the screen
   function cutList(items, max) { return { wiersze: items.slice(0, max).map(function (x) { return dmy(x.due) + " · " + cardName(x.id) + " · " + x.no; }), wiecej: Math.max(0, items.length - max) }; }
   function opis(z) {
     return { starszy: !!z.starszy, dataObecna: dmy(z.dataObecna), nowe: { n: z.nowe.length, lista: cutList(z.nowe, 8) },
@@ -250,7 +250,7 @@
   function loginOdswiez() {
     var V = plugin("Vantify");
     if (!V || !V.loginInfo) { ui.login = L("Zapis loginu działa w aplikacji Android.", "Saving the login works in the Android app."); zmiana(); return Promise.resolve(null); }
-    return V.loginInfo().then(loginStan).catch(function () { return null; });
+    return V.loginInfo().then(loginStan).catch(function () { return null; }); // blad-ok: a failed read leaves the saved login fields empty
   }
   function loginZapisz(user, pass) {
     var V = plugin("Vantify");
@@ -261,13 +261,13 @@
   function loginUsun() {
     var V = plugin("Vantify");
     if (!V || !V.loginInfo) return Promise.resolve(null);
-    return V.clearLogin().then(function (r) { var s = loginStan(r); s.user = ""; return s; }).catch(function () { return null; });
+    return V.clearLogin().then(function (r) { var s = loginStan(r); s.user = ""; return s; }).catch(function () { ui.login = L("Nie udało się usunąć zapisanego hasła. Spróbuj jeszcze raz.", "Could not remove the saved password. Try again."); zmiana(); return null; });
   }
   // zapisane hasło pokazuje okienko Androida; ekran apki go nie dostaje (ustalenie #39, Grzegorz 19/11/2026)
   function loginPokaz() {
     var V = plugin("Vantify");
     if (!V || !V.showLogin) return Promise.resolve();
-    return V.showLogin({ lang: L("pl", "en") }).then(function (r) { if (!r || !r.ok) { ui.login = L("Nie ma zapisanego hasła.", "No saved password."); zmiana(); } }).catch(function () {});
+    return V.showLogin({ lang: L("pl", "en") }).then(function (r) { if (!r || !r.ok) { ui.login = L("Nie ma zapisanego hasła.", "No saved password."); zmiana(); } }).catch(function () { ui.login = L("Nie udało się pokazać zapisanego hasła. Spróbuj jeszcze raz.", "Could not show the saved password. Try again."); zmiana(); });
   }
   function ekran(jest) { zywy = !!jest; if (zywy) wejdz(); }
   w.document.addEventListener("oest:ekran", function (e) { if (!/vantify/.test(e.detail.trasa)) zeruj(); });

@@ -25,7 +25,7 @@
       var s = it.snap, sfl = OESTFlush.migrujSzkic(s.fl, fT.taps) || s.fl, mtap = OESTFlush.mapaKranow(s.fl, fT.taps); // lista kranów mogła się zmienić od raportu
       return { created: it.created, week: sfl.week || 0, taps: (sfl.taps || []).map(function (t) { return { state: t.state, note: t.note || "" }; }),
         photos: (s.photos || []).filter(function (p) { return p && p.zid; }).map(function (p) { var t = p.tap == null ? null : mtap ? mtap[p.tap] : p.tap; return Object.assign({}, p, { tap: t == null ? null : t }); }) };
-    }).catch(function () { return null; });
+    }).catch(function () { return null; }); // blad-ok: the queued report is optional, photos alone can restore
     var settle = function () { return new Promise(function (r) { (function w() { if (restoring || pendingPh) setTimeout(w, 200); else r(); })(); }); }; // szkic najpierw wczyta swoje zdjęcia
     Promise.all([Zd.list(), fromQ, settle()]).then(function (rs) {
       var all = rs[0];
@@ -41,7 +41,7 @@
         .sort(function (a, c) { return a.created < c.created ? -1 : 1; });
       if (!restoreList.length && !restoreSnap) return;
       b.hidden = false; b.textContent = window.OESTT("↺ Przywróć inspekcję (zdjęcia: ", "↺ Restore inspection (photos: ") + (restoreSnap ? restoreSnap.photos.length : restoreList.length) + ")";
-    }).catch(function () {});
+    }).catch(function () {}); // blad-ok: a failed read leaves the restore button hidden
   }
   $("restoreIns").addEventListener("click", function () {
     var b = this, list = restoreList.slice(), tok = formSeq, rp = restoreSnap; if ((!list.length && !rp) || queueing) return;
@@ -63,7 +63,7 @@
       // zdjęcia: te same zdjęcia z modułu zdjęć (po id), bez drugiego zapisu
       Promise.all(rp.photos.map(function (sp) { return photoFromSaved(sp).then(function (p) { if (sp.tap != null) p.tap = sp.tap; return p; }, function () { return null; }); })).then(function (ps) {
         ps = ps.filter(Boolean); if (tok !== formSeq) { ps.forEach(function (p) { URL.revokeObjectURL(p.url); }); return; }
-        if (Zd.keep) Zd.keep(ps.map(function (p) { return p.zid; }), HOLD).catch(function () {});
+        if (Zd.keep) Zd.keep(ps.map(function (p) { return p.zid; }), HOLD).catch(function () {}); // blad-ok: best-effort hold marker, the draft keeps the photo ids
         gotowe(); photos = photos.concat(ps); renderPhotos(); renderFlush(); updateFormHint(); scheduleDraft();
         var nt = ps.filter(function (p) { return p.tap != null; }).length;
         $("formHint").textContent = window.OESTT("Przywrócono z raportu w kolejce: odpowiedzi kranów, tydzień " + (rp.week || "–") + ", zdjęcia przy kranach: " + nt + (ps.length - nt ? ", inne zdjęcia: " + (ps.length - nt) : "") + ". Możesz dodać brakujące zdjęcia.",
@@ -75,7 +75,7 @@
     Promise.all(list.map(function (r) { return Zd.blob(r.id).then(function (bl) { return bl ? makePhoto(bl, { zid: r.id, width: r.width, height: r.height, when: new Date(Date.parse(r.created) || Date.now()) }) : null; }); }))
       .then(function (ps) {
         ps = ps.filter(Boolean); if (tok !== formSeq) { ps.forEach(function (p) { URL.revokeObjectURL(p.url); }); return; }
-        if (Zd.keep) Zd.keep(ps.map(function (p) { return p.zid; }), HOLD).catch(function () {});
+        if (Zd.keep) Zd.keep(ps.map(function (p) { return p.zid; }), HOLD).catch(function () {}); // blad-ok: best-effort hold marker, the draft keeps the photo ids
         gotowe();
         if (ps.length) needOn("p"); photos = photos.concat(ps); renderPhotos(); suggestDate(); scheduleDraft();
         $("formHint").textContent = window.OESTT("Przywrócono zdjęcia: ", "Photos restored: ") + ps.length + window.OESTT(". Inspekcja znów W trakcie — sprawdź odpowiedzi, potem Wyślij / Zakończ.", ". The inspection is In progress again — check the answers, then Send / Finish.");

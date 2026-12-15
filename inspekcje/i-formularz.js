@@ -56,7 +56,7 @@
     PPM.setStage(t, patch); if (open) renderPpmBar(); else renderKlocek(); // liczniki klocka na bieżąco
     if (first && thumbFor !== first.url) {
       thumbFor = first.url; var Z = window.OESTZdjecia; // miniatura etapu PPM: wczytanie i zmniejszenie z moduly/zdjecia
-      fetch(first.url).then(function (r) { return r.blob(); }).then(Z.wczytaj).then(function (img) { if (PPM.stage(t)) PPM.setStage(t, { thumb: Z.plotno(img, 96).toDataURL("image/jpeg", 0.6) }); }).catch(function () {});
+      fetch(first.url).then(function (r) { return r.blob(); }).then(Z.wczytaj).then(function (img) { if (PPM.stage(t)) PPM.setStage(t, { thumb: Z.plotno(img, 96).toDataURL("image/jpeg", 0.6) }); }).catch(function () {}); // blad-ok: the thumbnail is decorative, the block still updates
     }
   }
   // Pokazuje tylko panele potrzebne w danym trybie
@@ -141,7 +141,7 @@
       var r = box.querySelector('ion-radio-group'); patch.one = !r || String(r.value) === "1"; // jedyna grupa w oknie: „Jak” (Wysylka.vue)
       var qWas = !!n.q; PPM.setNeeds(cur.ppm, patch);
       if (patch.q != null && patch.q !== qWas && !cur.type.flush) formMode();
-      applyNeeds(patch.q && !qWas); ppmTrack(false); try { suggestOverall(); } catch (e) {} updateFormHint(); scheduleDraft();
+      applyNeeds(patch.q && !qWas); ppmTrack(false); try { suggestOverall(); } catch (e) {} /* blad-ok: the suggestion is best-effort, the form still updates */ updateFormHint(); scheduleDraft();
     }).finally(function () { if (box.__oestCzesc) box.__oestCzesc.unmount(); });
   });
   // dodane zdjęcie = chcę je w raporcie: odznaczona kategoria zaznacza się sama (Grzegorz 04/11 11:28)

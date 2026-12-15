@@ -43,7 +43,7 @@
       .then(function () { busySpin(pendingPh > 0 || !!restoring); });
   }
   function scheduleDraft() { if (!draftOn || cur.mode !== "one") return; clearTimeout(draftT); draftT = setTimeout(saveDraftNow, 300); }
-  function dropDraft(k) { return k ? kvSet(k, null).catch(function () {}) : Promise.resolve(); }
+  function dropDraft(k) { return k ? kvSet(k, null).catch(function () {}) : Promise.resolve(); } // blad-ok: best-effort draft cleanup, a failed delete keeps the draft
   function loadDraft() {
     var my = ++draftSeq, tok = formSeq, k = draftKey(), code = cur.code;
     draftOn = false;
@@ -94,7 +94,7 @@
     var mtap = mfl ? OESTFlush.mapaKranow(d.fl, F.taps) : null; // zdjęcia kranów idą za swoim kranem; usuniętego kranu → zdjęcie ogólne
     if (mfl) { fl = mfl; if (fl.on && cur.ppm && PPM.setNeeds && !(needsNow() || {}).q) PPM.setNeeds(cur.ppm, { q: true }); } // szkic z włączonym formularzem elektronicznym zostaje z nim
     renderChecks(); renderFaults(); renderTemps(); renderFlush(); applyNeeds();
-    try { $("v-form").dispatchEvent(new CustomEvent("oest:restored")); } catch (e) {}
+    try { $("v-form").dispatchEvent(new CustomEvent("oest:restored")); } catch (e) {} // blad-ok: best-effort event dispatch to the form
     var list = d.photos || [];
     if (!list.length) { updateFormHint(); return; }
     var my = restoring = ++restSeq;

@@ -29,7 +29,7 @@
       return P.ask({title:root.OESTT('Połączenie wygasło','Connection expired'),text:root.OESTT('Pozwolenie dla '+what+' wygasło. Połączyć ponownie? Potem operacja dokończy się sama.','Permission for '+what+' has expired. Reconnect? The operation will then finish by itself.'),ok:root.OESTT('Połącz ponownie','Reconnect')});
     },online:function(){return root.OESTNarzedzia.online();},store:{ // sesja przeżywa przejście między ekranami apki (inspekcje ↔ lista), ginie po zamknięciu apki
       get:function(){try{return JSON.parse(root.sessionStorage.getItem('oest.gsess')||'{}');}catch(_){return {};}},
-      set:function(v){try{root.sessionStorage.setItem('oest.gsess',JSON.stringify(v));}catch(_){}}
+      set:function(v){try{root.sessionStorage.setItem('oest.gsess',JSON.stringify(v));}catch(_){}/* blad-ok: private mode storage, session stays in memory */}
     }});
     // sprawdzenia dostępu na liście kroków wysyłki (moduly/ladowanie, Grzegorz 29/11/2026): cichy token, bez okna logowania
     var Ld=root.OESTLadowanie;
@@ -101,7 +101,7 @@
         if(options&&options.native)response=await Promise.race([opts.nativeFetch(url,Object.assign({},options,{headers:hdrs})),new Promise(function(_,rej){controller.signal.addEventListener('abort',function(){var e=Error('aborted');e.name='AbortError';rej(e);});})]);
         else response=await opts.fetch(url,Object.assign({},options,{signal:controller.signal,headers:hdrs}));
         if(!response.ok){if(response.status===401){sessions[kind]=Object.assign({},sessions[kind],{until:0});store.set(sessions);}
-          var why='';try{var j=await response.json();why=j&&j.error&&j.error.message?String(j.error.message).slice(0,160):'';}catch(_){}
+          var why='';try{var j=await response.json();why=j&&j.error&&j.error.message?String(j.error.message).slice(0,160):'';}catch(_){}/* blad-ok: body not JSON, the HTTP status is shown instead */
           throw Error('GOOGLE_HTTP_'+response.status+(why?': '+why:''));}
         if(session.email!==accountEmail())throw Error('GOOGLE_ACCOUNT_MISMATCH');
         var result=response.status===204?{}:options&&options.binary?new Uint8Array(await response.arrayBuffer()):await response.json();

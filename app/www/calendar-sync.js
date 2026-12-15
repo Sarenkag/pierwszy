@@ -1,9 +1,9 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./calendar-core.js'));else{
   const api=factory(root.OESTCalendarCore);root.OESTCalendar=api.createController({store:root.OESTSettings,storage:root.localStorage,source:()=>({tasks:root.OEST_PPM.naLiscie(),dues:root.OEST_PPM.dues(),occurrences:root.OEST_PPM.occurrences?(t,f,to)=>root.OEST_PPM.occurrences(t,f,to):undefined}),plugin:()=>root.Capacitor?.isNativePlatform()&&root.Capacitor.Plugins.OESTCalendar,changed:()=>root.dispatchEvent(new CustomEvent('oest:calendar-status')),shiftsChanged:()=>root.dispatchEvent(new CustomEvent('oest:shifts-changed'))});
-  let timer;const request=()=>{clearTimeout(timer);timer=setTimeout(()=>{/* najpierw grafik (dni pracy), potem eksport inspekcji – ta sama kolejka */root.OESTCalendar.readShifts().catch(()=>{});root.OESTCalendar.sync().catch(()=>{});},150);};
+  let timer;const request=()=>{clearTimeout(timer);timer=setTimeout(()=>{/* najpierw grafik (dni pracy), potem eksport inspekcji – ta sama kolejka */root.OESTCalendar.readShifts().catch(()=>{});/* blad-ok: background refresh, the reason stays in shiftError */root.OESTCalendar.sync().catch(()=>{});/* blad-ok: background refresh, the reason stays in lastError */},150);};
   root.Capacitor?.Plugins.App?.addListener('appStateChange',s=>{if(s.isActive)request();});root.addEventListener('pageshow',request);root.addEventListener('focus',request);root.document.addEventListener('visibilitychange',()=>{if(!document.hidden)request();});
   root.OEST_PPM.naZmianeTerminow(request);root.addEventListener('oest:settings-changed',request);
-  root.addEventListener('oest:inspection-completed',e=>{root.OESTCalendar.recordCompletion(e.detail).catch(()=>{});});
+  root.addEventListener('oest:inspection-completed',e=>{root.OESTCalendar.recordCompletion(e.detail).catch(()=>{});/* blad-ok: the receipt is saved, the sync reason stays in lastError */});
 }})(typeof window==='undefined'?globalThis:window,function(C){
   'use strict';const w=typeof window!=='undefined'?window:globalThis;
   function createController(o){let fingerprint='';const serial=w.OESTNarzedzia.poKolei();const day=()=>w.OESTNarzedzia.dzienIso(new Date());

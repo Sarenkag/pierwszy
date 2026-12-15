@@ -14,7 +14,7 @@
   "use strict";
   var P = w.OEST_PPM;
   function load(k, d) { try { var v = w.localStorage.getItem("oest." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function save(k, v) { try { w.localStorage.setItem("oest." + k, JSON.stringify(v)); } catch (e) {} }
+  function save(k, v) { try { w.localStorage.setItem("oest." + k, JSON.stringify(v)); } catch (e) {} } // blad-ok: a filter choice is a UI preference, the list works without it
   function zmiana() { w.dispatchEvent(new CustomEvent("oest:ppm-ui")); }
 
   // filtry (Grzegorz 03/11): kilka grup naraz + „Rozpoczęte”; brak wyboru = wszystkie; bez „Aktywa”
@@ -197,7 +197,7 @@
       return klocek({ id: t.id, group: t.group, no: (P.jobFor(t, calSel) || {}).no || "", day: calSel, name: P.short(t).name, status: tryb, loc: k.loc.code, freq: e.job ? (P.jobFor(t, calSel) || {}).f || k.freq : k.freq, form: cur ? k.form : (k.nd.f ? "blad" : "brak"),
         due: day, left: P.daysLeft(day), dueDone: tryb === "gotowa", photos: cur ? k.photos : 0, qa: cur ? k.qa : null, issues: cur ? k.issues : 0, go: w.OESTT("Otwórz", "Open"), plan: e.plan });
     });
-    var hasShift = false; try { hasShift = w.OESTSettings.get().schedules.length > 0 || !!w.OESTSettings.scheduleOn(P.iso(new Date())); } catch (e2) {}
+    var hasShift = false; try { hasShift = w.OESTSettings.get().schedules.length > 0 || !!w.OESTSettings.scheduleOn(P.iso(new Date())); } catch (e2) {} // blad-ok: without the schedule modules the calendar shows brakGrafiku
     return { tytul: w.OESTNarzedzia.miesiacRok(first, w.OESTBledy && w.OESTBledy.lang() === "en" ? "en" : "pl"),
       tydzien: [1, 2, 3, 4, 5, 6, 0].map(dayName), kratki: kratki, klocki: klocki, wybrany: calSel, brakGrafiku: !hasShift,
       pusto: w.OESTT("Brak inspekcji tego dnia.", "No inspections on this day.") };

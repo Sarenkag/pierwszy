@@ -67,7 +67,7 @@
   function nazwaPliku(s, max) { return String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 120); }
   function online() { return !(w.navigator && w.navigator.onLine === false); }
   function wifi() { var c = w.navigator && w.navigator.connection; return !!(c && (c.type === "wifi" || c.type === "ethernet")); }
-  function poKolei() { var chain = Promise.resolve(); return function (fn) { var p = chain.then(fn); chain = p.catch(function () {}); return p; }; }
+  function poKolei() { var chain = Promise.resolve(); return function (fn) { var p = chain.then(fn); chain = p.catch(function () {});/* blad-ok: the queue keeps going, p still rejects for the caller */ return p; }; }
   function skrot(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function sha256(blob) { return blob.arrayBuffer().then(function (b) { return crypto.subtle.digest("SHA-256", b); }).then(function (h) { return Array.from(new Uint8Array(h), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }); }
   function ponadLimit(lista, o) {

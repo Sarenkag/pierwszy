@@ -1,0 +1,27 @@
+# Task audyt12 (Grzegorz 15/12/2026, audit of the whole OEST app, read-only): audit part 12 of 12 and write docs/audyt/czesc-12.md
+
+## Read (only these)
+- `quality/wyjatki-ionic.json`
+- `quality/zasady.cjs`
+- `quality/zrzuty-zmiany.json`
+- `renovate.json`
+- `tools/bot-vantify/README.md`
+- `tools/bot-vantify/bot.js`
+- `tools/bot-vantify/zbuduj.cjs`
+- `tools/oest-map/README.md`
+- `tools/oest-map/index.html`
+
+## Change / create
+- `docs/audyt/czesc-12.md` (NEW)
+
+## What to do
+- Read every file listed under Read. Do not read other files.
+- Audit them as described in kolejka/PROJECT-RULES.md: bugs and logic errors, crashes and unhandled errors, security problems, data loss risks, important logic without tests, dead or duplicated code, docs or config that do not match the code, build and CI problems. Skip style comments.
+- Write the report to `docs/audyt/czesc-12.md`. Start it with the line '# Audit part 12 of 12', then a list of the files read in this part.
+- Then a section '## Findings' with one bullet per finding, HIGH first, then MEDIUM, then LOW. Each bullet: severity, file path with line or function, what is wrong, why it matters, a one-line fix idea.
+- End with a section '## Summary' of at most 10 lines: the state of this part of the app and the three most important problems.
+- Change no other file. Code files stay exactly as they are.
+
+## Done when
+- `docs/audyt/czesc-12.md` exists with the sections '## Findings' and '## Summary'.
+- Run before finishing: `npm --prefix app test` (the existing app tests still pass, because no code changed).

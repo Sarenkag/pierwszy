@@ -65,7 +65,7 @@
       // Wstecz telefonu zamyka okienko (jak każde okno na wierzchu)
       if (w.OESTOkna) zw = w.OESTOkna.open(finish);
       document.body.appendChild(box);
-      var f = box.querySelector(".ok"); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+      var f = box.querySelector(".ok"); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} // blad-ok: focus is best-effort, the dialog still works
     });
   }
   // zamiast w.confirm(tekst): await OESTPytaj(tekst) albo OESTPrzycisk.confirm(tekst, { ok: "Usuń", danger: true }) → Promise<true|false>
@@ -84,7 +84,7 @@
     setTimeout(function () {
       ask({ title: w.OESTT("Niezapisane zmiany", "Unsaved changes"), text: text, ok: w.OESTT("Opuść", "Leave"), cancel: w.OESTT("Zostań", "Stay"), danger: true }).then(function (yes) {
         leaving = false; if (!yes) return;
-        try { if (onYes) onYes(); } catch (e) {}
+        try { if (onYes) onYes(); } catch (e) {} // blad-ok: a failing onYes must not block the navigation
         setTimeout(function () { if (el && el.isConnected) el.click(); else if (w.OESTEkrany) w.OESTEkrany.ponow(); }, 30); // Wstecz telefonu: szkielet kończy wyjście w górę
       });
     }, 0);

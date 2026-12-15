@@ -134,8 +134,8 @@
   function configure(a) { Object.assign(adapters, a || {}); }
   function lang() {
     if (force) return force;
-    try { var l = adapters.language && adapters.language(); if (l) return l; } catch (e) {}
-    try { var raw = root.localStorage && root.localStorage.getItem('oest.lang'); if (raw) return raw; } catch (e) {}
+    try { var l = adapters.language && adapters.language(); if (l) return l; } catch (e) {} // blad-ok: no adapter language, the stored value below is used
+    try { var raw = root.localStorage && root.localStorage.getItem('oest.lang'); if (raw) return raw; } catch (e) {} // blad-ok: unreadable language falls back to Polish
     return 'pl';
   }
   function http(m, i) {
@@ -239,7 +239,7 @@
   // naZmianeJezyka(cb): cb() po zmianie języka w tej stronie (oest:lang) albo w innej (zdarzenie storage).
   function zapiszJezyk(next) {
     try { if (root.localStorage.getItem('oest.lang') === next) return; root.localStorage.setItem('oest.lang', next); } catch (e) { return; }
-    try { root.dispatchEvent(new CustomEvent('oest:lang')); } catch (e) {}
+    try { root.dispatchEvent(new CustomEvent('oest:lang')); } catch (e) {} // blad-ok: best-effort event, the language is already saved
   }
   function naZmianeJezyka(cb) {
     root.addEventListener('oest:lang', function () { cb(); });

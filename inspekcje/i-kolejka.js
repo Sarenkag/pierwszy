@@ -141,8 +141,8 @@
       return done.then(function () { freeBuilt(); resetForm(); cur.code = ""; show("list"); });
     }
     if (from.ppm && from.draft) {
-      var snap = null; try { snap = draftSnap(); snap.fin = Date.now(); } catch (e) {}
-      if (snap) done = kvSet(from.draft, snap).catch(function () {});
+      var snap = null; try { snap = draftSnap(); snap.fin = Date.now(); } catch (e) {} // blad-ok: best-effort fin marker, the report is already queued
+      if (snap) done = kvSet(from.draft, snap).catch(function () {}); // blad-ok: best-effort fin marker write, the queue already holds the report
       koniecTxt = window.OESTT("Inspekcja zakończona. ", "Inspection finished. ");
       return done.then(function () {
         show("form"); renderPpmBar(); lastMailHint = finHint();
@@ -246,7 +246,7 @@
     // dla zleceń z pliku termin i tak bierze się z pliku – zapis tylko zapobiega podwójnemu przesunięciu po ostatnim zleceniu
     if (was && was.period) PPM.setDue(t, was.period);
     PPM.setStage(t, { s: "prog", manual: true });
-    var dk = draftKey(); kvGet(dk).then(function (d) { if (d && d.fin) { delete d.fin; delete d.finPeriod; return kvSet(dk, d); } }).catch(function () {});
+    var dk = draftKey(); kvGet(dk).then(function (d) { if (d && d.fin) { delete d.fin; delete d.finPeriod; return kvSet(dk, d); } }).catch(function () {}); // blad-ok: best-effort marker cleanup, the tile state is already set
     renderPpmBar(); updateFormHint(); $("formHint").textContent = window.OESTT("Zdjęto znacznik Gotowa. Wszystko zostało bez zmian.", "Ready flag removed. Nothing else changed.");
   }
   $("finishIns").addEventListener("click", async function () {
@@ -262,7 +262,7 @@
       if (!t.open || cur.mode === "sum") PPM.close(t, day); // następny termin z grafiku/Vantify; ta inspekcja zostaje z napisem Gotowa
     }
     markDone(cur.type, cur.code);
-    if (t && cur.mode === "one" && cur.type) { var k = draftKey(); try { await kvSet(k, draftSnap()); } catch (e) {} } // szkic z oznaczeniem Gotowa (fin + termin)
+    if (t && cur.mode === "one" && cur.type) { var k = draftKey(); try { await kvSet(k, draftSnap()); } catch (e) {} /* blad-ok: best-effort marker, the tile state is already set */ } // szkic z oznaczeniem Gotowa (fin + termin)
     renderPpmBar(); updateFormHint(); $("formHint").textContent = finHint() || window.OESTT("✓ Gotowa.", "✓ Ready.");
   });
   $("toQueue").addEventListener("click", function () {

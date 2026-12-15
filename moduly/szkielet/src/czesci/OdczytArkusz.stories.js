@@ -1,0 +1,12 @@
+// Strona części w Storybooku (storybook/). Każda część w czesci/ ma swoją stronę – pilnuje app/tests/storybook-czesci.test.cjs.
+// Kontroler arkusza odczytu (moduly/odczyt, OESTOdczyt.pick) daje: url (zdjęcie), podpowiedz, cele:[napis], cel, liczby:[{ k, tekst, wpisane }] i linie:[…].
+import OdczytArkusz from './OdczytArkusz.vue';
+const kontroler = (dane) => ({ dane: () => ({ ...dane }), na: () => () => {}, akcja: () => {} });
+const zdjecie = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120'%3E%3Crect width='200' height='120' fill='%2390a4ae'/%3E%3C/svg%3E";
+export default { title: 'Części/OdczytArkusz', component: OdczytArkusz,
+  render: (a) => ({ components: { OdczytArkusz }, setup: () => ({ a, T: (pl) => pl }), template: '<OdczytArkusz v-bind="a" :T="T" />' }) };
+export const WielePol = { args: { kontroler: kontroler({ url: zdjecie, podpowiedz: 'Stuknij to, co ma trafić do pola. Nic nie wpisuję samo.', cele: ['Komentarz', 'Uwagi do raportu'], cel: 0, liczby: [{ k: 'n0', tekst: '3', wpisane: true }, { k: 'n1', tekst: 'pH 7.05', wpisane: false }], linie: [{ k: 'l0', tekst: 'Pump stopped twice', wpisane: true }, { k: 'l1', tekst: 'Valve replaced', wpisane: false }] }) } }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const JednoPole = { args: { kontroler: kontroler({ url: zdjecie, podpowiedz: 'Odczytany tekst.', cele: ['pH Test'], cel: 0, liczby: [{ k: 'n0', tekst: '7.05', wpisane: false }], linie: [{ k: 'l0', tekst: 'Water Temperature 12', wpisane: false }] }) } }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const Czytanie = { args: { kontroler: kontroler({ url: zdjecie, podpowiedz: 'Czytam tekst na telefonie…', cele: [], cel: 0, liczby: [], linie: [] }) } }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const BezTekstu = { args: { kontroler: kontroler({ url: zdjecie, podpowiedz: 'Nie znalazłem tekstu. Zrób zdjęcie bliżej i prosto, bez odblasków.', cele: ['Komentarz'], cel: 0, liczby: [], linie: [] }) } }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const Blad = { args: { kontroler: kontroler({ url: null, podpowiedz: 'Nie udało się odczytać: odczyt niedostępny.', cele: ['Komentarz'], cel: 0, liczby: [], linie: [] }) } }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki

@@ -62,11 +62,11 @@ export function zainstaluj(w, OESTOkna, T) {
   // część Vue wewnątrz elementu starego kodu
   function montuj(el, nazwa, wl) {
     if (!el) return null;
-    if (el.__oestCzesc) { try { el.__oestCzesc.unmount(); } catch (e) {} el.__oestCzesc = null; }
+    if (el.__oestCzesc) { try { el.__oestCzesc.unmount(); } catch (e) {} /* blad-ok: best-effort unmount, the element gets the new part anyway */ el.__oestCzesc = null; }
     const app = createApp({ render: () => h(czesc(nazwa), { ...(wl || {}), T }) });
     uzyjIonic(app);
     app.mount(el); el.__oestCzesc = app;
-    return { odmontuj() { try { app.unmount(); } catch (e) {} if (el.__oestCzesc === app) el.__oestCzesc = null; } };
+    return { odmontuj() { try { app.unmount(); } catch (e) {} /* blad-ok: best-effort unmount, the element is already given up */ if (el.__oestCzesc === app) el.__oestCzesc = null; } };
   }
 
   function plotno(wd, ht) { const c = d.createElement('canvas'); c.width = Math.max(1, Math.round(wd || 1)); c.height = Math.max(1, Math.round(ht || 1)); return c; }
@@ -113,7 +113,7 @@ export function zainstaluj(w, OESTOkna, T) {
     const stan = { kroki: [], koniec: null, zamknij: false };
     const s = sluchacze(() => stan);
     let otwarte = false, problem = '';
-    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, anuluj: false, ustepuje: true }).catch(() => {}).finally(() => { krokiOtwarte--; }); };
+    const otworz = () => { if (otwarte) return; otwarte = true; krokiOtwarte++; okno('Kroki', { dane: () => stan, na: s.na }, { tytul, anuluj: false, ustepuje: true }).catch(() => {}).finally(() => { krokiOtwarte--; }); }; // blad-ok: the steps window is only a progress display, the work goes on
     const biezacy = () => stan.kroki.find(k => k.stan === 'trwa');
     const opisBledu = e => { const m = String((e && e.message) || e || '').trim(); return /^[A-Z][A-Z0-9_]{3,}$/.test(m) && w.OESTBledy ? w.OESTBledy.text(e) : m || T('Nie udało się.', 'It did not work.'); }; // kod błędu (np. GOOGLE_SETUP) → zdanie z moduly/bledy
     const api = {

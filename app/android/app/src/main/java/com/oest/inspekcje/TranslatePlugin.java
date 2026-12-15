@@ -21,11 +21,12 @@ public class TranslatePlugin extends Plugin {
         if (text == null || text.trim().isEmpty()) { JSObject r = new JSObject(); r.put("text", ""); call.resolve(r); return; }
         if (translator == null) translator = Translation.getClient(new TranslatorOptions.Builder()
             .setSourceLanguage(TranslateLanguage.POLISH).setTargetLanguage(TranslateLanguage.ENGLISH).build());
+        boolean pl = java.util.Locale.getDefault().getLanguage().equals("pl");
         translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
             .addOnSuccessListener(v -> translator.translate(text)
                 .addOnSuccessListener(t -> { JSObject r = new JSObject(); r.put("text", t); call.resolve(r); })
-                .addOnFailureListener(e -> call.reject("Tłumaczenie nie powiodło się", e)))
-            .addOnFailureListener(e -> call.reject("Nie udało się pobrać słownika (potrzebna sieć za pierwszym razem)", e));
+                .addOnFailureListener(e -> call.reject(pl ? "Tłumaczenie nie powiodło się" : "Translation failed", e)))
+            .addOnFailureListener(e -> call.reject(pl ? "Nie udało się pobrać słownika (potrzebna sieć za pierwszym razem)" : "Could not download the dictionary (network needed the first time)", e));
     }
 
     @Override protected void handleOnDestroy() { if (translator != null) translator.close(); }

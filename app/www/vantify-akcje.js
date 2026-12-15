@@ -158,7 +158,7 @@
         r = r || {};
         if (r.error === "login" || r.error === "bad" || r.code === 401) throw { code: "login" };
         if (r.error || !r.code) throw { code: "net" };
-        var j = null; try { j = r.text ? JSON.parse(r.text) : null; } catch (e) {}
+        var j = null; try { j = r.text ? JSON.parse(r.text) : null; } catch (e) {} // blad-ok: a body that is not JSON leaves j null
         if (r.code < 200 || r.code > 299) throw { code: "http" + r.code, msg: errText(j, r.text) };
         return j;
       }, function () { throw { code: "net" }; });
@@ -243,10 +243,10 @@
           // błąd przy dosyłaniu nie cofa założenia: numer wraca, brakujące zdjęcia pokaże „⚠ Vantify #nr · zdjęcia n/m”
           return (rest.length ? (Wa ? Promise.resolve() : Promise.resolve().then(function () { Wa = built("attach"); })).then(function () {
             return rest.reduce(function (p, f) { return p.then(function () { return req("POST", "/sites/" + site + "/jobs/" + id + "/files", attach(Wa, { title: f.title, href: f.href, date: now })); }); }, Promise.resolve());
-          }).catch(function (e) { photoError = (e && (e.msg || e.code)) || "error"; }).then(function () { return job(id).catch(function () { return j; }); }) : Promise.resolve(j));
+          }).catch(function (e) { photoError = (e && (e.msg || e.code)) || "error"; }).then(function () { return job(id).catch(function () { return j; })/* blad-ok: the card keeps the first read when the re-read fails */; }) : Promise.resolve(j));
         }).then(function (j) {
           // po założeniu każdy błąd sprawdzenia (też wygasłe logowanie) = „nie wiadomo”, numer zlecenia zawsze wraca (przegląd Codex #167)
-          return seenOf(j, hrefs).catch(function () { return null; }).then(function (l) { var o = { status: "ok", id: id, job: brief(j), photos: sent.length, photosSeen: l ? l.length : 0, hrefs: hrefs, seenHrefs: l }; if (photoError) o.photoError = photoError; end(o); });
+          return seenOf(j, hrefs).catch(function () { return null; })/* blad-ok: an unread check stays unknown, the job number still returns */.then(function (l) { var o = { status: "ok", id: id, job: brief(j), photos: sent.length, photosSeen: l ? l.length : 0, hrefs: hrefs, seenHrefs: l }; if (photoError) o.photoError = photoError; end(o); });
         }, function () { end({ status: "ok", id: id, job: { id: id, status: r.status || "" }, photos: sent.length, photosSeen: 0, hrefs: hrefs, seenHrefs: [] }); });
       }).catch(fail);
     }
@@ -275,7 +275,7 @@
         if (j.is_final_status || (!a.anyStatus && j.status !== "approval_pending")) { end({ status: "differs", why: j.is_final_status ? "final" : "approved", job: brief(j) }); throw { stop: 1 }; }
         if (a.summary && String(j.summary || "").trim() !== String(a.summary).trim()) { end({ status: "differs", why: "summary", job: brief(j) }); throw { stop: 1 }; }
         step = "update";
-        return req("POST", "/sites/" + site + "/jobs/" + a.id + "/messages", message(Wu, { text: a.text })).then(function () { step = "check"; return hasMessage(j, a.text).catch(function () { return null; }); }).then(function (s) { end({ status: "ok", job: brief(j), seen: s }); });
+        return req("POST", "/sites/" + site + "/jobs/" + a.id + "/messages", message(Wu, { text: a.text })).then(function () { step = "check"; return hasMessage(j, a.text).catch(function () { return null; })/* blad-ok: the message is already sent, an unread check stays unknown */; }).then(function (s) { end({ status: "ok", job: brief(j), seen: s }); });
       }).catch(function (e) { if (e && e.stop) return; if (Wu._built && step === "update" && rejected(e)) return end({ status: "nowzor", op: "update", built: true, code: e.code, msg: e.msg || "" }); fail(e); });
     }
     // Job Sheet do Files zlecenia przed zamknięciem (Grzegorz 27/11/2026: „wyślij formularz do Vantify i czekaj na zakończenie”):
@@ -359,12 +359,12 @@
         if (x.status < 200 || x.status > 299) return;
         try {
           var t = wzor(kind, JSON.parse(body)), id = null;
-          if (kind === "create") { try { id = JSON.parse(x.responseText).id; } catch (e) {} }
+          if (kind === "create") { try { id = JSON.parse(x.responseText).id; } catch (e) {} } // blad-ok: a body that is not JSON leaves the id null
           else id = Number((/\/jobs\/(\d+)\//.exec(x.__oestUrl) || [])[1]) || null;
           // dodanie pliku: do karty idzie też adres dodanego pliku („numer|adres”), żeby apka potwierdziła go odczytem (przegląd Codex #167)
           if (kind === "attach" && id) { var fb = JSON.parse(body), fh = fb && fb._links && fb._links.file && fb._links.file.href; id = fh ? id + "|" + fh : null; }
           B.wzor(kind, t ? JSON.stringify(t) : "", String(id || ""));
-        } catch (e) {}
+        } catch (e) {} // blad-ok: learning the template is best-effort, the request already succeeded
       });
       return s0.apply(this, arguments);
     };

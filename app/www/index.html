@@ -216,6 +216,7 @@ input[type=text], input[type=email], input[type=date], select {
 <script src="moduly/przycisk/przycisk.js"></script>
 <script src="settings-google.js"></script>
 <script src="moduly/raporty/raporty.js"></script>
+<script src="moduly/raporty/odtworz.js"></script>
 <script src="moduly/wysylka/wysylka.js"></script>
 <script src="calendar-core.js"></script>
 <script src="calendar-sync.js"></script>
@@ -243,6 +244,7 @@ input[type=text], input[type=email], input[type=date], select {
 <script src="powertrace-core.js"></script>
 <script src="powertrace-store.js"></script>
 <script src="powertrace.js"></script>
+<script src="plan-tb.js"></script><!-- Plan Tower B (dział Power trace): dane planu, kropki, synchronizacja -->
 <script src="questions-proposals.js"></script>
 <script src="questions-core.js"></script>
 <script src="questions-store.js"></script>
@@ -251,6 +253,7 @@ input[type=text], input[type=email], input[type=date], select {
 <script src="inspekcje/lib/pizzip.min.js"></script>
 <script src="inspekcje/lib/docxtemplater.min.js"></script>
 <script src="moduly/word/word.js"></script><!-- Word: jedyny silnik .docx (moduly/word) -->
+<script src="backup-raporty.js"></script><!-- Backup: odtwarzanie raportów (za word.js: zip przez OESTWord) -->
 <script src="moduly/word-pdf/word-pdf.js"></script>
 <script src="moduly/wzory/wzory.js"></script>
 <script src="reactive-report.js"></script>
@@ -325,7 +328,7 @@ input[type=text], input[type=email], input[type=date], select {
 
   $("logoutBtn").addEventListener("click", function () {
     var a = account();
-    if (Social && a && a.provider === "google") Social.logout({ provider: "google" }).catch(function () {});
+    if (Social && a && a.provider === "google") Social.logout({ provider: "google" }).catch(function () {}); // blad-ok: the local logout goes on without the SDK call
     window.OESTGoogle.disconnect();
     window.OESTKonto.clear();
     window.OESTEkrany.go("start");
@@ -342,7 +345,7 @@ input[type=text], input[type=email], input[type=date], select {
     window.OESTSettings.syncLegacy();
     // język z Mój profil przy starcie apki (Grzegorz 08/11). Raz na uruchomienie: przejście do inspekcji i z powrotem
     // przeładowuje tę stronę, ale sessionStorage zostaje do zamknięcia apki, więc przełączony PL/EN nie wraca w trakcie pracy.
-    var started = false; try { started = sessionStorage.getItem("oest.start") === "1"; sessionStorage.setItem("oest.start", "1"); } catch (e) {}
+    var started = false; try { started = sessionStorage.getItem("oest.start") === "1"; sessionStorage.setItem("oest.start", "1"); } catch (e) {} // blad-ok: no sessionStorage means the language step runs again
     if (!started) window.OESTSettings.startLanguage();
     window.OESTSettingsUI.applyTheme();
   }

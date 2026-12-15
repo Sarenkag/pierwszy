@@ -20,7 +20,7 @@
   var WAIT = g.__oestSyncWait || 45000, MAX_PAGES = 60, LOGIN_WAIT = g.__oestLoginWait || 20000;
 
   // jedna próba logowania także wtedy, gdy strona przeładuje się po wysłaniu formularza (sesja tego okna)
-  try { var was = Number(g.sessionStorage && g.sessionStorage.getItem("oestVantifyTried")); if (was) { tried = true; triedAt = was; } } catch (e) {}
+  try { var was = Number(g.sessionStorage && g.sessionStorage.getItem("oestVantifyTried")); if (was) { tried = true; triedAt = was; } } catch (e) {} // blad-ok: storage probe, falls back to false
   function out(o) {
     if (done) return;
     done = true;
@@ -30,31 +30,31 @@
       if (!B) return;
       if (B.part && s.length > P) { for (var i = 0; i < s.length; i += P) B.part(s.slice(i, i + P)); B.result("__parts__"); }
       else B.result(s);
-    } catch (e) {}
+    } catch (e) {} // blad-ok: broken bridge cannot report its own failure
   }
   if (!X) { out({ status: "error", code: "xhr" }); return; }
   X.open = function (m, u) {
-    try { this.__oestM = String(m).toUpperCase(); this.__oestU = String(u); if (API.test(this.__oestU) && seen.length < 60) seen.push(this.__oestU); if (/^get$/i.test(m) && API.test(this.__oestU) && LIST.test(this.__oestU)) list = this.__oestU; } catch (e) {}
+    try { this.__oestM = String(m).toUpperCase(); this.__oestU = String(u); if (API.test(this.__oestU) && seen.length < 60) seen.push(this.__oestU); if (/^get$/i.test(m) && API.test(this.__oestU) && LIST.test(this.__oestU)) list = this.__oestU; } catch (e) {} // blad-ok: open probe, page proceeds without
     return open.apply(this, arguments);
   };
   // odpowiedź na logowanie (POST do API po wysłaniu formularza): odrzucenie hasła = 400/401/403/422; brak odpowiedzi ≠ odrzucenie
   var loginSt = 0, armed = false, send0 = X && X.send;
   // zapamiętane w sesji okna: strona może się przeładować po odpowiedzi logowania
-  function keepSt(v) { loginSt = v; try { g.sessionStorage.setItem("oestVantifyLoginSt", String(v)); } catch (e) {} }
-  try { loginSt = Number(g.sessionStorage && g.sessionStorage.getItem("oestVantifyLoginSt")) || 0; } catch (e) {}
+  function keepSt(v) { loginSt = v; try { g.sessionStorage.setItem("oestVantifyLoginSt", String(v)); } catch (e) {} } // blad-ok: login state stays in memory
+  try { loginSt = Number(g.sessionStorage && g.sessionStorage.getItem("oestVantifyLoginSt")) || 0; } catch (e) {} // blad-ok: storage probe, falls back to 0
   if (send0) X.send = function () {
     var x = this;
-    try { if (armed && x.__oestM === "POST" && x.__oestU && API.test(x.__oestU) && x.addEventListener) x.addEventListener("loadend", function () { if (x.status) keepSt(x.status); }); } catch (e) {}
+    try { if (armed && x.__oestM === "POST" && x.__oestU && API.test(x.__oestU) && x.addEventListener) x.addEventListener("loadend", function () { if (x.status) keepSt(x.status); }); } catch (e) {} // blad-ok: listener probe, send proceeds without
     return send0.apply(this, arguments);
   };
   if (g.fetch) { var f0 = g.fetch; g.fetch = function (input, init) {
     var p = f0.apply(this, arguments);
     try { var u = typeof input === "string" ? input : input && input.url, m = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
-      if (armed && m === "POST" && API.test(String(u))) p.then(function (r) { keepSt(r.status); }, function () {}); } catch (e) {}
+      if (armed && m === "POST" && API.test(String(u))) p.then(function (r) { keepSt(r.status); }, function () {}); } catch (e) {} // blad-ok: fetch probe, request proceeds without
     return p;
   }; }
   X.setRequestHeader = function (k, v) {
-    try { if (/^authorization$/i.test(k) && this.__oestU && API.test(this.__oestU) && v) auth = String(v); } catch (e) {}
+    try { if (/^authorization$/i.test(k) && this.__oestU && API.test(this.__oestU) && v) auth = String(v); } catch (e) {} // blad-ok: header probe, request proceeds without
     return setHeader.apply(this, arguments);
   };
 
@@ -212,7 +212,7 @@
       if (g.__oestLoginBad) return out({ status: "login", code: "bad" }); // zapisane hasło już odrzucone: nie próbuj, poproś o nowe
       var B = g.OESTVantifySync;
       if (!B || !B.hasLogin || !B.hasLogin()) return out({ status: "login" });
-      if (!tried) { if (form()) { B.fillLogin(); tried = true; triedAt = Date.now() || 1; try { g.sessionStorage.setItem("oestVantifyTried", String(triedAt)); } catch (e) {} } else if (Date.now() - t0 > WAIT) return out({ status: "login" }); }
+      if (!tried) { if (form()) { B.fillLogin(); tried = true; triedAt = Date.now() || 1; try { g.sessionStorage.setItem("oestVantifyTried", String(triedAt)); } catch (e) {} /* blad-ok: in-memory tried flag still guards the retry */ } else if (Date.now() - t0 > WAIT) return out({ status: "login" }); }
       else if (/^(400|401|403|422)$/.test(String(loginSt))) return out({ status: "login", code: "bad" }); // Vantify odrzucił hasło: jedna próba
       // bez odpowiedzi odrzucenia (brak sieci, wolna odpowiedź): błąd, NIE „złe hasło” – następnym razem apka spróbuje znów
       else if (Date.now() - triedAt > LOGIN_WAIT) return out({ status: "error", code: "login-timeout" });

@@ -8,7 +8,7 @@
   function current() {
     if (mine !== null) return Promise.resolve(mine);
     var p = api(); if (!p) return Promise.resolve(0);
-    return p.info().then(function (r) { mine = +r.versionCode || 0; return mine; }).catch(function () { return 0; });
+    return p.info().then(function (r) { mine = +r.versionCode || 0; return mine; }).catch(function () { return 0; }); // blad-ok: version read failed, the panel shows ? and the download can still start
   }
   function fetchLatest() {
     return fetch(API, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" }).then(function (r) {
@@ -23,13 +23,13 @@
   // komunikat trzymany jako para [pl, en]: po zmianie języka pokazuje się od razu w nowym (bez rysowania ekranu)
   var lastStatus = ["", ""];
   // panel w Ustawieniach → Konto (moduly/szkielet/src/ekrany/Konto.vue) czyta dane() i odświeża się po zdarzeniu „oest:update-stan”
-  function stan() { try { w.dispatchEvent(new CustomEvent("oest:update-stan")); } catch (e) {} }
+  function stan() { try { w.dispatchEvent(new CustomEvent("oest:update-stan")); } catch (e) {} } // blad-ok: best-effort event dispatch to the settings panel
   function setStatus(pl, en) { lastStatus = [pl, en == null ? pl : en]; stan(); if (busy) changed(); }
   // Nowa wersja = wpis w dzwonku ekranu głównego (home.js), nie pasek na ekranie (Grzegorz 20/11/2026: duży pasek zasłaniał kafelki,
   // nie dało się go zamknąć i wyglądał jak wymuszona aktualizacja). „Później” chowa wpis do następnej wersji; Ustawienia → Konto zawsze pozwalają zainstalować.
   var LATER = "oest.update.later", avail = false, failed = false; // failed: ostatnie pobieranie przerwane – wpis pokazuje błąd, nie „dotknij, żeby pobrać”
   function later() { try { return +w.localStorage.getItem(LATER) || 0; } catch (e) { return 0; } }
-  function changed() { try { w.dispatchEvent(new CustomEvent("oest:update")); } catch (e) {} }
+  function changed() { try { w.dispatchEvent(new CustomEvent("oest:update")); } catch (e) {} } // blad-ok: best-effort event dispatch to the bell
   function offer(show) { avail = !!show; changed(); }
   // stan dla dzwonka: null = nic do pokazania; w trakcie pobierania wpis jest zawsze (z postępem), nawet po „Później”
   function note() {
@@ -38,7 +38,7 @@
     var s = busy || failed ? lastStatus : ["Wersja " + latest.n + " – dotknij, żeby pobrać", "Version " + latest.n + " – tap to download"];
     return { n: latest.n, busy: busy, failed: failed, pl: s[0], en: s[1] };
   }
-  function postpone() { if (!latest) return; try { w.localStorage.setItem(LATER, String(latest.n)); } catch (e) {} changed(); }
+  function postpone() { if (!latest) return; try { w.localStorage.setItem(LATER, String(latest.n)); } catch (e) {}/* blad-ok: the later stamp is optional, the entry shows again without it */ changed(); }
   function check(manual) {
     if (!native()) { if (manual) setStatus("Aktualizacja działa w aplikacji Android.", "Updates work in the Android app."); return Promise.resolve(); }
     if (manual) setStatus("Sprawdzam…", "Checking…");
@@ -64,7 +64,7 @@
       var got = ev && ev.percent >= 0 ? ev.percent + "%" : Math.round((ev && ev.done || 0) / 1048576) + " MB";
       setStatus("Pobieram wersję " + latest.n + " – " + got + (ev && ev.percent >= 0 ? " z " + mb + " MB" : ""), "Downloading version " + latest.n + " – " + got + (ev && ev.percent >= 0 ? " of " + mb + " MB" : ""));
     }); } catch (er) { sub = null; }
-    function unsub() { try { if (sub && sub.then) sub.then(function (h) { h.remove(); }); else if (sub && sub.remove) sub.remove(); } catch (er) {} }
+    function unsub() { try { if (sub && sub.then) sub.then(function (h) { h.remove(); }); else if (sub && sub.remove) sub.remove(); } catch (er) {} } // blad-ok: best-effort progress listener cleanup
     p.install({ url: latest.url, name: "OEST-" + latest.n + ".apk" }).then(function () {
       unsub(); setStatus("Instaluję wersję " + latest.n + "… Apka sama się zamknie – otwórz ją ponownie.", "Installing version " + latest.n + "… The app will close itself – open it again."); offer(false);
     }).catch(function (e) {

@@ -251,7 +251,7 @@ window.OEST_PPM = {
   // do pamięci (telefon bez zmian), a karta id zaczyna bez etapu (pigułkę pokazuje strona: „Odzyskana”).
   // Tylko wpis karty id idzie do pamięci; zapisy innych kart (np. potwierdzenie wysłania zaległego raportu przez kolejkę) trafiają do telefonu jak zwykle (uwaga Codex #101).
   var box = null, boxId = "";
-  function obj(raw) { var a = null; try { a = JSON.parse(raw || "null"); } catch (e) {} return a && typeof a === "object" && !Array.isArray(a) ? a : null; }
+  function obj(raw) { var a = null; try { a = JSON.parse(raw || "null"); } catch (e) {} /* blad-ok: corrupt stored JSON falls back to the null default */ return a && typeof a === "object" && !Array.isArray(a) ? a : null; }
   var LS = {
     getItem: function (k) {
       var raw = localStorage.getItem(k);
@@ -296,7 +296,7 @@ window.OEST_PPM = {
       OLD[k].forEach(function (n) { var id = "EFA-INS-" + n; if (!a[id]) a[id] = a[k]; });
       delete a[k]; moved = true;
     });
-    if (moved) try { LS.setItem("oest.ppm.due", JSON.stringify(a)); } catch (e) {}
+    if (moved) try { LS.setItem("oest.ppm.due", JSON.stringify(a)); } catch (e) {} // blad-ok: lazy migration write; the old keys stay and the next read retries
     return a;
   }
   // Zlecenia z Vantify (vantify-plan.js) – Grzegorz 05/11/2026: terminy DOKŁADNIE jak w pliku Vantify.
@@ -314,18 +314,18 @@ window.OEST_PPM = {
   // żeby rozpoczęcie następnej inspekcji nie otwierało z powrotem poprzedniego zlecenia. Zapis/cofnięcie: P.setStage.
   var DK = "oest.ppm.done";
   function doneAll() {
-    var a = null; try { a = JSON.parse(LS.getItem(DK) || "null"); } catch (e) {}
+    var a = null; try { a = JSON.parse(LS.getItem(DK) || "null"); } catch (e) {} // blad-ok: corrupt stored JSON falls back to the rebuild below
     if (a && typeof a === "object") return a;
     a = {}; // pierwsze uruchomienie: zakończone etapy zapisane wcześniej w telefonie
-    var st = {}; try { st = JSON.parse(LS.getItem("oest.ppm.stage") || "{}") || {}; } catch (e) {}
+    var st = {}; try { st = JSON.parse(LS.getItem("oest.ppm.stage") || "{}") || {}; } catch (e) {} // blad-ok: corrupt stored JSON means no finished periods
     Object.keys(st).forEach(function (id) { var r = st[id]; if (r && r.period && P.zamknieta(r)) a[id] = [r.period]; });
-    try { LS.setItem(DK, JSON.stringify(a)); } catch (e) {}
+    try { LS.setItem(DK, JSON.stringify(a)); } catch (e) {} // blad-ok: lazy migration write; the old keys stay and the next read retries
     return a;
   }
   P._done = function (id, period, on) {
     if (!period) return; var a = doneAll(), l = (a[id] || []).filter(function (x) { return x !== period; });
     if (on) l.push(period); l.sort(); if (l.length > 60) l = l.slice(-60); if (l.length) a[id] = l; else delete a[id];
-    try { LS.setItem(DK, JSON.stringify(a)); } catch (e) {}
+    LS.setItem(DK, JSON.stringify(a));
   };
   function doneFor(id, due) { return (doneAll()[id] || []).some(function (p) { return p >= due; }); }
   function vantifyDue(id) {
@@ -336,7 +336,7 @@ window.OEST_PPM = {
     for (; i < j.length; i++) if (!doneFor(id, j[i].due)) return j[i].due;
     return ""; // wszystkie zlecenia z pliku zrobione – brak terminu (P.due → null), apka nie tworzy kolejnej daty (PROD-010)
   }
-  function put(id, day) { var a = all(); if (day) a[id] = day; else delete a[id]; try { LS.setItem("oest.ppm.due", JSON.stringify(a)); } catch (e) {} }
+  function put(id, day) { var a = all(); if (day) a[id] = day; else delete a[id]; LS.setItem("oest.ppm.due", JSON.stringify(a)); }
   P.iso = iso;
   P.parse = parse; // "rrrr-mm-dd" → Date o północy (czas lokalny)
   P.byId = function (id) { return P.tasks.filter(function (t) { return t.id === id; })[0] || null; };
@@ -419,9 +419,9 @@ window.OEST_PPM = {
     if (patch === null) { if (CL(r)) P._done(t.id, r.period, false); delete a[t.id]; } // cofnięcie zakończenia: zlecenie znów otwarte
     else { var was = r; r = Object.assign({}, r, patch); if (!r.period) { var d = P.due(t); r.period = d ? iso(d) : ""; } r.day = r.day || today0(); r.at = patch.at || (was.s === "done" && r.s === "done" && was.at ? was.at : Date.now()); /* Gotowa: odświeżone liczniki nie zmieniają daty zakończenia */ a[t.id] = r;
       if (CL(r)) P._done(t.id, r.period, true); else if (CL(was)) P._done(t.id, was.period, false); }
-    try { LS.setItem(SK, JSON.stringify(a)); } catch (e) {}
+    LS.setItem(SK, JSON.stringify(a));
     if (patch !== null) P.setUnstarted(t, null); // każdy ustawiony etap kończy ręczne „Nie rozpoczęta”
-    try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
   };
   // ręczne „Nie rozpoczęta” (Grzegorz 07/11/2026: „co update wracają, że są w trakcie”): samo otwarcie inspekcji
   // i wczytanie zapisanych zdjęć/odpowiedzi nie zmienia go na „W trakcie”; dopiero zmiana zrobiona w inspekcji (inspekcje/index.html: ppmTrack)
@@ -433,7 +433,7 @@ window.OEST_PPM = {
   P.setUnstarted = function (t, counts) {
     var a = unstartedAll(); if (!counts && !a[t.id]) return;
     if (counts) a[t.id] = { photos: counts.photos || 0, sheet: counts.sheet || 0, used: counts.used || 0, ok: counts.ok || 0 }; else delete a[t.id];
-    try { LS.setItem(UK, JSON.stringify(a)); } catch (e) {}
+    LS.setItem(UK, JSON.stringify(a));
   };
   // już wysłane / zakończone w tym okresie → ponowne wysłanie to poprawka (termin się nie przesuwa)
   // zamknięty termin = Gotowa, w kolejce albo wysłana – JEDNO miejsce tego warunku (ppm.js i ppm-ui.js)
@@ -447,7 +447,7 @@ window.OEST_PPM = {
     if ((r.s === "queued" || r.s === "sent") && (!qid || !r.mailId || r.mailId === qid)) { r.s = "sent"; r.sentAt = Date.now(); r.day = today0(); /* klocek „Wysłana” żyje co najmniej do końca dnia wysyłki */ }
     else if (!(r.mail && (!qid || !r.mailId || r.mailId === qid))) return;
     if (r.mail && (!qid || !r.mailId || r.mailId === qid)) { r.mail = "sent"; r.mailSentAt = Date.now(); }
-    try { localStorage.setItem(SK, JSON.stringify(a)); } catch (e) {} try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {}
+    localStorage.setItem(SK, JSON.stringify(a)); try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
   };
   // raport usunięty z kolejki przed wysłaniem: okres znów otwarty
   // raport usunięty z kolejki przed wysłaniem: okres znów otwarty, termin wraca na ten sprzed wysłania.
@@ -477,8 +477,8 @@ window.OEST_PPM = {
   P.needs = function (t) { var n = Object.assign(P.needsDefault(t), needsAll()[t.id] || {}), F = t.flush && P.forms && P.forms.flush ? P.forms.flush[t.flush] : null; if (F && F.tydzien) n.q = true; return n; };
   P.setNeeds = function (t, patch) {
     var a = needsAll(); a[t.id] = Object.assign(P.needs(t), patch);
-    try { LS.setItem(NK, JSON.stringify(a)); } catch (e) {}
-    try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {}
+    LS.setItem(NK, JSON.stringify(a));
+    try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
   };
   // krótka nazwa na klocek (pełna zostaje w raporcie) + budynek ze znaczka w nawiasie
   var BLD = { TA: "Tower A", TB: "Tower B", P: "Pavilion" };
@@ -520,7 +520,7 @@ window.OEST_PPM = {
           var a = mapy[m] || (mapy[m] = obj(localStorage.getItem(m)) || {});
           if (zmiany[k] === null) delete a[id]; else a[id] = zmiany[k];
         });
-        Object.keys(mapy).forEach(function (m) { try { localStorage.setItem(m, JSON.stringify(mapy[m])); } catch (e) {} });
+        Object.keys(mapy).forEach(function (m) { localStorage.setItem(m, JSON.stringify(mapy[m])); });
       }
     });
   })();

@@ -71,7 +71,7 @@
   function plugin() { var C = w.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && (C.Plugins && C.Plugins.OESTModel) || null; }
   // wybór modelu wspólny dla apki i inspekcji (ta sama domena) – własny klucz, niezależny od konta
   function key() { try { var k = w.localStorage.getItem('oest.model.text'); return MODELS[k] ? k : 'E4B'; } catch (e) { return 'E4B'; } }
-  function setKey(k) { if (!MODELS[k]) throw Error('MODEL_KEY'); try { w.localStorage.setItem('oest.model.text', k); } catch (e) {} wczytaj(); }
+  function setKey(k) { if (!MODELS[k]) throw Error('MODEL_KEY'); try { w.localStorage.setItem('oest.model.text', k); } catch (e) {} /* blad-ok: the panel shows the default model when the choice is not saved */ wczytaj(); }
   function model() { return MODELS[key()]; }
   function available() { return !!plugin(); }
   function status() { var p = plugin(); if (!p) return Promise.resolve({ supported: false }); var m = model(); return p.status({ name: m.name }).then(function (s) { s.model = key(); s.size = m.size; return s; }); }
@@ -80,7 +80,7 @@
   function allowFiles() { return plugin().allowFiles(); }
   function remove() { return plugin().remove({ name: model().name }); }
   // silnik w pamięci od otwarcia OEST do wyjścia z apki (Grzegorz 28/11/2026); brak pliku = nic się nie dzieje
-  function wczytaj() { var p = plugin(); if (p && p.preload) p.preload({ name: model().name }).catch(function () {}); }
+  function wczytaj() { var p = plugin(); if (p && p.preload) p.preload({ name: model().name }).catch(function () {}); } // blad-ok: background preload, status() reports the reason
   function ready() { return status().then(function (s) { return !!(s && s.ready); }, function () { return false; }); }
   // obraz = zdjęcie w base64 (tylko agent „zdjecie”)
   function run(prompt, id, obraz) {
@@ -131,8 +131,8 @@
   // Rozmowa leży tylko w tym telefonie (klucz oest.model.czat): z niej wtyczka odtwarza tury, gdy zakłada rozmowę od nowa; „Nowa rozmowa” czyści obie.
   var CZAT = 'oest.model.czat';
   function rozmowa() { try { var r = JSON.parse(w.localStorage.getItem(CZAT) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
-  function zapiszRozmowe(r) { try { w.localStorage.setItem(CZAT, JSON.stringify(r.slice(-60))); } catch (e) {} return r; }
-  function nowaRozmowa() { try { w.localStorage.removeItem(CZAT); } catch (e) {} var p = plugin(); if (p && p.chatReset) p.chatReset().catch(function () {}); return []; }
+  function zapiszRozmowe(r) { try { w.localStorage.setItem(CZAT, JSON.stringify(r.slice(-60))); } catch (e) {} /* blad-ok: the answer is returned, only the history copy is lost */ return r; }
+  function nowaRozmowa() { try { w.localStorage.removeItem(CZAT); } catch (e) {} /* blad-ok: the local copy stays when storage is full */ var p = plugin(); if (p && p.chatReset) p.chatReset().catch(function () {});/* blad-ok: best-effort plugin reset, the local key is already gone */ return []; }
   // id = agent pola (test promptu z Ustawienia → AI): tekst idzie przez agent(id) dokładnie jak z pola – bez historii rozmowy
   function czat(tekst, id) {
     tekst = String(tekst || '').trim();

@@ -1,0 +1,136 @@
+# Task wer09 (Grzegorz 15/12/2026: check every audit finding against the code): verify the findings of audit part 9 and write docs/audyt/weryfikacja-09.md
+
+## Read (only these)
+- `docs/audyt/czesc-09.md`
+- `kolejka/PROJECT-RULES.md`
+- `moduly/szkielet/src/czesci/Kafelki.vue`
+- `moduly/szkielet/src/czesci/Klocek.stories.js`
+- `moduly/szkielet/src/czesci/Klocek.vue`
+- `moduly/szkielet/src/czesci/KolejkaInsp.vue`
+- `moduly/szkielet/src/czesci/Kroki.vue`
+- `moduly/szkielet/src/czesci/Ladowanie.vue`
+- `moduly/szkielet/src/czesci/Lampka.stories.js`
+- `moduly/szkielet/src/czesci/Lampka.vue`
+- `moduly/szkielet/src/czesci/LiniaStanu.stories.js`
+- `moduly/szkielet/src/czesci/LiniaStanu.vue`
+- `moduly/szkielet/src/czesci/LogoTytul.vue`
+- `moduly/szkielet/src/czesci/MenuGlowne.stories.js`
+- `moduly/szkielet/src/czesci/MenuGlowne.vue`
+- `moduly/szkielet/src/czesci/MiniaturaInspekcji.vue`
+- `moduly/szkielet/src/czesci/NaglowekInspekcji.vue`
+- `moduly/szkielet/src/czesci/NaglowekKarty.stories.js`
+- `moduly/szkielet/src/czesci/NaglowekKarty.vue`
+- `moduly/szkielet/src/czesci/Nagrywanie.vue`
+- `moduly/szkielet/src/czesci/Notatka.stories.js`
+- `moduly/szkielet/src/czesci/Notatka.vue`
+- `moduly/szkielet/src/czesci/NotatkaNowa.vue`
+- `moduly/szkielet/src/czesci/Notatki.vue`
+- `moduly/szkielet/src/czesci/NotatkiOkno.vue`
+- `moduly/szkielet/src/czesci/NotatkiPropozycja.vue`
+- `moduly/szkielet/src/czesci/OdczytArkusz.vue`
+- `moduly/szkielet/src/czesci/OdczytKartki.vue`
+- `moduly/szkielet/src/czesci/Okno.stories.js`
+- `moduly/szkielet/src/czesci/Okno.vue`
+- `moduly/szkielet/src/czesci/PasekDni.stories.js`
+- `moduly/szkielet/src/czesci/PasekDni.vue`
+- `moduly/szkielet/src/czesci/PasekWysylki.vue`
+- `moduly/szkielet/src/czesci/Pigulka.stories.js`
+- `moduly/szkielet/src/czesci/Pigulka.vue`
+- `moduly/szkielet/src/czesci/PodgladUpdate.stories.js`
+- `moduly/szkielet/src/czesci/PodgladUpdate.vue`
+- `moduly/szkielet/src/czesci/Polaczenie.stories.js`
+- `moduly/szkielet/src/czesci/Polaczenie.vue`
+- `moduly/szkielet/src/czesci/PoleDaty.stories.js`
+- `moduly/szkielet/src/czesci/PoleDaty.vue`
+- `moduly/szkielet/src/czesci/PrzegladZdjec.vue`
+- `moduly/szkielet/src/czesci/PrzelacznikJezyka.vue`
+- `moduly/szkielet/src/czesci/PrzelacznikMiesiaca.vue`
+- `moduly/szkielet/src/czesci/PrzyciskUpdate.stories.js`
+- `moduly/szkielet/src/czesci/PrzyciskUpdate.vue`
+- `moduly/szkielet/src/czesci/Pytanie.stories.js`
+- `moduly/szkielet/src/czesci/Pytanie.vue`
+- `moduly/szkielet/src/czesci/RozmiarZdjec.vue`
+- `moduly/szkielet/src/czesci/StatusInspekcji.stories.js`
+- `moduly/szkielet/src/czesci/StatusInspekcji.vue`
+- `moduly/szkielet/src/czesci/TekstKoncowy.stories.js`
+- `moduly/szkielet/src/czesci/TekstKoncowy.vue`
+- `moduly/szkielet/src/czesci/TloNawigacji.stories.js`
+- `moduly/szkielet/src/czesci/TloNawigacji.vue`
+- `moduly/szkielet/src/czesci/WierszKlocka.stories.js`
+- `moduly/szkielet/src/czesci/WierszKlocka.vue`
+- `moduly/szkielet/src/czesci/WyborInspekcji.vue`
+- `moduly/szkielet/src/czesci/WyborPracy.stories.js`
+- `moduly/szkielet/src/czesci/WyborPracy.vue`
+- `moduly/szkielet/src/czesci/WynikVantify.vue`
+- `moduly/szkielet/src/czesci/Zablokowane.stories.js`
+- `moduly/szkielet/src/czesci/Zablokowane.vue`
+- `moduly/szkielet/src/czesci/ZakladkiReactive.stories.js`
+- `moduly/szkielet/src/czesci/ZakladkiReactive.vue`
+- `moduly/szkielet/src/czesci/kontroler.js`
+- `moduly/szkielet/src/czesci/listaInspekcji.js`
+- `moduly/szkielet/src/czesci/pytania.js`
+- `moduly/szkielet/src/czesci/wyborZdjec.js`
+- `moduly/szkielet/src/ekrany/Ai.vue`
+- `moduly/szkielet/src/ekrany/Czat.vue`
+- `moduly/szkielet/src/ekrany/Dysk.vue`
+- `moduly/szkielet/src/ekrany/Dzial.vue`
+- `moduly/szkielet/src/ekrany/Glowny.vue`
+- `moduly/szkielet/src/ekrany/Inspekcje.vue`
+- `moduly/szkielet/src/ekrany/Kalendarz.vue`
+- `moduly/szkielet/src/ekrany/KalendarzGrafik.vue`
+- `moduly/szkielet/src/ekrany/Kontakty.vue`
+- `moduly/szkielet/src/ekrany/Konto.vue`
+- `moduly/szkielet/src/ekrany/MojeRaporty.vue`
+- `moduly/szkielet/src/ekrany/OAplikacji.vue`
+- `moduly/szkielet/src/ekrany/OpisZdjecia.vue`
+- `moduly/szkielet/src/ekrany/PlanTB.vue`
+- `moduly/szkielet/src/ekrany/Poczta.vue`
+- `moduly/szkielet/src/ekrany/Profil.vue`
+- `moduly/szkielet/src/ekrany/Pytania.vue`
+- `moduly/szkielet/src/ekrany/RaportPodglad.vue`
+- `moduly/szkielet/src/ekrany/Raporty.vue`
+- `moduly/szkielet/src/ekrany/Reactive.vue`
+- `moduly/szkielet/src/ekrany/Start.vue`
+- `moduly/szkielet/src/ekrany/Synchronizacja.vue`
+- `moduly/szkielet/src/ekrany/Ustawienia.vue`
+- `moduly/szkielet/src/ekrany/Vantify.vue`
+- `moduly/szkielet/src/ekrany/WBudowie.vue`
+- `moduly/szkielet/src/ekrany/Zdjecia.vue`
+- `moduly/szkielet/src/ekrany/ZdjeciePodglad.vue`
+- `moduly/szkielet/src/ekrany/glowny/Nowosci.vue`
+- `moduly/szkielet/src/ekrany/glowny/Opcje.vue`
+- `moduly/szkielet/src/ekrany/glowny/Powiadomienia.vue`
+- `moduly/szkielet/src/ekrany/glowny/Prognoza.vue`
+- `moduly/szkielet/src/ekrany/glowny/ikony.js`
+- `moduly/szkielet/src/ekrany/glowny/okna.js`
+- `moduly/szkielet/src/ekrany/glowny/swieze.js`
+- `moduly/szkielet/src/ekrany/index.js`
+- `moduly/szkielet/src/ekrany/inspekcja/Checklista.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Formularz.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Fragment.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Kolejka.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/KolejkaStrony.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Lista.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Podglad.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Pola.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/Raport.vue`
+- `moduly/szkielet/src/ekrany/inspekcja/RaportNaglowek.vue`
+
+## Change / create
+- `docs/audyt/weryfikacja-09.md` (NEW)
+
+## What to do
+- `docs/audyt/czesc-09.md` lists findings of an earlier audit. They were written by a model and nobody has checked them. Your job is to check each one against the code, not to find new problems.
+- For every finding in the part, in the order of the part: open the file and the line or function it names, read the code around it, and decide one status:
+- CONFIRMED: the code does exactly what the finding says and the effect it describes really follows.
+- PARTLY: the code issue exists, but the effect is smaller or different than described (for example another path already handles it).
+- NOT CONFIRMED: the code does not do what the finding says, the line is wrong, or another part of the code prevents the effect.
+- For PARTLY and NOT CONFIRMED write one sentence why, naming the file and line that shows it. For CONFIRMED write the line you checked.
+- When a finding names a file that is not in the Read list, read only that named file and nothing else.
+- Check the whole path before you confirm: callers, a try or catch around the call, a guard earlier in the function. Example from a checked finding: HandoverPlugin.java:77 was PARTLY, because after a pause stopAudio still returns the audio recorded so far and frees the microphone.
+- Write docs/audyt/weryfikacja-09.md: first line '# Verification of audit part 9', then one bullet per finding: status, severity from the part, file:line, the short title of the finding, and the reason sentence. End with a line with the counts: confirmed, partly, not confirmed.
+- Change no other file.
+
+## Done when
+- `docs/audyt/weryfikacja-09.md` has one bullet for every finding of `docs/audyt/czesc-09.md` and the counts line.
+- Run before finishing: `npm --prefix app test` (the existing app tests still pass, because no code changed).

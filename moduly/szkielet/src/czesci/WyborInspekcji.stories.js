@@ -1,0 +1,6 @@
+// Strona części w Storybooku (storybook/). Każda część w czesci/ ma swoją stronę – pilnuje app/tests/storybook-czesci.test.cjs.
+import { IonSelectOption } from '@ionic/vue';
+import WyborInspekcji from './WyborInspekcji.vue';
+export default { title: 'Części/WyborInspekcji', component: WyborInspekcji }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const Typowy = { args: {}, render: () => ({ components: { WyborInspekcji, IonSelectOption }, template: '<WyborInspekcji label="Wybierz inspekcję"><ion-select-option value="pelna">Pełna</ion-select-option><ion-select-option value="skrocona">Skrócona</ion-select-option></WyborInspekcji>' }) }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki
+export const Ukryty = { render: () => ({ components: { WyborInspekcji, IonSelectOption }, template: '<WyborInspekcji hidden label="Wybierz inspekcję"><ion-select-option value="pelna">Pełna</ion-select-option><ion-select-option value="skrocona">Skrócona</ion-select-option></WyborInspekcji>' }) }; // i18n-ok: dane przykładowe Storybooka, nie tekst apki

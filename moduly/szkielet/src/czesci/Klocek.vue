@@ -44,7 +44,7 @@ const pusty = x => x.n === '' || x.n == null;
 const widoczne = computed(() => (props.k.ikony || []).filter(x => x && (x.rodzaj === 'usterki' || x.sama || !pusty(x))));
 // przytrzymanie ~0,4 s (bez ruchu palca > 10 px) = informacje; po nim zwykłe stuknięcie się nie liczy
 let zegar = null, przytrzymany = false, x0 = 0, y0 = 0;
-function wcisnij(e) { przytrzymany = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(zegar); zegar = setTimeout(() => { zegar = null; przytrzymany = true; try { navigator.vibrate && navigator.vibrate(20); } catch (er) {} emit('przytrzymaj', props.k); }, 400); }
+function wcisnij(e) { przytrzymany = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(zegar); zegar = setTimeout(() => { zegar = null; przytrzymany = true; try { navigator.vibrate && navigator.vibrate(20); } catch (er) {} /* blad-ok: optional vibration probe, the long press works without it */ emit('przytrzymaj', props.k); }, 400); }
 function rusz(e) { if (zegar && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) { clearTimeout(zegar); zegar = null; } }
 function pusc() { clearTimeout(zegar); zegar = null; }
 function klik() { if (przytrzymany) { przytrzymany = false; return; } emit('wybierz', props.k); }

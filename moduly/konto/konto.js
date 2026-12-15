@@ -11,6 +11,6 @@
   function get() { try { return JSON.parse(w.localStorage.getItem(KLUCZ) || "null"); } catch (e) { return null; } }
   function email() { var a = get(); return a && a.email ? String(a.email).toLowerCase() : ""; }
   function set(a) { try { w.localStorage.setItem(KLUCZ, JSON.stringify(a)); return true; } catch (e) { return false; } }
-  function clear() { try { w.localStorage.removeItem(KLUCZ); } catch (e) {} }
+  function clear() { try { w.localStorage.removeItem(KLUCZ); } catch (e) {} } // blad-ok: logout has no error channel, the record simply stays
   w.OESTKonto = { get: get, email: email, set: set, clear: clear };
 })(typeof window !== "undefined" ? window : globalThis);

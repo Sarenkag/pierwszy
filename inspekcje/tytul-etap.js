@@ -31,7 +31,7 @@ function zmienEtap(wybor) {
   if (closed && wybor === "prog") { unready(tt); return; }
   if (closed && wybor !== "done") {
     if (was.period) PPM.setDue(tt, was.period);
-    var dk = draftKey(); kvGet(dk).then(function (d) { if (d && d.fin) { delete d.fin; delete d.finPeriod; return kvSet(dk, d); } }).catch(function () {});
+    var dk = draftKey(); kvGet(dk).then(function (d) { if (d && d.fin) { delete d.fin; delete d.finPeriod; return kvSet(dk, d); } }).catch(function () {}); // blad-ok: best-effort marker cleanup, the tile state is already set
   }
   if (!wybor) { PPM.setStage(tt, null); if (PPM.setUnstarted) PPM.setUnstarted(tt, ppmCounts()); } else PPM.setStage(tt, { s: wybor, manual: true, day: NZ.dzienIso(new Date()) });
   renderPpmBar(); updateFormHint(); $("formHint").textContent = finHint();

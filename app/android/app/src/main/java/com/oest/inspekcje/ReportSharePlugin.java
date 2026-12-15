@@ -87,6 +87,36 @@ public class ReportSharePlugin extends Plugin {
         } catch (Exception e) { call.reject("OPEN_FAILED"); }
     }
 
+    // Zapis pliku na telefon (Grzegorz 15/12/2026: Backup, odtworzone raporty "Ściągnij na telefon"): Pobrane/OEST/<name>.
+    // Android 10+ przez MediaStore (bez uprawnień), starsze wprost do folderu Pobrane.
+    @PluginMethod public void save(PluginCall call) {
+        String name = call.getString("name", ""), data = call.getString("data", "");
+        if (name.isEmpty() || data.isEmpty()) { call.reject("SAVE_INPUT"); return; }
+        try {
+            name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            String gdzie;
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, name.toLowerCase().endsWith(".zip") ? "application/zip" : "application/octet-stream");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/OEST");
+                android.content.ContentResolver cr = getContext().getContentResolver();
+                Uri u = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (u == null) throw new IllegalStateException();
+                try (java.io.OutputStream o = cr.openOutputStream(u)) { if (o == null) throw new IllegalStateException(); o.write(bytes); }
+                gdzie = android.os.Environment.DIRECTORY_DOWNLOADS + "/OEST/" + name;
+            } else {
+                File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "OEST");
+                if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException();
+                File out = new File(dir, name);
+                try (FileOutputStream o = new FileOutputStream(out)) { o.write(bytes); }
+                gdzie = out.getAbsolutePath();
+            }
+            call.resolve(new JSObject().put("status", "saved").put("path", gdzie));
+        } catch (Exception e) { call.reject("SAVE_FAILED"); }
+    }
+
     // plik {name, data (base64)} zapisany w katalogu dir
     private static File write(File dir, JSObject f) throws Exception {
         String name = f.getString("name", "file").replaceAll("[\\\\/:*?\"<>|]", "_");

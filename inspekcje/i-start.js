@@ -12,14 +12,14 @@
   var wprost = !!REC_ID || !!(PPM && PPM.byId(new URLSearchParams(location.hash.slice(1)).get("ppm") || ""));
   if (!wprost) show(APP && location.hash === "#queue" ? "queue" : "home"); // z apki prosto do kolejki (bez przekierowania z ekranu startowego)
   renderTranslate();
-  OESTWzory.wczytaj().catch(function () {}); // wzory Word (moduly/wzory) wczytywane w tle – start ekranu na nie nie czeka; buildAll() czeka przed raportem
+  OESTWzory.wczytaj().catch(function () {}); /* blad-ok: templates load in background, buildAll waits before the report */ // wzory Word (moduly/wzory) wczytywane w tle – start ekranu na nie nie czeka; buildAll() czeka przed raportem
   Promise.all([
-    kvGet("tpl").then(function (t) { if (t && t.bytes && !serverTpl) { serverTpl = t; tplState(); } }).catch(function () {}),
+    kvGet("tpl").then(function (t) { if (t && t.bytes && !serverTpl) { serverTpl = t; tplState(); } }).catch(function () {}), // blad-ok: the cached template is optional, loadSetup covers the read
     qAll().then(function (all) {
       var old = Date.now() - 3 * 864e5; // wysłane starsze niż 3 dni sprzątam
       queue = (all || []).filter(function (q) { if (q.status === "sent" && q.sentAt < old && q.arch !== "todo") { qDel(q.id); return false; } /* Word jeszcze nie w archiwum raportów: zostaje do ponowienia */ return true; });
       queue.forEach(function (q) { if (q.status === "sending") q.status = "wait"; });
-    }).catch(function () {})
+    }).catch(function () {}) // blad-ok: queue read at startup, it retries at the next start and nothing is lost
   ]).then(function () {
     refresh(); renderHome(); if (REC_ID) openRec(REC_ID); else openPpm();
     if (location.hash === "#queue") show("queue");
@@ -138,7 +138,7 @@
       REC = r; document.documentElement.classList.add("recmode"); $("recUpdate").hidden = false; if ($("updBox")) $("updBox").hidden = false;
       if (t && PPM.sandbox) {
         // ustawienia pytań odzyskanej: z jej szkicu, inaczej z zapisu w raporcie (nie z bieżącej karty PPM)
-        return kvGet("rec_" + r.id).catch(function () { return null; }).then(function (d) {
+        return kvGet("rec_" + r.id).catch(function () { return null; }).then(function (d) { // blad-ok: the draft read is optional, the report snapshot gives needs
           PPM.sandbox(t.id, (d && d.needs) || r.snap.needs); openPpm(t, m.code);
         });
       }
@@ -193,6 +193,6 @@
       .then(function () { return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : null; })
       .then(function () {
         var k = "oest.sw.reloaded";
-        try { if (stale && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); location.reload(); } } catch (e) {}
-      }).catch(function () {});
+        try { if (stale && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); location.reload(); } } catch (e) {} // blad-ok: no sessionStorage means the reload is skipped
+      }).catch(function () {}); // blad-ok: stale service worker cleanup is best-effort
   }

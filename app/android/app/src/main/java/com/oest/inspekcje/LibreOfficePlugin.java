@@ -34,12 +34,13 @@ public class LibreOfficePlugin extends Plugin {
         if (b64 == null || b64.isEmpty()) { call.reject("NO_DOCX"); return; }
         LOK.execute(() -> {
             try {
+                boolean pl = java.util.Locale.getDefault().getLanguage().equals("pl");
                 long t0 = System.currentTimeMillis();
                 if (office == null) {
                     unpackAssets(); // pliki startowe silnika (program/*.rdb, fonts.conf, czcionki) – inaczej UNO pada przy starcie
                     LibreOfficeKit.init(getActivity());
                     ByteBuffer h = LibreOfficeKit.getLibreOfficeKitHandle();
-                    if (h == null) throw new IllegalStateException("LibreOfficeKit nie wystartował");
+                    if (h == null) throw new IllegalStateException(pl ? "LibreOfficeKit nie wystartował" : "LibreOfficeKit did not start");
                     office = new Office(h);
                     initMs = System.currentTimeMillis() - t0;
                 }
@@ -50,11 +51,11 @@ public class LibreOfficePlugin extends Plugin {
                 try (FileOutputStream fo = new FileOutputStream(in)) { fo.write(Base64.decode(b64, Base64.DEFAULT)); }
                 long t1 = System.currentTimeMillis();
                 Document doc = office.documentLoad("file://" + in.getAbsolutePath());
-                if (doc == null) throw new IllegalStateException("Nie otworzył Worda: " + office.getError());
+                if (doc == null) throw new IllegalStateException((pl ? "Nie otworzył Worda: " : "Could not open the Word file: ") + office.getError());
                 doc.saveAs("file://" + out.getAbsolutePath(), "pdf", "");
                 doc.destroy();
                 long ms = System.currentTimeMillis() - t1;
-                if (!out.exists() || out.length() == 0) throw new IllegalStateException("Brak PDF: " + office.getError());
+                if (!out.exists() || out.length() == 0) throw new IllegalStateException((pl ? "Brak PDF: " : "No PDF: ") + office.getError());
                 byte[] pdf = read(out);
                 JSObject r = new JSObject();
                 r.put("pdf", Base64.encodeToString(pdf, Base64.NO_WRAP));
@@ -76,7 +77,7 @@ public class LibreOfficePlugin extends Plugin {
         File mark = new File(data, "lok-unpacked-" + ver);
         if (mark.exists()) return;
         copyAsset(getContext().getAssets(), "unpack", data);
-        if (!new File(data, "program/udkapi.rdb").exists()) throw new IllegalStateException("brak program/udkapi.rdb po rozpakowaniu");
+        if (!new File(data, "program/udkapi.rdb").exists()) throw new IllegalStateException(java.util.Locale.getDefault().getLanguage().equals("pl") ? "brak program/udkapi.rdb po rozpakowaniu" : "program/udkapi.rdb missing after unpacking");
         mark.createNewFile();
     }
 

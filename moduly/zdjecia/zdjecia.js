@@ -100,7 +100,7 @@
         if (!m || +m[1] < 2000) return null;
         return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
       }
-    }).catch(function () { return null; });
+    }).catch(function () { return null; }); // blad-ok: no EXIF; takenAt falls back to the file date
   }
   // kiedy zrobiono zdjęcie, gdy apka nie podała `when`: EXIF, potem data pliku (nie z przyszłości), na końcu „teraz”
   // (przegląd Codex PR #127: zdjęcie z galerii w Reactive dostawało datę dodania zamiast zrobienia)
@@ -182,9 +182,9 @@
     var later = deps.later || function (fn, ms) { var t = setTimeout(fn, ms); if (t && t.unref) t.unref(); return function () { clearTimeout(t); }; };
     function laterEnforce() {
       if (timer) timer(); // kolejne zdjęcie w serii przesuwa przegląd
-      timer = later(function () { timer = null; enforcing = enforcing.then(function () { return enforce(null); }).catch(function () {}).then(function () { emit(); }); }, ENFORCE_MS);
+      timer = later(function () { timer = null; enforcing = enforcing.then(function () { return enforce(null); }).catch(function () {}).then(function () { emit(); }); }, ENFORCE_MS); // blad-ok: background cleanup pass, the next save or sync retries it
     }
-    function emit(list) { (list || listeners).forEach(function (f) { try { f(); } catch (_) {} }); }
+    function emit(list) { (list || listeners).forEach(function (f) { try { f(); } catch (_) {} }); } // blad-ok: one failing listener must not stop the others
     // każde konto ma osobne zdjęcia i osobny stan Dysku (inne konto na tym samym telefonie ich nie widzi)
     function owner() { return String((deps.owner && deps.owner()) || ''); }
     async function mine() { var o = owner(); return (await deps.db.all()).filter(function (r) { return (r.owner || '') === o; }); }
@@ -302,7 +302,7 @@
             found.push(batch[j].upTry && drive.find ? await drive.find(parents[j], '', { oestPhoto: batch[j].id }) : null); // tylko po id zdjęcia (nazwa nie musi być unikalna i bywa długa)
           }
           orphans = []; var res = await Promise.allSettled(batch.map(function (r, k) { return one(r, parents[k], found[k]); }));
-          for (var o = 0; o < orphans.length; o++) { try { await drive.remove(orphans[o]); } catch (e) {} }
+          for (var o = 0; o < orphans.length; o++) { try { await drive.remove(orphans[o]); } catch (e) {} } // blad-ok: cleanup of a file the phone already dropped; the upload pair continues
           await enforce(drive);
           for (var e = 0; e < res.length; e++) if (res[e].status === 'rejected') throw res[e].reason;
         }
@@ -359,7 +359,7 @@
   }
   function compressWorker(win) {
     var w = null, broken = false, seq = 0, wait = {};
-    function fail(why) { broken = true; var x = wait; wait = {}; Object.keys(x).forEach(function (k) { x[k].no(new Error(why)); }); try { if (w) w.terminate(); } catch (_) {} w = null; }
+    function fail(why) { broken = true; var x = wait; wait = {}; Object.keys(x).forEach(function (k) { x[k].no(new Error(why)); }); try { if (w) w.terminate(); } catch (_) {} w = null; } // blad-ok: the broken worker is dropped either way
     function start() {
       if (w || broken) return w;
       try {
@@ -460,15 +460,15 @@
       uzupelnij: async function (pobierz) {
         var all = (await moje()).filter(function (r) { return r.zInnego && !r.blob && r.driveId && !r.driveDeleted; });
         for (var i = 0; i < all.length; i++) {
-          var b; try { b = await pobierz(all[i].driveId); } catch (e) { continue; }
+          var b; try { b = await pobierz(all[i].driveId); } catch (e) { continue; } // blad-ok: that photo stays on the other device, the next sync retries it
           var x = await baza.get(all[i].id); if (!x || x.blob) continue;
           x.blob = new Blob([b], { type: 'image/jpeg' }); delete x.zInnego; await baza.put(x);
         }
       }
     });
     S.dokument('zdjecia-ustawienia', {
-      czytaj: function () { try { return JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { return {}; } },
-      zmien: function (fn) { var o; try { o = JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } store.setSettings(fn(o)); },
+      czytaj: function () { try { return JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { return {}; } }, // blad-ok: unreadable settings fall back to the defaults
+      zmien: function (fn) { var o; try { o = JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } store.setSettings(fn(o)); }, // blad-ok: unreadable settings fall back to the defaults
       pomin: ['rootId', 'lastSync']
     });
   }
@@ -496,7 +496,7 @@
       var key = prepKey(preset, kind);
       for (var i = 0; i < prepped.length; i++) {
         var e = prepped[i];
-        if (e.key === key && await sameBytes(e.blob, file)) { prepped.splice(i, 1); hits++; return e.p.catch(function () { return compress(file, preset, kind); }); }
+        if (e.key === key && await sameBytes(e.blob, file)) { prepped.splice(i, 1); hits++; return e.p.catch(function () { return compress(file, preset, kind); }); } // blad-ok: a failed preview result is compressed again
       }
       return compress(file, preset, kind);
     }
@@ -506,8 +506,8 @@
       db: baza,
       settings: {
         // folder telefonu 200 MB, ostrzeżenia od 100 MB (Grzegorz 05/11/2026): stary domyślny 1024 MB zamieniamy raz na 200 MB
-        load: function () { var o; try { o = JSON.parse(win.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } if (!o.limitV2) { if (o.phoneLimitMB === 1024) o.phoneLimitMB = 200; o.limitV2 = 1; try { win.localStorage.setItem(KEY(), JSON.stringify(o)); } catch (_) {} } return o; },
-        save: function (s) { try { win.localStorage.setItem(KEY(), JSON.stringify(s)); } catch (_) {} zgloszenie('zdjecia-ustawienia'); }
+        load: function () { var o; try { o = JSON.parse(win.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } if (!o.limitV2) { if (o.phoneLimitMB === 1024) o.phoneLimitMB = 200; o.limitV2 = 1; try { win.localStorage.setItem(KEY(), JSON.stringify(o)); } catch (_) {} } return o; }, // blad-ok: unreadable settings fall back to the defaults; the migration write retries on the next load
+        save: function (s) { try { win.localStorage.setItem(KEY(), JSON.stringify(s)); } catch (_) {} zgloszenie('zdjecia-ustawienia'); } // blad-ok: the settings stay in memory when the cache write fails
       },
       compress: compressPrepared,
       wifi: NZ.wifi, // moduly/narzedzia (jedno miejsce)
@@ -538,7 +538,7 @@
       if (!blob) return;
       var st = store.settings(), k = kind === 'ogolne' ? generalKind(st.general) : KINDS[kind] ? kind : '', key = prepKey(st.preset, k);
       for (var i = 0; i < prepped.length; i++) if (prepped[i].blob === blob && prepped[i].key === key) return;
-      var p = compress(blob, st.preset, k); p.catch(function () {});
+      var p = compress(blob, st.preset, k); p.catch(function () {}); // blad-ok: preview warm-up; save compresses again when it fails
       prepped.push({ blob: blob, key: key, p: p }); while (prepped.length > 3) prepped.shift();
     };
     store.preparedHits = function () { return hits; }; // ile zapisów wzięło gotowy wynik z podglądu – do testów

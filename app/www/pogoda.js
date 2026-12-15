@@ -26,7 +26,7 @@
       var days = {};
       j.daily.time.forEach(function (k, i) { days[k] = { c: j.daily.weather_code[i], hi: Math.round(j.daily.temperature_2m_max[i]), lo: Math.round(j.daily.temperature_2m_min[i]) }; });
       var out = { t: Date.now(), now: j.current ? { temp: Math.round(j.current.temperature_2m), c: j.current.weather_code } : null, days: days };
-      try { w.localStorage.setItem(WX_KEY, JSON.stringify(out)); } catch (e) {}
+      try { w.localStorage.setItem(WX_KEY, JSON.stringify(out)); } catch (e) {} // blad-ok: weather still shows, only the offline cache write fails
       return out;
     }).catch(function () { return c; }).finally(function () { wxLoading = null; });
     return wxLoading;

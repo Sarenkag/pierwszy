@@ -74,7 +74,7 @@
   if (typeof window === "undefined" && typeof module === "object" && module.exports) { module.exports = api; return; }
   if (g.__oestRejestr) return; g.__oestRejestr = api;
   var B = g.OESTVantifyBridge;
-  function send(e) { try { if (B) B.log(JSON.stringify(e)); } catch (x) {} }
+  function send(e) { try { if (B) B.log(JSON.stringify(e)); } catch (x) {} } // blad-ok: best-effort log write, the Vantify page keeps working
   var X = g.XMLHttpRequest && g.XMLHttpRequest.prototype;
   if (X) {
     var open = X.open, sendX = X.send, setH = X.setRequestHeader;
@@ -84,8 +84,8 @@
       var x = this, r = x.__r;
       // jednorazowo: ten sam obiekt XHR może być użyty ponownie dla innego adresu
       if (r) x.addEventListener("loadend", function () {
-        var ct = "", res = null; try { ct = x.getResponseHeader("content-type") || ""; } catch (e) {}
-        try { if (!x.responseType || x.responseType === "text") res = /json/.test(ct) ? body(x.responseText, false) : { text: (x.responseText || "").length }; else if (x.responseType === "json") res = shape(x.response, 0, false); } catch (e) {}
+        var ct = "", res = null; try { ct = x.getResponseHeader("content-type") || ""; } catch (e) {} // blad-ok: an unreadable header leaves ct empty
+        try { if (!x.responseType || x.responseType === "text") res = /json/.test(ct) ? body(x.responseText, false) : { text: (x.responseText || "").length }; else if (x.responseType === "json") res = shape(x.response, 0, false); } catch (e) {} // blad-ok: an unreadable response leaves res null, the entry still goes out
         send({ t: Date.now(), k: "xhr", m: r.m, u: url(r.u), st: x.status, ct: ct.split(";")[0], h: r.h, req: body(b, true), res: res });
       }, { once: true });
       return sendX.apply(this, arguments);
@@ -96,10 +96,10 @@
     g.fetch = function (input, init) {
       // adres: tekst, obiekt URL (href) albo Request (url)
       var u = typeof input === "string" ? input : input && typeof input.url === "string" ? input.url : String(input), m = (init && init.method) || (input && input.method) || "GET";
-      var h = []; try { var H = new Headers((init && init.headers) || (input && input.headers) || {}); H.forEach(function (v, k) { h.push(k); }); } catch (e) {}
+      var h = []; try { var H = new Headers((init && init.headers) || (input && input.headers) || {}); H.forEach(function (v, k) { h.push(k); }); } catch (e) {} // blad-ok: unreadable headers leave the list empty, the request still goes out
       return f0.apply(this, arguments).then(function (resp) {
         var ct = (resp.headers.get("content-type") || "").split(";")[0];
-        try { resp.clone().text().then(function (t) { send({ t: Date.now(), k: "fetch", m: m, u: url(u), st: resp.status, ct: ct, h: h, req: body(init && init.body, true), res: /json/.test(ct) ? body(t, false) : { text: t.length } }); }); } catch (e) {}
+        try { resp.clone().text().then(function (t) { send({ t: Date.now(), k: "fetch", m: m, u: url(u), st: resp.status, ct: ct, h: h, req: body(init && init.body, true), res: /json/.test(ct) ? body(t, false) : { text: t.length } }); }); } catch (e) {} // blad-ok: an unreadable clone leaves the log entry out, the response still reaches the page
         return resp;
       });
     };

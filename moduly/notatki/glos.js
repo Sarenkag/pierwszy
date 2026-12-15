@@ -26,7 +26,7 @@
     let pressT=null,hold=false,x0=0,y0=0;
     const begin=async asHold=>{hold=asHold;stopAfterStart=false;starting=true;try{await voice.start();show();if(stopAfterStart)finish();}catch(err){hide();onError(err);}finally{starting=false;}};
     // Start dopiero po 0,3 s trzymania bez przesuwania palca (przytrzymanie) albo po pełnym stuknięciu — przewijanie i muśnięcie nic nie robią
-    button.addEventListener('pointerdown',e=>{if(starting||pressT)return;if(voice.recording){finish();return;}x0=e.clientX;y0=e.clientY;pressT=setTimeout(()=>{pressT=null;try{button.setPointerCapture(e.pointerId);}catch(_){}begin(true);},300);});
+    button.addEventListener('pointerdown',e=>{if(starting||pressT)return;if(voice.recording){finish();return;}x0=e.clientX;y0=e.clientY;pressT=setTimeout(()=>{pressT=null;try{button.setPointerCapture(e.pointerId);}catch(_){}/* blad-ok: capture fails when the pointer is already gone */begin(true);},300);});
     button.addEventListener('pointermove',e=>{if(pressT&&Math.hypot(e.clientX-x0,e.clientY-y0)>12){clearTimeout(pressT);pressT=null;}});
     button.addEventListener('pointerup',()=>{if(pressT){clearTimeout(pressT);pressT=null;begin(false);return;}if(!hold)return;hold=false;if(starting)stopAfterStart=true;else if(voice.recording)finish();});
     // Przewinięcie w trakcie trzymania: nagrywanie trwa dalej, kończy się przyciskiem Zakończ

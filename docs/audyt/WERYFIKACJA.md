@@ -1,0 +1,203 @@
+# Checked audit findings
+
+186 findings — 141 CONFIRMED, 38 PARTLY, 7 NOT CONFIRMED. Claude re-checked the findings it names and its result replaces the model result for the same finding (`inspekcje/i-zdjecia.js:9,32,56,65` and `app/www/questions-store.js:9` CONFIRMED, `tools/bot-vantify/bot.js:118-126` PARTLY).
+
+## Priorities: Drive and Vantify sync, counters and statuses
+
+- CONFIRMED — HIGH — `inspekcje/i-zdjecia.js:9,32,56,65` — `pendingPh` stays above 0 and blocks Send/Update.
+- CONFIRMED — MEDIUM — `app/www/zdjecia-ui.js:36–38` — the Drive upload chain ends in an empty `.catch`, so a failed sync leaves no trace.
+- CONFIRMED — MEDIUM — `app/www/questions-store.js:9` — reading questions goes through `b.update`, which schedules a Drive upload.
+- CONFIRMED — MEDIUM — `app/www/vantify-auto.js:18-19` — `st.at` is saved before `V.sync()`, so a failed start-up burns the 4 h window.
+- CONFIRMED — MEDIUM — `moduly/raporty/raporty.js:134` — one PDF-less report aborts the whole oldest-first upload loop.
+- CONFIRMED — MEDIUM — `moduly/raporty/przegladarka.js:114` — "Wyślij" queues a 0-byte PDF and reports "W kolejce".
+- CONFIRMED — MEDIUM — `moduly/synchronizacja/README.md:80-82` — the merge core (`scal`/`wygrywa`) that decides which device wins has no automated test.
+- CONFIRMED — MEDIUM — `app/www/home.js:51,66` — failed reads leave the photo, MB and open-job tiles showing old counts.
+- CONFIRMED — LOW — `moduly/zdjecia/zdjecia.js:305` — the orphan cleanup of Drive uploads swallows every error and never retries.
+- CONFIRMED — LOW — `app/www/reactive-vantify.js:385-386` vs `:415` — the bell count differs from what the poller collects.
+- CONFIRMED — LOW — `moduly/szkielet/src/czesci/pytania.js:10-12` — the group badge drops unanswered questions and shows "2/2 OK".
+- CONFIRMED — LOW — `tools/bot-vantify/bot.js:30` — the bot hard-codes the document-type filter instead of using `JOB_SHEET`.
+- PARTLY — MEDIUM — `tools/bot-vantify/bot.js:118-126` — an unexpected error aborts the run and drops the backoff state: Claude's check keeps the lost state, but a retry leaves a loose file in Vantify, not a second attachment.
+- PARTLY — MEDIUM — `tools/bot-vantify/bot.js:75-83,110` — the uploaded Job Sheet is not remembered in `s.jobs[nr]`: the `jest` re-check at line 105 re-lists the job's current files and skips `wyslij` when the sheet is already there, so a duplicate attachment is not established and at worst the retry re-uploads a file the job does not yet list.
+
+## All other findings
+
+### CONFIRMED
+
+- CONFIRMED — HIGH — `app/www/plan-tb.js:169` — `(w.requestAnimationFrame || setTimeout)(fn)` detaches the call and throws `Illegal invocation`, so `czeka` never resets.
+- CONFIRMED — HIGH — `inspekcje/Code.gs.txt:48–52,62,73` — the shared script key is emailed as a URL and injected as `window.GAS_KEY`, never rotated.
+- CONFIRMED — HIGH — `quality/check-ratchet.cjs:49` with `quality/required-tests.json:34-47` — the committed reduction block downgrades the removal of any mandatory test to a warning.
+- CONFIRMED — HIGH — `quality/zasady.cjs:234` — `wolno` never reads `x.plik`, so the scoped `canvas` and radio-group exceptions apply to every file.
+- CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/ModelPlugin.kt:158,196,229` — `runBlocking` with no timeout blocks the single plugin worker and skips the `finally`.
+- CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/VantifyPlugin.java:184` — a `result` over 4,000,000 characters is dropped with no finish and no reject.
+- CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/LibreOfficePlugin.java:55` — `doc.destroy()` runs on the success path only, so a failing save leaks the document and temp files.
+- CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/LibreOfficePlugin.java:50` (+ `VantifyPlugin.java:52`, `ReportSharePlugin.java:93`, `VantifyApi.java:114`) — no length check before `Base64.decode`.
+- CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/ReportSharePlugin.java:27` — invalid recipients are skipped and the intent goes to the rest with no error.
+- CONFIRMED — MEDIUM — `.github/workflows/pdf-z-worda-emulator.yml:43-44` — `| head -60 || true` makes the JNI symbol step pass even when the symbols are missing.
+- CONFIRMED — MEDIUM — `app/android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java:24` — asserts `com.getcapacitor.app` instead of the app id and no workflow runs `connectedAndroidTest`.
+- CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/PhotoScale.java:5` (+ `app/scripts/teksty.js:6`) — comments claim tests that do not exist in `app/tests/`.
+- CONFIRMED — MEDIUM — `app/www/calendar-sync.js:11,15,29` — `read()` parses the stored value before the `try`, so one corrupt value breaks sync and shift reads forever.
+- CONFIRMED — MEDIUM — `app/www/keys.js:25`, `app/www/powertrace.js:15` — the `catch` writes `e.message` with no ticket/owner guard and overwrites a newer view.
+- CONFIRMED — MEDIUM — `app/www/keys.js:29`, `app/www/powertrace.js:31` — a 200 MB import is read whole and parsed on the main thread.
+- CONFIRMED — MEDIUM — `app/www/ppm.js:450`, `app/www/ppm.js:523` — `localStorage.setItem` failures are swallowed, so stage progress and due dates drop silently.
+- CONFIRMED — MEDIUM — `app/www/reactive-store.js:42` — the overlap test and the `existing` lookup count archived shifts.
+- CONFIRMED — MEDIUM — `app/www/reactive-vantify.js:512` — `j.summary.trim()` is unguarded while `fresh()` normalises the same field.
+- CONFIRMED — MEDIUM — `app/www/reactive-store.js:41` — an unreadable blob is returned as `null`, indistinguishable from a deleted record.
+- CONFIRMED — MEDIUM — `app/www/reactive.js:274` — the module-missing guard covers only the save branch, so the fallback throws inside `addPhoto`.
+- CONFIRMED — MEDIUM — `app/www/settings-ui.js:59` — `document.getElementById('logoutBtn').click()` runs unguarded after `google.disconnect()`.
+- CONFIRMED — MEDIUM — `inspekcje/Code.gs.txt:131–142` — files are built before the mail is sent and `sent_<id>` is written only after, so a retry makes a second set.
+- CONFIRMED — MEDIUM — `inspekcje/Code.gs.txt:60` — the page is fetched live from `raw.githubusercontent.com/…/main` on every request.
+- CONFIRMED — MEDIUM — `inspekcje/i-flushing.js:61–78` — the outer `.then` has no `.catch`, so one throw leaves the queue rejected.
+- CONFIRMED — MEDIUM — `inspekcje/i-formularz.js:87` — `applyNeeds` forces `fl.on` from the stored need and undoes the user's checkbox.
+- CONFIRMED — MEDIUM — `inspekcje/i-formularz.js:108` — `hasWord` returns true for every type, so `syncSendHint` always advertises Word.
+- CONFIRMED — MEDIUM — `inspekcje/i-ekrany.js:31` — `leave` has no rejection handler, so a failed draft write stops navigation silently.
+- CONFIRMED — MEDIUM — `inspekcje/i-ekrany.js:66–69,88` — an unparseable device code silently becomes "Tower B" and the group order is hard-coded.
+- CONFIRMED — MEDIUM — `inspekcje/i-checklista.js:97–101` — `suggestOverall` rewrites `#ov`, reverting a hand-picked Overall.
+- CONFIRMED — MEDIUM — `inspekcje/flush.js:61,16–17` — `week: 0` builds `c-1`/`c0` keys that match no placeholder while the summary still passes.
+- CONFIRMED — MEDIUM — `inspekcje/flush.js:62–68` — a draft saved before tap names existed is migrated positionally to different outlets.
+- CONFIRMED — MEDIUM — `app/www/zdjecia-ui.js:30` — `errText` maps any `TypeError` to "No internet or weak signal".
+- CONFIRMED — MEDIUM — `app/www/zdjecia-ui.js:109–110` — `delPhoto` polls `Z.busy()` for up to five minutes with no progress or cancel.
+- CONFIRMED — MEDIUM — `inspekcje/i-serwer.js:14–21`, `inspekcje/i-rdzen.js:58–63` — the script key is POSTed to whatever URL is stored, with no HTTPS/origin check.
+- CONFIRMED — MEDIUM — `inspekcje/index.html:49–50,109` — `pizzip`, `docxtemplater` and `pdf-lib` load from the CDN with no fallback and no `integrity`.
+- CONFIRMED — MEDIUM — `inspekcje/i-serwer.js:55–58` — `OESTModel.ready()` has no `.catch`, so the button state never resets.
+- CONFIRMED — MEDIUM — `moduly/notatki/notatki.js:361` — the notes UI chains have no `.catch`, so an IndexedDB failure stays an unhandled rejection.
+- CONFIRMED — MEDIUM — `moduly/nowosci/nowosci.js:78` — a failed fetch is rewritten to `[]` before the cache restore, so saved items vanish.
+- CONFIRMED — MEDIUM — `moduly/szkielet/src/ekrany/Czat.vue:51,61,63` and `moduly/szkielet/src/ekrany/OpisZdjecia.vue:51,66` — `gotowy` defaults to "model ready" and the refresh runs outside the try.
+- CONFIRMED — MEDIUM — `moduly/szkielet/src/ekrany/Ai.vue:127` — `available` is computed once at setup, so the buttons stay hidden after a download.
+- CONFIRMED — MEDIUM — `moduly/wiedza/wiedza.js:355-358` — `JSON.parse` throws synchronously outside the promise chain the README documents.
+- CONFIRMED — MEDIUM — `moduly/word-pdf/word-pdf.js:16-20` vs `moduly/word-pdf/README.md:12` — `b64` dereferences `root.OESTNarzedzia` unguarded and "Brak zależności od OEST" is false.
+- CONFIRMED — MEDIUM — `quality/check-ratchet.cjs:37-38` — the consent id is validated only by format, so a PR can arm a weakened gate with an invented `cmsg_…`.
+- CONFIRMED — MEDIUM — `quality/README.md:11` with `quality/wplyw.json` — the documented G2 layer does not exist: `quality/required-tests.json:34` is `"browser": []`, so `run-gate.cjs:78` discovers no test.
+- CONFIRMED — MEDIUM — `quality/summarize.cjs:3,17-26` — an empty mandatory list can never be reported as NOT RUN.
+- CONFIRMED — MEDIUM — `quality/zasady.cjs:285-289` — the CSS rule regex has no notion of at-rules, so `@keyframes` steps match as rules.
+- CONFIRMED — MEDIUM — `quality/wyjatki-ionic.json:37-644` — one entry bundles 587 selectors under a single consent id.
+- CONFIRMED — MEDIUM — `quality/wyjatki-ionic.json:158` — dead entry holding a comment fragment that can never match.
+- CONFIRMED — LOW — `app/scripts/copy-web.js:18-21` — `copyFileSync` on every entry breaks the build on a subdirectory.
+- CONFIRMED — LOW — `app/scripts/copy-web.js:24-32` — the rewrite loop re-tests its single literal entry: dead generality.
+- CONFIRMED — LOW — `app/scripts/check-lang.js:31` — the i18n gate walks only `.js`/`.html`, so native strings are never checked.
+- CONFIRMED — LOW — `app/android/app/src/main/java/com/oest/inspekcje/VantifyActivity.java:100-101` — missing injected assets are replaced by empty strings with no error.
+- CONFIRMED — LOW — `app/android/app/src/main/java/com/oest/inspekcje/VantifyPlugin.java:180` — the parts buffer accepts 32,000,000 characters before flagging `too-big`.
+- CONFIRMED — LOW — `app/android/app/src/main/java/com/oest/inspekcje/CalendarPlugin.java:81` — the RRULE whitelist rejects legitimate weekday lists.
+- CONFIRMED — LOW — `app/android/app/src/main/java/com/oest/inspekcje/ModelPlugin.kt:141` — the image cap is decoded before the downsample.
+- CONFIRMED — LOW — `app/android/app/build.gradle:42-43` — `minifyEnabled false` makes the `proguardFiles` line inert.
+- CONFIRMED — LOW — `.github/workflows/android.yml:103` — `gw()` retries every failure and the workflow has no `concurrency` group.
+- CONFIRMED — LOW — `app/www/keys-store.js:18` — `JSON.parse` of the import runs unwrapped after the size check.
+- CONFIRMED — LOW — `app/www/home.js:190` — the catch calls `w.OESTBledy.zapiszJezyk(next)` unguarded and hides the original failure.
+- CONFIRMED — LOW — `app/www/keys.js:51` — the `finally` always calls `cancelExport`, so a finished export can be reported as failed.
+- CONFIRMED — LOW — `app/www/powertrace.js:19,24,31` — hard-coded Polish strings in a file that localizes elsewhere.
+- CONFIRMED — LOW — `app/www/pogoda.js:24` — `fetch` has no timeout or abort, so a hung request freezes weather updates.
+- CONFIRMED — LOW — `app/www/questions-proposals.js` (`suggestedFor`) — free-text suggestions in mixed formats do not match the ppm task names.
+- CONFIRMED — LOW — `app/www/reactive-core.js:36` — `Math.max(0, NaN)` is `NaN`, so a corrupt date shows "NaN".
+- CONFIRMED — LOW — `app/www/reactive-core.js:37` vs `app/www/reactive-kreator.js:93` and `app/www/reactive-vantify.js:93,105` — two level formatters disagree (`L-5` vs `Level 5`).
+- CONFIRMED — LOW — `app/www/reactive-store.js:26` — `jobIds` is spread without `|| []` while the neighbours are defaulted.
+- CONFIRMED — LOW — `app/www/questions-store.js:13` (`importBackup`) — duplicate detection runs only for `status==='proposal'`.
+- CONFIRMED — LOW — `app/www/questions-ui.js:44` — every manual question is hard-coded to `source:'Grzegorz'`.
+- CONFIRMED — LOW — `app/www/reactive-vantify.js:331-334` — a missing id list is reported as "the photos are no longer on the card".
+- CONFIRMED — LOW — `app/www/reactive-vantify.js:15` — `w.OESTNarzedzia.esc` is resolved at load with no guard.
+- CONFIRMED — LOW — `app/www/reactive-tree.js:4,19` — `variants()` builds ids positionally and `presets` references them by position.
+- CONFIRMED — LOW — `app/www/reactive-report.js:18-19` — `toBlob` has no null check and the `ImageBitmap` is closed on one branch only.
+- CONFIRMED — LOW — `app/www/settings.css:16` vs `:30` — the `!important` equal-height rule beats the compact `min-height`.
+- CONFIRMED — LOW — `app/www/settings-google.js:1` vs `:54,:60` — "Tokens stay in memory" while they are stored in `sessionStorage['oest.gsess']`.
+- CONFIRMED — LOW — `app/www/update.js:55-56` — the 3-minute stuck guard can start a second install while the first is live.
+- CONFIRMED — LOW — `app/www/start-ui.js:13-16,:22` — Start-screen login has neither `mode:'online'` nor the 90 s timeout.
+- CONFIRMED — LOW — `app/www/vantify-import.js:197` — the browser fallback never revokes the blob URL.
+- CONFIRMED — LOW — `inspekcje/Code.gs.txt:100–102` — a missing template is returned as data, so the client error path never runs.
+- CONFIRMED — LOW — `inspekcje/flush.js:7–8` — `tools.esc`/`tools.pad` follow an unguarded module lookup.
+- CONFIRMED — LOW — `inspekcje/i-formularz.js:138–145` — the send-settings dialog has no `.catch` and closes as if saved.
+- CONFIRMED — LOW — `inspekcje/i-ekrany.js:40` — navigation still uses `data-go`, which ZASADY.md R26 says disappears.
+- CONFIRMED — LOW — `inspekcje/i-checklista.js:18,69` — an out-of-range temperature is colour-only and `FAULTS.filter(…)[0]` is unguarded.
+- CONFIRMED — LOW — `app/www/zdjecia-ui.js:7,85` — a missing module empties the screen silently and NaN limits reach `pasek()`.
+- CONFIRMED — LOW — `app/www/zdjecia-ui.js:112–116` — the Drive file is removed before the local record, leaving a stale `driveId`.
+- CONFIRMED — LOW — `inspekcje/form-ui.js:52` + `inspekcje/form-ui.css:33` — the `.isec.shut` rules are dead: nothing adds the class.
+- CONFIRMED — LOW — `app/www/wersja.js:2` — `"numer":null,"nazwa":null` and a changelog older than PRODUCT.md.
+- CONFIRMED — LOW — `docs/podzial-modulow.md:5,61–63,74–106` — the split plan still reads as pending work.
+- CONFIRMED — LOW — `docs/podzial-modulow.md:8,77` — the gate is recorded as "438/438 PASS" while the suite reports 123 tests.
+- CONFIRMED — LOW — `inspekcje/README.md:20` — step 3 omits `appUrl`/`pageUrl`, so the script can point at another repo.
+- CONFIRMED — LOW — `inspekcje/i-szkic.js:109` — `" zdj."` is concatenated outside `OESTT`, mixing PL into the EN UI.
+- CONFIRMED — LOW — `inspekcje/i-serwer.js:43` — both ternary branches call `OESTT` identically.
+- CONFIRMED — LOW — `inspekcje/i-word.js:10` — the listener checks `oest.settings` while the language key is `oest.lang`.
+- CONFIRMED — LOW — `inspekcje/i-kolejka.js:40` — `new RegExp(ff.etykieta)` is built from unescaped configuration.
+- CONFIRMED — LOW — `moduly/model/model.js:162` — `gb` prints "NaN GB" when `bytes` is missing.
+- CONFIRMED — LOW — `moduly/model/model.js:69` — the system prompt is truncated at 7900 characters with no marker.
+- CONFIRMED — LOW — `moduly/narzedzia/narzedzia.js:117` — `kb(undefined)` renders "NaN MB".
+- CONFIRMED — LOW — `moduly/ladowanie/ladowanie.js:31` — the internet check fails open when `OESTNarzedzia` is missing.
+- CONFIRMED — LOW — `moduly/notatki/glos.js:8` — `doStop` reads `result.data` without checking the plugin response.
+- CONFIRMED — LOW — `moduly/notatki/notatki.js:84-88` — `remove` deletes the audio blobs before the note.
+- CONFIRMED — LOW — `moduly/eksport-vantify/eksport-vantify.js:41-43` — the matcher is last-wins, so two cards that normalise identically collide.
+- CONFIRMED — LOW — `moduly/synchronizacja/synchronizacja.js:235` — `listaFolderu` charges `JSON.stringify(l).length` to the daily byte budget.
+- CONFIRMED — LOW — `moduly/szkielet/src/czesci/DodajZdjecie.vue:8` — three inline SVG data URIs where `PRZEPIS.md:56` allows only Ionicons.
+- CONFIRMED — LOW — `moduly/szkielet/src/ekrany/MojeRaporty.vue:48` — the download-failure handler calls `window.OESTBledy.text(e)` with no guard.
+- CONFIRMED — LOW — `moduly/szkielet/src/czesci/wyborZdjec.js:28` — cancellation is decided from the error message text.
+- CONFIRMED — LOW — `moduly/szkielet/src/czesci/PodgladUpdate.vue:16` and `moduly/szkielet/src/czesci/WynikVantify.vue:16` — both previews take a one-shot snapshot instead of subscribing.
+- CONFIRMED — LOW — `moduly/szkielet/src/ekrany/Raporty.vue:27-28` and six more shells — every named import is unused.
+- CONFIRMED — LOW — `moduly/szkielet/src/czesci/Notatka.vue:9` and `PodgladUpdate.vue:5` vs `NotatkaNowa.vue:6`, `NotatkiOkno.vue:13,16` and `NotatkiPropozycja.vue:7` — the maxlength limits differ per part.
+- CONFIRMED — LOW — `moduly/szkielet/src/ekrany/Ai.vue:104-106`, `Czat.vue:49`, `Dysk.vue:66,68-69`, `Synchronizacja.vue:48,52`, `Vantify.vue:85`, `Zdjecia.vue:65`, `KalendarzGrafik.vue:106-107,111`, `Inspekcje.vue:24`, `Glowny.vue:19`, `czesci/Notatki.vue:38`, `czesci/RozmiarZdjec.vue:15`, `czesci/Polaczenie.vue:21` — the modules are dereferenced at setup with no guard.
+- CONFIRMED — LOW — `moduly/wysylka/wysylka.js:16` — `root.OESTNarzedzia.baza(...)` runs unguarded at the top of the IIFE.
+- CONFIRMED — LOW — `moduly/word/word.js:274,277` — the header and image regexes match one ordered pattern, so a `Target`-first template yields nothing.
+- CONFIRMED — LOW — `moduly/wysylka/README.md:7` vs `moduly/wysylka/wysylka.js:9` — `onShare` is documented but never stored or read.
+- CONFIRMED — LOW — `moduly/wysylka/README.md:27-28` — the file itself contains the corrupted sequences while other diacritics decode correctly.
+- CONFIRMED — LOW — `moduly/szkielet/src/main.js:99-102` — `pytaj` with `tylkoOk` returns `true` for a backdrop tap and for Android Back.
+- CONFIRMED — LOW — `moduly/szkielet/src/main.js:189-211` — `up()` returns undefined, false or true and `go('up')` propagates the mix.
+- CONFIRMED — LOW — `moduly/szkielet/src/ekrany/reactive/Zdjecia.vue:29-30` — the error path itself calls unguarded globals.
+- CONFIRMED — LOW — `moduly/szkielet/src/ekrany/reactive/Chipy.vue:2,4,12` — the header documents a shape the code does not read.
+- CONFIRMED — LOW — dead code in `moduly/szkielet/src/ekrany/inspekcja/Start.vue:41,43,44`, `pytania/Baza.vue:121` and `reactive/Zdjecie.vue:7` — unused imports and props.
+- CONFIRMED — LOW — `moduly/szkielet/src/szkielet.css:423` — the comment says 48 px and the value is `34px`.
+- CONFIRMED — LOW — `moduly/wiedza/wiedza.js:361` — `csv` has no formula guard for `=`, `+`, `-` and `@`.
+- CONFIRMED — LOW — `moduly/wyglad/README.md:8` — the documented default entry effect is not the one in `wyglad.css:44`.
+- CONFIRMED — LOW — `quality/run-gate.cjs:84-89` — the Playwright pre-check runs with an empty test list.
+- CONFIRMED — LOW — `quality/check-ratchet.cjs:52` with `quality/run-gate.cjs:99,109` — the `scenarios` control is dead.
+- CONFIRMED — LOW — `quality/required-tests.json:6-28` vs `app/tests/` — one test file is unregistered.
+- CONFIRMED — LOW — `moduly/wzory/wzory.js:102,114-115` — the DOCX markers are used without an index check.
+- CONFIRMED — LOW — `tools/bot-vantify/zbuduj.cjs:7` — the git failure is swallowed and the inputs are unchecked.
+- CONFIRMED — LOW — `quality/zasady.cjs:247` — the skeleton walker has no `node_modules` guard.
+- CONFIRMED — LOW — `tools/oest-map/index.html:56` — unencoded path in the source link.
+- CONFIRMED — LOW — `quality/zrzuty-zmiany.json:6-9` — entry without a consent id or PR reference.
+- CONFIRMED — LOW — `renovate.json:3` — bare Renovate config with no pinning of the toolchain.
+
+### PARTLY
+
+- PARTLY — HIGH — `app/android/app/src/main/java/com/oest/inspekcje/HandoverPlugin.java:77` — `handleOnPause` leaves the recorder: `stopAudio` (`:55-57`) still joins the thread, builds the WAV from `pcm`, calls `cleanupAudio()` and resolves the call, and `handleOnDestroy` (`:76`) releases the recorder, so the recording is returned and the microphone is freed.
+- PARTLY — HIGH — `app/www/questions-ui.js:86` — `ruch` without a selection guard: the only caller renders the move buttons exclusively inside `v-if="r.wybrany"` (`moduly/szkielet/src/ekrany/pytania/Inspekcje.vue:53,79-82`), so an unselected row can never be moved from the screen.
+- PARTLY — MEDIUM — `app/android/app/src/main/res/xml/file_paths.xml:4-5` — over-broad FileProvider roots: `FileProvider` matches by path and not by name, so `cache-path` at `:5` is what lets `HandoverPlugin.java:70`, `ReportSharePlugin.java:98`, `UpdateStatusReceiver.java:45` and `VantifyActivity.java:178` resolve URIs — only the `external-path` at `:4` is unused.
+- PARTLY — MEDIUM — `app/android/app/src/main/AndroidManifest.xml:9` — `allowBackup="true"` without backup rules: the effect is contained, because `VantifyLogin.java:45-54` documents and handles the restored state and the backed-up ciphertext cannot be decrypted without the key.
+- PARTLY — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/ModelPlugin.kt:99-100` — Wi-Fi-only download: `status()` already reports the state (`:77` returns `paused: true` for `STATUS_PENDING`), only the explicit "waiting for Wi-Fi" reason is missing.
+- PARTLY — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/PdfPodgladActivity.java:52-53` — uncapped page bitmap height: with `SZER = 1400` an A4 page gives ≈11 MB, and "hundreds of megabytes" would need an aspect ratio beyond 1:40.
+- PARTLY — MEDIUM — `app/scripts/libreoffice-silnik.py:26` — asset entries joined without sanitising: the sha256 pin at `:13-14` aborts on any other archive, so a traversing name can never reach `:26` in a run.
+- PARTLY — MEDIUM — `app/www/keys-store.js:10` — hash-only merge fallback: hashes are sha256 verified against the blob at import time, so a match requires byte-identical photos and doors merge per-door by id/signature.
+- PARTLY — MEDIUM — `app/www/reactive-kreator.js:4,32` vs `:33-51` — `FIXED` holds 17 keys: they encode exactly 13 unique sentences (duplicate verb pairs), so "13 zdań" still matches the approved sentence count.
+- PARTLY — MEDIUM — `app/www/settings-store.js:92-105` vs `:34-85` — `get()` on stored settings missing a group key throws, but the cited examples `ai.glossary` and `calendar.shiftMarkers`/`shiftCalendarId` are already filled by the defaults merge at `:94`.
+- PARTLY — MEDIUM — `inspekcje/i-formularz.js:155` — `resetForm` unguarded `checks`: the "inspection never opens" effect needs a TYPES entry without `checks`, which the read files do not show.
+- PARTLY — MEDIUM — `inspekcje/i-formularz.js:81,93–98,153` — `qSaved` not reset: the cross-type paste at `:96` fires only when all current states are `"na"`, so the leak needs an all-`"na"` default form.
+- PARTLY — MEDIUM — `inspekcje/kolejka-widok.js:40–44` — "potwierdz" updates memory before persisting: an item left "shared" is excluded from the auto-send queue (`i-kolejka.js:275`), so the effect is a UI/PPM-versus-database mismatch, not a duplicate send.
+- PARTLY — MEDIUM — `moduly/szkielet/src/ekrany/inspekcja/Fragment.vue:36` — `v-html` binds `d.html` unsanitised: the producer of the `znacznik` fragment is outside the audited files, so the injection effect is not demonstrated by the code.
+- PARTLY — MEDIUM — `quality/zasady.cjs:124` — screen registry resolved without the sample-layout fallback: in the single-directory sample used by `quality/tests/gate.test.cjs:22` the only box is a `<section>`, so the empty `naVue` only leaves the gate unable to recognise a Vue screen.
+- PARTLY — LOW — `app/android/app/src/main/java/com/oest/inspekcje/VantifyActivity.java:62` — `pl = !"en".equals(lang)`: the app contract is PL/EN only, so a German device gets Polish only if the JS layer passes `de`.
+- PARTLY — LOW — `app/android/app/src/main/java/com/oest/inspekcje/ReportSharePlugin.java:78` — preview files deleted unconditionally: `:31` applies its 24 h rule to the parent folder, and an already-open `PdfPodgladActivity` keeps the images it decoded.
+- PARTLY — LOW — `app/android/app/src/main/java/com/oest/inspekcje/MowaPlugin.kt:32` — weak WAV check: the only producer in the app writes exactly a 44-byte header, so garbage audio needs a foreign file from the JS layer.
+- PARTLY — LOW — `app/android/app/src/main/java/com/oest/inspekcje/LibreOfficePlugin.java:76` — per-update marker with no cleanup: `copyAsset` at `:78` writes into the same paths, so only tiny files accumulate.
+- PARTLY — LOW — `app/android/app/src/main/AndroidManifest.xml:74` — permissions: `MANAGE_EXTERNAL_STORAGE` is required, because `Modele.kt:9-11` reads `/sdcard/Modele` and `ModelPlugin.kt:121-128` opens the all-files-access screen.
+- PARTLY — LOW — `app/android/build.gradle:29-30` — `clean` task on `rootProject.buildDir`: the Gradle 8.14.3 wrapper does not print a deprecation warning, so the build neither warns nor fails today.
+- PARTLY — LOW — `app/scripts/pdf-z-worda-emulator.sh:3,10-12,14` — `set -u` without `set -e`: the closing `grep -q "^WYNIK OK"` still fails the CI step, and the retry is 20 × 2 s.
+- PARTLY — LOW — `app/www/calendar-ui.js:15` — error translation only for shift actions: the part's `CALENDAR_NOT_ENABLED` example is thrown inside `grafikOdczytaj`, which passes `graf=true`, so it does go through `errText`.
+- PARTLY — LOW — `app/www/handover-core.js:7` — unknown job status counted as NaN: every status write path offers only the four known statuses, so a stray status would have to originate outside them.
+- PARTLY — LOW — `app/www/home.js:25-26` — swallowed settings/account read failures: `home.js` contains no login redirect, and `index.html:284,325` calls the same `OESTKonto.get()` unguarded.
+- PARTLY — LOW — `app/www/powertrace.js:7,19,24,31`, `app/www/keys.js:17`, `app/www/powertrace-core.js:9` — the duplicated building list is real, but `powertrace.js:31` does not contain it, so one cited location is wrong.
+- PARTLY — LOW — `app/www/questions-store.js:21` — sync `zmien` access points: `questions-api.js:2` creates the repository with `ppm:w.OEST_PPM`, the same object, and nothing reassigns it.
+- PARTLY — LOW — `app/www/questions-ui.js:50` — `dzialZapisz` order mixing: a collision needs a prior delete without renumbering (`dzialUsun :52`) or imported data.
+- PARTLY — LOW — `app/www/questions-ui.js:71` — `inspekcje` empty-list guard: `app/www/ppm.js:141` statically defines 78 tasks and nothing reassigns `window.OEST_PPM`, so the failure is unreachable.
+- PARTLY — LOW — `app/www/vantify-akcje.js:151` — `var site = a.site || 6324`: the only caller `reactive-vantify.js:82` always passes `site`, so the wrong-site effect stays latent.
+- PARTLY — LOW — `inspekcje/form-ui.css:4–31,54–71` — unprefixed selectors and `!important`: R11 forbids only *new* `!important`, and whether the file's existing ones predate the rule cannot be told.
+- PARTLY — LOW — `moduly/raporty/raporty.js:78` — `rep.at < old.at` is only a NaN comparison under mixed types: both values derive from the same `rep.at` input and the guard short-circuits on a falsy `old.at`.
+- PARTLY — LOW — `moduly/odczyt/odczyt.js:24` — `tekst` without the `available()` guard: the comment at `:22-23` does not promise a friendly message, and `tekst` is a phone-only path.
+- PARTLY — LOW — `moduly/word/word.js:27` and `moduly/wiedza/wiedza.js:260` — `wiedza.js:260` sits inside `magazynIndexedDB`, called only from `create()`, so there the error happens at run time, not at load.
+- PARTLY — LOW — `quality/konsola.cjs:14` — `bledy.length++` past `MAX` does create a hole, but the only consumer already filters (`:63`) and prints the overflow count (`:66`).
+- PARTLY — LOW — `tools/oest-map/index.html:70–79` — edges found in raw text: the claim that README.md:10 calls the edges "confirmed in code" is wrong, only the footer at `:36` does.
+
+### NOT CONFIRMED
+
+- NOT CONFIRMED — MEDIUM — `app/android/app/src/main/java/com/oest/inspekcje/ModelService.kt:43` — unwrapped `startForeground`: `ForegroundServiceStartNotAllowedException` is thrown by `Context.startForegroundService()` at the call site, which `:27` already wraps, and the only start is from a foreground plugin call.
+- NOT CONFIRMED — MEDIUM — `moduly/szkielet/src/ekrany/Dysk.vue:53,82` — the restore does ask Yes/No (`settings-ui.js:70` returns null unless the question is answered), so a mis-tap cannot silently overwrite settings.
+- NOT CONFIRMED — LOW — `app/android/app/src/main/java/com/oest/inspekcje/VantifyActivity.java:67` — "dead" `events.json` restore: Android recreates the activity with the same intent after a process kill, when the file still exists.
+- NOT CONFIRMED — LOW — `app/www/questions-store.js:13` — `importBackup` with `replace=true`: `incoming` is the output of `Q.validate`, which throws on references to missing sections or questions, so no live key or dangling selection can survive.
+- NOT CONFIRMED — LOW — `app/www/questions-ui.js:15` — `run` epoch: navigating during a save is blocked by `canLeave` and `epoch` only changes on mount/unmount, which cannot happen while a run is pending.
+- NOT CONFIRMED — LOW — `app/www/questions-ui.js:36,79,85` — hard-coded `['A','B','C','D']`: `validate` requires all five `scaleLabels` keys, so `:79` always finds a label and "D undefined" cannot occur.
+- NOT CONFIRMED — LOW — `app/www/questions-ui.js:61` — `importPropozycje`: `questions-core.js:33` shows the fourth parameter is `allowDuplicates`, so passing `chosen` as both arguments is intentional.

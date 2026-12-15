@@ -303,7 +303,7 @@
           return { wynik: fn(s), stan: s };
         });
       });
-      kolejka = praca.catch(function () {});
+      kolejka = praca.catch(function () {}); // blad-ok: keeps the write queue alive; the caller gets the error from praca
       return praca;
     }
     function czytaj(fn) { return kolejka.then(stan).then(fn); }
