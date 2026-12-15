@@ -9,13 +9,13 @@
   var o = null, draft = null;
   function on(s) { return !!(o && w.OESTReactiveVantify && s.tryb === 'one' && s.typ && s.typ.flush && s.typ.flush.vantify); }
   function klucz(s) { return 'oest-vt-' + ((s.ppm && s.ppm.id) || s.typ.id || s.typ.flush.title) + '-' + o.dzien(s.data); }
-  function wczytaj(s) { var d = {}; try { var t = w.localStorage.getItem(klucz(s)); if (t) d.vantify = JSON.parse(t); } catch (e) {} return d; }
+  function wczytaj(s) { var d = {}; try { var t = w.localStorage.getItem(klucz(s)); if (t) d.vantify = JSON.parse(t); } catch (e) {} /* blad-ok: unreadable stored order, the block starts with none */ return d; }
   function zapisz() {
     var s = o.stan();
     try {
       if (draft.vantify) { w.localStorage.setItem(klucz(s), JSON.stringify(draft.vantify)); if (draft.vantify.priority) w.localStorage.setItem('oest-vt-prio', draft.vantify.priority); }
       else w.localStorage.removeItem(klucz(s));
-    } catch (e) {}
+    } catch (e) { o.$('vtHint').textContent = o.blad(e); }
     var S = w.OESTSynchronizacja; if (S) S.zmiana('vantify-klocek'); // synchronizacja telefon ↔ tablet (moduly/synchronizacja)
     return Promise.resolve();
   }
@@ -24,7 +24,7 @@
     var S = w.OESTSynchronizacja; if (!S) return;
     S.zarejestruj('vantify-klocek', {
       odczyt: function () { var out = {}; for (var i = 0; i < w.localStorage.length; i++) { var k = w.localStorage.key(i); if (k && k.indexOf('oest-vt-') === 0) out[k] = w.localStorage.getItem(k); } return out; },
-      zapis: function (zmiany) { Object.keys(zmiany).forEach(function (k) { if (k.indexOf('oest-vt-') !== 0) return; try { if (zmiany[k] === null) w.localStorage.removeItem(k); else w.localStorage.setItem(k, String(zmiany[k])); } catch (e) {} }); }
+      zapis: function (zmiany) { Object.keys(zmiany).forEach(function (k) { if (k.indexOf('oest-vt-') !== 0) return; try { if (zmiany[k] === null) w.localStorage.removeItem(k); else w.localStorage.setItem(k, String(zmiany[k])); } catch (e) {} /* blad-ok: one key of the sync write fails, the next sync retries */ }); }
     });
   })();
   function render() {
@@ -93,7 +93,7 @@
       if (v !== 'zamknij' && v !== 'dodaj') return '';
       return V.raport({ id: nr, pdf: it.pdf, name: it.name + '.pdf', title: it.name, zamknij: v === 'zamknij', data: data }).then(function (r) {
         // wynik w okienku, które zostaje do „OK” (podpowiedź pod formularzem nadpisuje „Zakończ inspekcję”)
-        if (O.komunikat) O.komunikat({ tytul: 'Vantify #' + nr, tresc: r.tekst, przyciski: [{ text: 'OK', role: 'ok' }] }).catch(function () {});
+        if (O.komunikat) O.komunikat({ tytul: 'Vantify #' + nr, tresc: r.tekst, przyciski: [{ text: 'OK', role: 'ok' }] }).catch(function () {}); // blad-ok: the result text is returned to the caller
         return r.ok && v === 'zamknij' ? Promise.resolve(gotowa()).then(function () { return r.tekst; }) : r.tekst;
       });
     }).catch(function (e) { return o && o.blad ? o.blad(e) : String(e); });

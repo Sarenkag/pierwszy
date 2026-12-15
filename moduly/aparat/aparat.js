@@ -210,8 +210,8 @@
         var max = opts && opts.max > 0 ? Math.round(opts.max) : 0;
         return cam.capture(max ? { max: max } : {}).then(function (r) {
           return fetch(C.convertFileSrc(r.path)).then(function (res) { if (!res.ok) throw new Error(root.OESTT('Nie udało się odczytać zdjęcia.', 'Could not read the photo.')); return res.blob(); })
-            .then(function (b) { return cam.release({ path: r.path }).catch(function () {}).then(function () { return b; }); },
-              function (e) { return cam.release({ path: r.path }).catch(function () {}).then(function () { throw e; }); });
+            .then(function (b) { return cam.release({ path: r.path }).catch(function () {}).then(function () { return b; }); }, // blad-ok: best-effort release of the temporary photo file
+              function (e) { return cam.release({ path: r.path }).catch(function () {}).then(function () { throw e; }); }); // blad-ok: best-effort release of the temporary photo file
         }, function (e) { if (/CANCELLED/.test(String(e && e.message || e))) return null; throw e; });
       }
       function loop() { return shot().then(function (b) { if (!b) return null; return api.review(b, opts).then(function (r) { return r.retake ? loop() : r.cancel ? null : r.blob; }); }); }
@@ -225,7 +225,7 @@
         var cur = blob, url = '', msg = '', busy = false, koniec = false;
         function dane() { return { url: url, komunikat: msg, zajety: busy, koniec: koniec }; }
         var S = UI().sluchacze(dane);
-        function show() { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(cur); if (opts && typeof opts.prepare === 'function') try { opts.prepare(cur); } catch (_) {} S.emit(); }
+        function show() { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(cur); if (opts && typeof opts.prepare === 'function') try { opts.prepare(cur); } catch (_) {} /* blad-ok: the prepare hook is optional, the preview still shows */ S.emit(); }
         function close(r) { if (koniec) return; koniec = true; if (url) URL.revokeObjectURL(url); S.emit(); done(r); }
         var ctrl = {
           dane: dane, na: S.na,
