@@ -110,8 +110,9 @@
       var list = S && S.recipients ? S.recipients(sel).list : [];
       if (!S || !S.active || !S.active() || !S.enqueue) return komunikat(w.OESTT("Wysyłka niedostępna", "Sending unavailable"), w.OESTT("Zaloguj się do Google w apce.", "Sign in to Google in the app."));
       if (!list.length) return komunikat(w.OESTT("Brak adresata", "No recipient"), w.OESTT("Zaznacz, do kogo wysłać.", "Tick who to send it to."));
+      if (!r.pdf || !(r.pdf.byteLength || r.pdf.length)) return komunikat(w.OESTT("Nie wysłano", "Not sent"), w.OESTT("Brak pliku PDF w raporcie – nie dodano go do kolejki.", "The report has no PDF file – it was not added to the queue."));
       return S.enqueue({ type: "archive", code: r.name, name: r.name, subject: r.name, body: r.name + "\n" + w.OESTT("Raport z archiwum OEST", "Report from the OEST archive") + " (" + R.day(r) + ")\n",
-        docx: r.docx, pdf: r.pdf || new Uint8Array(0), toList: list, noArchive: true, rpt: r.folder }).then(function () {
+        docx: r.docx, pdf: r.pdf, toList: list, noArchive: true, rpt: r.folder }).then(function () {
         return komunikat(w.OESTT("W kolejce", "Queued"), w.OESTT("Raport czeka w kolejce – pasek na dole pokaże wysyłkę.", "The report is queued – the bar at the bottom shows sending."));
       }, function (e) {
         // nie trafił do kolejki (np. brak miejsca w telefonie): mówimy wprost, nic nie udajemy; ponowienie = otworzyć raport i Wyślij jeszcze raz
