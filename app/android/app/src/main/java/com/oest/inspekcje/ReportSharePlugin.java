@@ -18,17 +18,19 @@ import java.util.ArrayList;
 // Wysyłka raportu bez serwera: zapisuje pliki (DOCX/PDF) w cache i otwiera wybór apki (Gmail itp.) z załącznikami.
 @CapacitorPlugin(name = "ReportShare")
 public class ReportSharePlugin extends Plugin {
+    private static final long PRZECHOWANIE_PLIKU_MS = 86400000L; // 24 h
+
     @PluginMethod public void share(PluginCall call) {
         String subject = call.getString("subject", "Report"), body = call.getString("body", "");
         JSArray to = call.getArray("to", new JSArray()), files = call.getArray("files", new JSArray());
         if (files.length() == 0 || files.length() > 40) { call.reject("SHARE_INPUT"); return; }
         try {
             ArrayList<String> addr = new ArrayList<>();
-            for (int i = 0; i < to.length(); i++) { String a = to.getString(i); if (a != null && a.matches("[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+")) addr.add(a); }
+            for (int i = 0; i < to.length(); i++) { String a = to.getString(i); if (a == null || !a.matches("[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+")) { call.reject("SHARE_INPUT"); return; } addr.add(a); }
             File dir = new File(getContext().getCacheDir(), "report-share");
             if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException();
             File[] old = dir.listFiles();
-            if (old != null) for (File f : old) if (f.lastModified() < System.currentTimeMillis() - 86400000L) f.delete();
+            if (old != null) for (File f : old) if (f.lastModified() < System.currentTimeMillis() - PRZECHOWANIE_PLIKU_MS) f.delete();
             File sub = new File(dir, java.util.UUID.randomUUID().toString());
             if (!sub.mkdirs()) throw new IllegalStateException();
             ArrayList<Uri> uris = new ArrayList<>();
@@ -75,7 +77,7 @@ public class ReportSharePlugin extends Plugin {
         try {
             File dir = new File(new File(getContext().getCacheDir(), "report-share"), "podglad");
             File[] old = dir.listFiles();
-            if (old != null) for (File x : old) x.delete();
+            if (old != null) for (File x : old) if (x.lastModified() < System.currentTimeMillis() - PRZECHOWANIE_PLIKU_MS) x.delete();
             if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException();
             // podgląd w apce (PdfPodgladActivity), bez wyboru zewnętrznej aplikacji (Grzegorz 27/11/2026)
             Intent view = new Intent(getContext(), PdfPodgladActivity.class);
