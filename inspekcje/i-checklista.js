@@ -66,7 +66,9 @@
     setFault(b.getAttribute("data-f"), b.checked);
   });
   function setFault(id, on) {
-    var f = FAULTS.filter(function (x) { return x.id === id; })[0], i = checkIdx(f.key);
+    var f = FAULTS.filter(function (x) { return x.id === id; })[0];
+    if (!f) return; // id nie znane w FAULTS: nic nie zmieniamy, apka nie wywrotka
+    var i = checkIdx(f.key);
     faultsOn[f.id] = on;
     if (i >= 0) {
       if (faultsOn[f.id]) { states[i] = "fail"; override[i] = f.en; }
@@ -85,8 +87,10 @@
   function extraFaults(notes) {
     return RD.usterkiDla(cur.type).filter(function (f) { return faultsOn[f.id] && checkIdx(f.key) < 0 && (notes || !f.note); }).map(function (f) { return f.en; });
   }
+  var ovRecznie = false; // Overall wybrany przez człowieka: automat go nie nadpisuje
+  ["change", "ionChange", "ionValueChange"].forEach(function (ev) { $("ov").addEventListener(ev, function () { ovRecznie = true; }); });
   $("allOk").addEventListener("click", function () {
-    states = states.map(function (s) { return s === "na" ? "na" : "ok"; }); override = {}; rsel = {}; susN = {};
+    states = states.map(function (s) { return s === "na" ? "na" : "ok"; }); override = {}; rsel = {}; susN = {}; ovRecznie = false;
     FAULTS.forEach(function (f) { if (checkIdx(f.key) >= 0) faultsOn[f.id] = false; });
     renderChecks(); renderFaults(); suggestOverall(); updateFormHint();
   });
@@ -95,6 +99,7 @@
     return states.filter(function (s) { return s === "fail"; }).length + extraFaults().length;
   }
   function suggestOverall() {
+    if (ovRecznie) return;
     var fails = failCount();
     if (fails && radio("ov") === "Satisfactory") $("ov").value = "Requires attention";
     if (!fails && radio("ov") === "Requires attention") $("ov").value = "Satisfactory";
