@@ -9,6 +9,7 @@
  *          OESTWord.zmien(wzor, { "word/document.xml": fn })   → Uint8Array (wzór firmy: podmiana tekstu w częściach pliku)
  *          OESTWord.otworz(bajty) / OESTWord.nowy()          → zip (PizZip) – do składania wzorów (moduly/wzory)
  *          OESTWord.zapisz(zip)                               → Uint8Array
+ *          OESTWord.paczka([{name, dane}])                     → Uint8Array zwykłego .zip (Backup: odzyskane raporty)
  *          OESTWord.info(wzor)    → { headerText, footerText, logo, logoType } (nagłówek/stopka/logo wzoru)
  *          OESTWord.tekst(wzor)   → tekst dokumentu bez znaczników XML
  *          OESTWord.podglad(docx) → { lines, images } (podgląd Worda na ekranie, Moje raporty)
@@ -31,6 +32,7 @@
   function Szablon() { var D = (libs && libs.Docxtemplater) || root.docxtemplater || root.Docxtemplater; if (!D) throw Error("REPORT_TEMPLATE_MISSING"); return D; }
   function otworz(bajty) { var Z = Zip(); return new Z(bajty); }
   function nowy() { var Z = Zip(); return new Z(); }
+  function paczka(pliki) { var z = nowy(); (pliki || []).forEach(function (p) { z.file(p.name, p.dane); }); return z.generate({ type: "uint8array", compression: "DEFLATE" }); }
   function zapisz(zip) { return zip.generate({ type: "uint8array", compression: "DEFLATE", mimeType: MIME }); }
   function nz() { return root.OESTNarzedzia; } // moduly/narzedzia: esc (jedno miejsce)
 
@@ -392,6 +394,6 @@
     });
   }
 
-  return { MIME: MIME, dopasuj: dopasuj, biblioteki: biblioteki, otworz: otworz, nowy: nowy, zapisz: zapisz, wypelnij: wypelnij, zdjeciaKartki: zdjeciaKartki,
+  return { MIME: MIME, dopasuj: dopasuj, biblioteki: biblioteki, otworz: otworz, nowy: nowy, zapisz: zapisz, paczka: paczka, wypelnij: wypelnij, zdjeciaKartki: zdjeciaKartki,
     zmien: zmien, info: info, tekst: tekst, podglad: podglad, photoPages: photoPages, photoGrid: photoGrid };
 });
