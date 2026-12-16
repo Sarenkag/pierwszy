@@ -39,7 +39,8 @@
   // (19/11/2026: zlecenia rozdzielnic z Vantify były pomijane – brak inspekcji na dziś w apce).
   var DB = /^Distribution Boards \((.+)\)$/;
   function matcher(cards) { // cards: [[id, nazwa], ...]
-    var by = {}; (cards || []).forEach(function (c) { by[norm(c[1])] = c[0]; });
+    // Dwie karty o tej samej nazwie po norm(): nazwa nierozstrzygnięta (null), żeby zlecenie nie trafiło na kartę na chybił-trafił – pokaże się w missing planu.
+    var by = {}; (cards || []).forEach(function (c) { var k = norm(c[1]); by[k] = k in by ? null : c[0]; });
     function one(n) { return by[norm(n)] || null; }
     return function (name) {
       var m = DB.exec(String(name || "").trim());
