@@ -99,7 +99,7 @@ const OESTOkna = {
     const zwolnij = OESTOkna.open(() => { a.dismiss(undefined, 'cancel'); }); // Wstecz telefonu = Anuluj, zmiana ekranu zamyka (R4)
     await a.present();
     const r = (await a.onDidDismiss()).role; zwolnij();
-    return o.tylkoOk ? true : r === 'confirm' || r === 'destructive';
+    return o.tylkoOk ? r === 'confirm' : r === 'confirm' || r === 'destructive'; // tylkoOk: tak tylko po „OK”, stuknięcie obok i Wstecz to nie „tak” (R: anuluj)
   },
   // okienko z własną treścią (komponent Vue): OESTOkna.okno({ tytul, komponent, wlasciwosci, ok, anuluj, niebezpieczne, bezPrzyciskow, wyglad, pelny, karta, ustepuje }) → Promise<{ ok, dane }>
   //   ustepuje: okienko chowa się, gdy nad nim otworzy się inne okienko (lista kroków), i wraca po jego zamknięciu
@@ -186,16 +186,17 @@ function wykonaj(cel, o) {
   return true;
 }
 function go(cel) { cel = czysta(cel); if (cel === 'up') return up(); czeka = null; return wykonaj(cel, {}); }
+// up() zwraca true, gdy wyjście w górę zostało obsłużone (w tym pytanie o wyjście), false tylko gdy straż je zabroniła
 function up() {
   // ekran jeszcze w starym kodzie (licznik bramki „Poza Ionic/Vue”): jego własna strzałka ‹ zna stany wewnętrzne
   // (podgląd, kreator, niezapisane zmiany) – Wstecz robi to samo co ona. Ekran na Vue nie ma starej strzałki.
   const stara = !stan.komponent && [...d.querySelectorAll('.view:not([hidden]) .top .back:not(.rx-gear)')]
     .find(b => b.offsetParent !== null && (tryb === 'strona' || b.getAttribute('data-nav') !== 'up'));
-  if (stara) { stara.click(); return; }
-  if (tryb === 'strona') { if (stronaUp) stronaUp(); return; }
+  if (stara) { stara.click(); return true; }
+  if (tryb === 'strona') { if (stronaUp) stronaUp(); return true; }
   const t = stan.trasa, s = straz(t), p = rodzic(t);
   if (s && s() === false) { czeka = p ? { cel: p } : null; return false; } // straż: false = zostań, true = rodzic (rodzicDanych albo mapa)
-  if (!p) return wyjscie();
+  if (!p) { wyjscie(); return true; }
   czeka = null;
   return wykonaj(p, { wstecz: true });
 }
