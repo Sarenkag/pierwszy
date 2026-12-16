@@ -333,7 +333,7 @@ ion-badge.oest-pigulka[data-kolor="success"] { color: #00d84a; }
 ion-badge.oest-pigulka[data-kolor="tertiary"] { color: #a35bff; }
 /* Filtr listy (pigułki) i Kalendarz miesiąca – wygląd jak dotąd (theme.css .chip/.chip.on, .calgrid/.cd na main 23/11/2026). */
 .oest-chipy { display: flex; gap: 8px; overflow-x: auto; padding: 6px 16px 12px; scrollbar-width: none; }
-.oest-chipy ion-chip { flex: none; margin: 0; min-height: 32px; font-size: .85rem; border-radius: 999px; border: 1px solid var(--line); --background: var(--panel); --color: var(--ink); transition: transform .12s, box-shadow .12s; }
+.oest-chipy ion-chip { flex: none; margin: 0; min-height: 44px; font-size: .85rem; border-radius: 999px; border: 1px solid var(--line); --background: var(--panel); --color: var(--ink); transition: transform .12s, box-shadow .12s; }
 .oest-chipy ion-chip[data-on] { --background: var(--grad); border-color: transparent; --color: #fff; transform: translateY(1px) scale(.97); box-shadow: inset 0 2px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.12); filter: brightness(.92); }
 .oest-chipy ion-icon { width: var(--oest-ikona-kropka); height: var(--oest-ikona-kropka); margin: 0 6px 0 0; }
 .oest-chipy ion-icon[data-grupa="fire"] { color: #e5534b; }
