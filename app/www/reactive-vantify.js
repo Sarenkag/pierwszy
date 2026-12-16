@@ -35,6 +35,8 @@
   const sprawdza = v => !!(v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length);
   const nieDotarlo = v => !!(v?.id && v.nieDotarlo && brakPlikow(v).length);
   const czekaj = () => ({ czekaDo: new Date(Date.now() + SPR_ILE).toISOString(), nieDotarlo: false });
+  /* jeden zbiór zleceń do sprawdzenia w zapisie: zlecenia z listy i wszystkie szkice (także te z jobId), bez duplikatów po numerze zlecenia */
+  const zebranie = (s, pred) => { const lista = new Map(), add = (v, cel) => { if (pred(v)) lista.set(Number(v.id), { v, cel }); }; (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => add(d?.vantify, d?.jobId ? 'reactive/job/' + d.jobId : 'reactive/draft/' + d?.draftId)); return lista; };
   /* co już jest w Vantify (Grzegorz 26/11/2026: wysłane = zablokowane, szare, „✓ w Vantify, godzina”): godziny wysłania
      { zlecenie, zdjecia: { idZdjęcia: czas }, notatki: { done, rec, info, final: czas } } – czas ISO albo brak */
   function wyslane(d) {
@@ -385,8 +387,7 @@
     if (pilnujTrwa || !P || !H) return;
     pilnujTrwa = true; let dalej = false;
     try {
-      const s = await H.get(), lista = new Map(), add = (v, cel) => { if (v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length) lista.set(Number(v.id), { v, cel }); };
-      (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => add(d?.vantify, d?.jobId ? 'reactive/job/' + d.jobId : 'reactive/draft/' + d?.draftId));
+      const s = await H.get(), lista = zebranie(s, sprawdza);
       const zmiany = [];
       for (const { v } of lista.values()) {
         const koniec = Date.parse(v.czekaDo) <= Date.now(), hrefs = [...(v.photos?.hrefs || []), ...(v.sheet?.href ? [v.sheet.href] : [])];
@@ -414,8 +415,8 @@
   async function licz(H) {
     H = H || w.OESTHandover?.repository; if (!H) return;
     const s = await H.get().catch(() => null)/* blad-ok: the bell keeps the last count */; if (!s) return;
-    const st = { czeka: 0, nie: [] }, add = (v, cel) => { if (sprawdza(v)) st.czeka++; else if (nieDotarlo(v)) st.nie.push({ id: v.id, cel }); };
-    (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => { if (!d?.jobId) add(d?.vantify, 'reactive/draft/' + d?.draftId); });
+    const st = { czeka: zebranie(s, sprawdza).size, nie: [] };
+    for (const { v, cel } of zebranie(s, nieDotarlo).values()) st.nie.push({ id: v.id, cel });
     dzwonekStan = st;
     try { w.dispatchEvent(new CustomEvent('oest:vantify-czeka', { detail: { ...st, wpisy: dzwonek } })); } catch (e) {} // blad-ok: best-effort event dispatch
   }
