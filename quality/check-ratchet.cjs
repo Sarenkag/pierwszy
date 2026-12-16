@@ -46,7 +46,7 @@ else {
     for (const b of base[kind] || []) {
       const n = now.get(b.file);
       if (!n && kind === 'browser' && zdjete.has(b.file)) { warnings.push(`Test przeglądarkowy zdjęty z obowiązkowych za zgodą ${zdjete.get(b.file)}: ${b.file}`); continue; }
-      if (!n && redukcja) { warnings.push(`Test zdjęty z obowiązkowych (redukcja za zgodą ${redukcja.zgoda}): ${b.file}`); continue; }
+      if (!n && redukcja && !(redukcja.zostaja || []).includes(b.file)) { warnings.push(`Test zdjęty z obowiązkowych (redukcja za zgodą ${redukcja.zgoda}): ${b.file}`); continue; }
       if (!n) { errors.push(`Usunięto obowiązkowy test z listy: ${b.file}`); continue; }
       if (b.passMarker && n.passMarker !== b.passMarker) errors.push(`Zmieniono potwierdzenie PASS testu ${b.file}: „${b.passMarker}” → „${n.passMarker || ''}”`);
       if (b.scenarios && n.scenarios !== b.scenarios) errors.push(`Usunięto kontrolę scenariuszy testu ${b.file} (${b.scenarios})`);
