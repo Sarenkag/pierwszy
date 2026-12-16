@@ -1,0 +1,17 @@
+# WYNIK spr07 — check that the 10 fix tasks (nap067–nap077) match their findings
+
+Each pair read: `kolejka/zadania/napNNN-*.md` (finding) vs `docs/audyt/sprawdzenie/napNNN.diff` (change). Verdicts: FIXED / PARTLY / NOT FIXED / BEHAVIOUR CHANGE.
+
+nap067 — inspekcje/i-szkic.js:109 — FIXED — the bare `" zdj."` literal is now wrapped in `OESTT(" zdj.", " photos")`, so the EN hint reads "…(5 photos)." and the PL text stays identical; the diff touches nothing else.
+nap068 — inspekcje/i-word.js:10 — BEHAVIOUR CHANGE — instead of correcting the key to `oest.lang`, the diff deletes the whole `storage` listener, so cross-tab refreshes driven by an `oest.settings` change no longer happen and the page now relies solely on `OESTBledy.naZmianeJezyka`; the wrong-key mismatch itself is gone, but removing the listener is more than the finding asked for.
+nap070 — moduly/model/model.js:162 — FIXED — `gb` now checks `typeof n === 'number' && isFinite(n)` and shows `OESTT('rozmiar nieznany', 'size unknown')` instead of "NaN GB", with a test covering it.
+nap070 — moduly/model/model.js:69 — FIXED — the 7900-character cut now appends the explicit marker `[The text above was cut off here…]` after slicing to `LIMIT - marker.length`, so the prompt always fits the limit and the cut is visible to the model.
+nap071 — moduly/narzedzia/narzedzia.js:117 — FIXED — `kb` coerces with `Number(n)` and returns `"—"` for non-finite values (undefined/NaN/'abc'), while real sizes format exactly as before.
+nap072 — moduly/ladowanie/ladowanie.js:31 — FIXED — the internet check no longer fails open: a missing `OESTNarzedzia` now throws an explicit PL/EN "Brak modułu narzędzi / No tools module" error instead of silently passing.
+nap073 — moduly/notatki/glos.js:8 — FIXED — `doStop` guards the plugin result with `if (!result || !result.data) throw Error('AUDIO_SAVE_FAILED')`, so a missing/empty response becomes an explicit error code instead of a generic TypeError or an empty blob.
+nap074 — moduly/eksport-vantify/eksport-vantify.js:41-43 — FIXED — the matcher maps a duplicated normalized name to `null` (`k in by ? null : c[0]`), so colliding cards yield an unresolved order shown in `missing` instead of last-wins.
+nap075 — moduly/synchronizacja/synchronizacja.js:235 — FIXED — `listaFolderu` no longer charges `JSON.stringify(l).length` to the daily byte budget; the counter keeps only uploaded/downloaded bytes, which is what the finding pointed at.
+nap076 — moduly/szkielet/src/czesci/DodajZdjecie.vue:8 — FIXED — the three inline SVG data URIs are replaced with Ionicons imports (`imagesOutline`, `cameraOutline`, `clipboardOutline`); note the glyphs are not identical to the old hand-drawn SVGs, so the tiles look slightly different while the meaning (gallery/camera/form) is the same.
+nap077 — moduly/szkielet/src/ekrany/MojeRaporty.vue:48 — FIXED — a guarded helper `blad = e => (window.OESTBledy ? window.OESTBledy.text(e) : e.message)` is added and used in the download-failure dialog, so a missing `OESTBledy` no longer throws inside the catch.
+
+Counts: FIXED 10, BEHAVIOUR CHANGE 1, PARTLY 0, NOT FIXED 0. No diff touched a file outside its task's Change list (nap067 and nap068 correctly skipped the optional test because the fixed code is browser-only); the one flagged overreach is nap068 deleting the storage listener instead of fixing the key.
