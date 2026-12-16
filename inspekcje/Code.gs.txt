@@ -97,10 +97,7 @@ function getSetup_(folderName) {
   var out = { email: CFG.email, folder: CFG.folder, site: CFG.site, engineer: CFG.engineer, devices: CFG.devices, questions: CFG.questions };
   var f = folder_(folderName || CFG.folder);
   var t = f.getFilesByName(CFG.template);
-  if (!t.hasNext()) {
-    out.error = 'Brak pliku „' + CFG.template + '” w folderze „' + f.getName() + '” na Google Drive.';
-    return out;
-  }
+  if (!t.hasNext()) throw new Error('Brak pliku „' + CFG.template + '” w folderze „' + f.getName() + '” na Google Drive.');
   var file = t.next();
   out.template = Utilities.base64Encode(file.getBlob().getBytes());
   out.templateName = file.getName();
@@ -116,6 +113,8 @@ function translate_(text) {
 // Zapis na Drive + mail z Twojej skrzynki.
 // p.id: numer raportu z kolejki w telefonie. Jeśli telefon wyśle ten sam raport drugi raz
 // (bo nie dostał odpowiedzi, nawet po wielu godzinach), zwracamy poprzedni wynik zamiast drugiego maila.
+// Jeśli awaria przerwie pracę między zapisem plików a wysłaniem maila, ponowna próba używa
+// tych samych plików (prepared_), więc nie powstaje drugi zestaw.
 // Wysłane id leżą we właściwościach skryptu przez 60 dni.
 function submit_(p) {
   var props = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock();
@@ -129,17 +128,30 @@ function submit_(p) {
     var to = String(p.to || '').split(/\s*,\s*/).filter(function (e) { return e && allowed.indexOf(e.toLowerCase()) >= 0; });
     to = to.length ? to.join(',') : CFG.email;
     var f = folder_(p.folder || CFG.folder);
-    var docx = Utilities.newBlob(Utilities.base64Decode(p.docx), MIME_DOCX, p.name + '.docx');
-    var pdf = Utilities.newBlob(Utilities.base64Decode(p.pdf), 'application/pdf', p.name + '.pdf');
-    var fDocx = f.createFile(docx);
-    var fPdf = f.createFile(pdf);
-    (p.photos || []).forEach(function (b64, i) {
-      f.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', p.name + ' foto ' + (i + 1) + '.jpg'));
-    });
+    var prepared = p.id && props.getProperty('prepared_' + p.id);
+    var fDocx, fPdf;
+    if (prepared) {
+      var pr = JSON.parse(prepared);
+      fDocx = DriveApp.getFileById(pr.docxId);
+      fPdf = DriveApp.getFileById(pr.pdfId);
+    } else {
+      var docx = Utilities.newBlob(Utilities.base64Decode(p.docx), MIME_DOCX, p.name + '.docx');
+      var pdf = Utilities.newBlob(Utilities.base64Decode(p.pdf), 'application/pdf', p.name + '.pdf');
+      fDocx = f.createFile(docx);
+      fPdf = f.createFile(pdf);
+      (p.photos || []).forEach(function (b64, i) {
+        f.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', p.name + ' foto ' + (i + 1) + '.jpg'));
+      });
+      if (p.id) props.setProperty('prepared_' + p.id, JSON.stringify({ t: Date.now(), docxId: fDocx.getId(), pdfId: fPdf.getId() }));
+    }
     var body = p.body + '\nGoogle Drive:\n' + fPdf.getName() + ': ' + fPdf.getUrl() + '\n' + fDocx.getName() + ': ' + fDocx.getUrl() + '\n';
-    MailApp.sendEmail({ to: to, subject: p.subject, body: body, attachments: [pdf, docx] });
+    MailApp.sendEmail({ to: to, subject: p.subject, body: body, attachments: [fPdf.getBlob(), fDocx.getBlob()] });
     var res = { pdfUrl: fPdf.getUrl(), docxUrl: fDocx.getUrl(), folderUrl: f.getUrl() };
-    if (p.id) { props.setProperty('sent_' + p.id, JSON.stringify({ t: Date.now(), r: res })); prune_(props); }
+    if (p.id) {
+      props.setProperty('sent_' + p.id, JSON.stringify({ t: Date.now(), r: res }));
+      props.deleteProperty('prepared_' + p.id);
+      prune_(props);
+    }
     return res;
   } finally {
     lock.releaseLock();
@@ -149,6 +161,6 @@ function submit_(p) {
 function prune_(props) {
   var all = props.getProperties(), old = Date.now() - 60 * 864e5;
   Object.keys(all).forEach(function (k) {
-    if (k.indexOf('sent_') === 0) { try { if (JSON.parse(all[k]).t < old) props.deleteProperty(k); } catch (e) { props.deleteProperty(k); } }
+    if (k.indexOf('sent_') === 0 || k.indexOf('prepared_') === 0) { try { if (JSON.parse(all[k]).t < old) props.deleteProperty(k); } catch (e) { props.deleteProperty(k); } }
   });
 }
