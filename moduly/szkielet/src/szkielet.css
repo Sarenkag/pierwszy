@@ -420,7 +420,7 @@ ion-button.oest-szary { --background: var(--panel); --background-activated: var(
 ion-note.oest-opis.oest-rezerwa { display: grid; }
 .oest-rezerwa > span { grid-area: 1 / 1; }
 .oest-rezerwa > span + span { visibility: hidden; } /* niewidoczny tekst w drugim języku trzyma wysokość: PL/EN nie przesuwa treści (jak rezerwa OESTBledy na main) */
-.oest-panele { padding-bottom: 34px; } /* jak main: 48 px od ostatniego panelu do paska wysyłki */
+.oest-panele { padding-bottom: 34px; } /* jak main: 34 px od ostatniego panelu do paska wysyłki */
 .oest-panele ion-list-header.oest-tytul { font-size: 15px; font-weight: 700; line-height: 22px; }
 .oest-panele ion-button.oest-duzy { min-height: 48px; height: 48px; font-size: 15px; font-weight: 600; margin: 0; }
 .oest-pole-blok { display: flex; flex-direction: column; gap: 6px; }
