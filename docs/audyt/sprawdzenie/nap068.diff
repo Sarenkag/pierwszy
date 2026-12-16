@@ -1,0 +1,18 @@
+Task nap068 by Qwen (shared queue, checks green)
+
+diff --git a/inspekcje/i-word.js b/inspekcje/i-word.js
+index 241dafd..8979def 100644
+--- a/inspekcje/i-word.js
++++ b/inspekcje/i-word.js
+@@ -5,11 +5,10 @@
+ // Statyczne teksty strony (data-en / data-en-aria-label / data-en-placeholder) – podmiana w miejscu, bez przerysowania.
+ (function () {
+   function lang() { if (window.OESTBledy) OESTBledy.applyDom(document); }
+   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lang); else lang();
+   if (window.OESTBledy) OESTBledy.naZmianeJezyka(lang); // oest:lang i zmiana w innej stronie (moduly/bledy)
+-  window.addEventListener("storage", function (e) { if (e && e.key === "oest.settings") lang(); });
+   document.addEventListener("visibilitychange", function () { if (!document.hidden) lang(); });
+ })();
+ // Silnik Worda (wypełnianie, strony ze zdjęciami, czytanie wzoru): moduly/word/word.js (OESTWord) – jedno miejsce dla całej apki.
+ 
+ // Nazwa pliku według wzoru: {RRRR} {MM} {DD} {GG} {mm} {kod} {urzadzenie} {lokalizacja} {obiekt} {rodzaj} {nr}

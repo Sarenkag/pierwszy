@@ -1,0 +1,63 @@
+Task nap046 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap046.test.cjs b/app/tests/nap046.test.cjs
+new file mode 100644
+index 0000000..d7f0dc6
+--- /dev/null
++++ b/app/tests/nap046.test.cjs
+@@ -0,0 +1,37 @@
++// nap046: get() na starszych ustawieniach bez klucza grupy (np. mail) i bez pola w grupie (np. sync.maxConcurrent) uzupełnia wartości domyślne zamiast rzucić SETTINGS_SCHEMA
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const {createStore}=require('../www/settings-store.js');
++
++function makeStore(){
++  const data={};
++  const storage={getItem:k=>Object.prototype.hasOwnProperty.call(data,k)?data[k]:null,setItem:(k,v)=>{data[k]=String(v);}};
++  return {store:createStore({storage:storage,account:()=>({id:'u1'})}),data:data};
++}
++
++test('get(): starsze ustawienia bez grupy mail i bez pola sync.maxConcurrent dostają wartości domyślne',()=>{
++  const a=makeStore();
++  a.store.get(); // zapisuje pełne ustawienia domyślne
++  const stored=JSON.parse(a.data['oest.settings.v1.u1']);
++  delete stored.mail;
++  delete stored.sync.maxConcurrent;
++  const b=makeStore();
++  b.data['oest.settings.v1.u1']=JSON.stringify(stored);
++  const s=b.store.get();
++  assert.deepEqual(s.mail,{managerId:'',engineerId:''});
++  assert.equal(s.sync.maxConcurrent,1);
++  assert.equal(s.sync.preferWifi,true);
++});
++
++test('get(): zapisane wartości grup nie są nadpisywane domyślnymi',()=>{
++  const a=makeStore();
++  a.store.get();
++  const stored=JSON.parse(a.data['oest.settings.v1.u1']);
++  stored.profile.first='Jan';
++  stored.calendar.weeks=12;
++  const b=makeStore();
++  b.data['oest.settings.v1.u1']=JSON.stringify(stored);
++  const s=b.store.get();
++  assert.equal(s.profile.first,'Jan');
++  assert.equal(s.calendar.weeks,12);
++});
+\ No newline at end of file
+diff --git a/app/www/settings-store.js b/app/www/settings-store.js
+index 1524c67..bb8c8f1 100644
+--- a/app/www/settings-store.js
++++ b/app/www/settings-store.js
+@@ -89,11 +89,11 @@
+     function read(k,d){var v;try{v=storage.getItem(k);}catch(_){fail('STORAGE_READ');}if(v===null)return copy(d);try{return JSON.parse(v);}catch(_){fail('STORAGE_CORRUPT');}}
+     function write(k,v){try{storage.setItem(k,JSON.stringify(v));}catch(_){fail('STORAGE_WRITE');}}
+     function key(id){return 'oest.settings.v1.'+encodeURIComponent(id);}
+     function get(){
+       var who=identity(),s=read(key(who.id),null);
+-      if(s){s.calendar=Object.assign({},defaults(who.id,who.a).calendar,s.calendar);s.ai=Object.assign({},defaults(who.id,who.a).ai,s.ai);/* starsze ustawienia bez słownika dostają listę startową */s.profile=Object.assign({privateEmail:'',language:s.appearance&&s.appearance.language==='en'?'en':'pl'},s.profile);validate(s,false);return copy(s);}
++      if(s){var d=defaults(who.id,who.a);['contactsLabel','mail','drive','calendar','sync','reports','inspection','appearance','ai'].forEach(function(g){s[g]=Object.assign({},d[g],s[g]);});/* starsze ustawienia bez słownika dostają listę startową */s.profile=Object.assign({privateEmail:'',language:s.appearance&&s.appearance.language==='en'?'en':'pl'},s.profile);validate(s,false);return copy(s);}
+       s=defaults(who.id,who.a);
+       var migrationOwner=read('oest.settings.legacyOwner',null);
+       if(!migrationOwner || migrationOwner===who.id){
+         var p=read('oest.profile',{});s.legacyProfile=p;
+         ['first','last','title','position'].forEach(function(k){if(typeof p[k]==='string')s.profile[k]=p[k];});

@@ -1,0 +1,20 @@
+Task nap064 by Qwen (shared queue, checks green)
+
+diff --git a/inspekcje/form-ui.js b/inspekcje/form-ui.js
+index 5b40c68..c950789 100644
+--- a/inspekcje/form-ui.js
++++ b/inspekcje/form-ui.js
+@@ -47,11 +47,12 @@
+   // ---- Overall/Quote: liczone samo z odpowiedzi, ręcznie z menu ⋮ ----
+   var ovp = $("ov").closest("[data-ui~=panel]");
+ 
+   // ---- checklista: zwijana sekcja, licznik ----
+   var ckp = $("ck").closest("[data-ui~=panel]");
+-  $("ckTitle").addEventListener("click", function () { $("ck").hidden = !$("ck").hidden; });
++  // zwijanie przez klasę .isec.shut (form-ui.css): chevron ⌃/⌄ i ukrycie listy w jednym miejscu
++  $("ckTitle").addEventListener("click", function () { ckp.classList.toggle("shut"); });
+ 
+   function syncHead() {
+     // licznik OK i termin są w klocku inspekcji (renderKlocek, tytul-etap.js) – tu tylko Imię
+     $("nameTx").textContent = $("nameOn").checked ? (pd.value || window.OESTT("Imię", "Name")) : window.OESTT("Imię", "Name");
+   }

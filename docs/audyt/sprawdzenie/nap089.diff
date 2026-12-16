@@ -1,0 +1,19 @@
+Task nap089 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/wyglad/README.md b/moduly/wyglad/README.md
+index da7dd34..f2ea6a7 100644
+--- a/moduly/wyglad/README.md
++++ b/moduly/wyglad/README.md
+@@ -3,11 +3,11 @@
+ **Zasada (Grzegorz 04/11/2026):** każdy element, który powtarza się na ekranach, ma JEDEN wzór. Poprawka w jednym miejscu zmienia go na wszystkich ekranach.
+ 
+ | Co | Gdzie |
+ |---|---|
+ | Skala czcionek (5 stopni), wysokości przycisków, pól, pigułek, zaokrąglenia | `wyglad.css` → `:root` (`--fs-*`, `--h-*`, `--r-*`) |
+-| Ruch: wejście ekranu (do przodu z prawej, Wstecz z lewej), karty kolejno, lista po filtrze, okienka rosną z miejsca stuknięcia i zamykają się pomniejszeniem, rozwijane sekcje | `wyglad.js` + `wyglad.css` |
++| Ruch: wejście ekranu (Poświata: wyłania się z lekkiego pomniejszenia i rozjaśnia, przy Wstecz z lekkiego powiększenia), karty kolejno, lista po filtrze, okienka rosną z miejsca stuknięcia i zamykają się pomniejszeniem, rozwijane sekcje | `wyglad.js` + `wyglad.css` |
+ | Klocek listy (Inspekcje, Kalendarz, Reactive, grupy DB) | `moduly/klocek` |
+ | Kafelek (ekran główny, Ustawienia, Reactive, typy inspekcji) | `moduly/kafelek` |
+ | Nagłówek ekranu (Wstecz, tytuł, ikonki, PL/EN) | `moduly/naglowek` |
+ | Kółko ładowania | `moduly/ladowanie` |
+ | Licznik, lampka, ikonka z liczbą | `moduly/znacznik` |

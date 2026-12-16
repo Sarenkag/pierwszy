@@ -1,0 +1,71 @@
+Task nap021 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap021.test.cjs b/app/tests/nap021.test.cjs
+new file mode 100644
+index 0000000..c382a6b
+--- /dev/null
++++ b/app/tests/nap021.test.cjs
+@@ -0,0 +1,44 @@
++// nap021: test poprawki z audytu w app/www/calendar-sync.js – uszkodzony zapis nie blokuje synchronizacji na zawsze
++'use strict';
++const test=require('node:test'),assert=require('node:assert');
++globalThis.OESTNarzedzia=require('../../moduly/narzedzia/narzedzia.js');
++const {createController}=require('../www/calendar-sync.js');
++
++function setup(zapis){
++  const ustawienia={owner:'Anna',calendar:{enabled:true,nativeCalendarId:'k1',shiftCalendarId:'s1',shiftCalendarName:'Praca',weeks:4,workdayMode:'all',groups:['fire'],exportInspections:false,shiftMarkers:false}};
++  const magazyn=new Map();
++  if(zapis!==undefined)magazyn.set('oest.calendar.v1.Anna',zapis);
++  const kalendarz={getEvents:async()=>({events:[]}),applyChanges:async x=>({applied:x.operations.length}),readShifts:async()=>({instances:[]})};
++  const api=createController({
++    store:{get:()=>ustawienia,update:fn=>fn(ustawienia),scheduleOn:()=>({effectiveFrom:'2026-01-01',start:'08:00',end:'16:00'}),setCalendarShifts:()=>{}},
++    storage:{getItem:k=>magazyn.has(k)?magazyn.get(k):null,setItem:(k,v)=>magazyn.set(k,String(v))},
++    source:()=>({tasks:[],dues:{}}),plugin:()=>kalendarz,today:()=>'2026-12-15'
++  });
++  return {api,magazyn};
++}
++
++test('uszkodzony zapis jest widoczny jako blad, a nie jako pusty kalendarz bez informacji',()=>{
++  const {api}=setup('{nieprawidlowy');
++  const s=api.status();
++  assert.deepStrictEqual(s.receipts,[]);
++  assert.strictEqual(s.eventCount,0);
++  assert.ok(s.lastError,'uszkodzony zapis musi pokazac blad');
++});
++
++test('uszkodzony zapis nie przerywa synchronizacji i jest nadpisywany poprawnym stanem',async()=>{
++  const {api,magazyn}=setup('{nieprawidlowy');
++  const wynik=await api.sync();
++  assert.strictEqual(wynik.applied,0);
++  const zapis=JSON.parse(magazyn.get('oest.calendar.v1.Anna'));
++  assert.deepStrictEqual(zapis.receipts,[]);
++  assert.strictEqual(zapis.lastError,'');
++  assert.ok(zapis.lastSyncAt);
++});
++
++test('uszkodzony zapis nie przerywa odczytu grafiku',async()=>{
++  const {api,magazyn}=setup('{nieprawidlowy');
++  const wynik=await api.readShifts();
++  assert.strictEqual(wynik.days,0);
++  const zapis=JSON.parse(magazyn.get('oest.calendar.v1.Anna'));
++  assert.strictEqual(zapis.shiftError,'');
++});
+diff --git a/app/www/calendar-sync.js b/app/www/calendar-sync.js
+index d2c967f..e624fa9 100644
+--- a/app/www/calendar-sync.js
++++ b/app/www/calendar-sync.js
+@@ -6,11 +6,13 @@
+   root.addEventListener('oest:inspection-completed',e=>{root.OESTCalendar.recordCompletion(e.detail).catch(()=>{});/* blad-ok: the receipt is saved, the sync reason stays in lastError */});
+ }})(typeof window==='undefined'?globalThis:window,function(C){
+   'use strict';const w=typeof window!=='undefined'?window:globalThis;
+   function createController(o){let fingerprint='';const serial=w.OESTNarzedzia.poKolei();const day=()=>w.OESTNarzedzia.dzienIso(new Date());
+     function settings(){return o.store.get();}function key(owner){return 'oest.calendar.v1.'+encodeURIComponent(owner);}
+-    function read(owner){const text=o.storage.getItem(key(owner));return text?JSON.parse(text):{receipts:[],lastSyncAt:'',lastError:'',eventCount:0};}
++    const empty=()=>({receipts:[],lastSyncAt:'',lastError:'',eventCount:0});
++    /* uszkodzony zapis nie blokuje synchronizacji i odczytu grafiku na zawsze: stan startuje pusty, a blad widać dopóki nie zapisze się poprawnie */
++    function read(owner){const text=o.storage.getItem(key(owner));if(!text)return empty();try{return JSON.parse(text);}catch(e){return {...empty(),lastError:'CALENDAR_STORAGE_CORRUPT'};}}
+     function write(owner,s){o.storage.setItem(key(owner),JSON.stringify(s));if(o.changed)o.changed();}
+     function plugin(){const p=o.plugin();if(!p)throw Error('ANDROID_CALENDAR_REQUIRED');return p;}
+     function same(owner,config){const current=settings();if(current.owner!==owner)throw Error('CALENDAR_ACCOUNT_CHANGED');if(config&&JSON.stringify(current.calendar)!==JSON.stringify(config))throw Error('CALENDAR_CONFIG_CHANGED');}
+     async function doSync(force){const s=settings();if(!s.calendar.enabled)return {disabled:true};const owner=s.owner,local=read(owner);try{const src=o.source(),today=o.today?o.today():day();const inbox=JSON.parse(o.storage.getItem('oest.calendar.inbox.v1.'+encodeURIComponent(owner))||'[]');if(!Array.isArray(inbox))throw Error('CALENDAR_COMPLETION');let newReceipt=false;for(const r of inbox){if(!r||!['completed','sent'].includes(r.status)||!C.valid(r.due)||!src.tasks.some(t=>t.id===r.taskId))throw Error('CALENDAR_COMPLETION');if(!local.receipts.some(x=>x.taskId===r.taskId&&x.due===r.due)){local.receipts.push({taskId:r.taskId,due:r.due,status:r.status});newReceipt=true;}}if(newReceipt)write(owner,local);const events=C.generate({...src,today,config:s.calendar,scheduleOn:d=>o.store.scheduleOn(d),receipts:local.receipts});const signature=JSON.stringify({owner,config:s.calendar,events});if(!force&&signature===fingerprint)return {unchanged:true};const p=plugin(),current=await p.getEvents({scope:owner,calendarId:s.calendar.nativeCalendarId});same(owner,s.calendar);const ops=C.plan(current.events,events,today);const result=await p.applyChanges({scope:owner,calendarId:s.calendar.nativeCalendarId,operations:ops});same(owner,s.calendar);if(result.applied!==ops.length)throw Error('CALENDAR_WRITE_UNCONFIRMED');local.lastSyncAt=new Date().toISOString();local.lastError='';local.eventCount=events.length;write(owner,local);fingerprint=signature;return {applied:result.applied,eventCount:events.length};}catch(e){local.lastError=e.message;write(owner,local);throw e;}}
+     function sync(force=false){return serial(()=>doSync(force));}

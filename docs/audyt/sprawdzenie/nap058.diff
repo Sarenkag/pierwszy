@@ -1,0 +1,62 @@
+Task nap058 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap058.test.cjs b/app/tests/nap058.test.cjs
+new file mode 100644
+index 0000000..68e82d0
+--- /dev/null
++++ b/app/tests/nap058.test.cjs
+@@ -0,0 +1,37 @@
++// nap058: test poprawki z audytu w app/www/reactive-report.js – nieudana kompresja zdjęcia przerywa raport kodem błędu, a ImageBitmap zamyka się na każdej gałęzi
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const R=require('../www/reactive-report.js');
++
++/* moduły czytane z globalThis, jak w przeglądarce: wzory, zdjęcia i Word */
++let wkladki=[];
++function srodowisko(bmp,plotno){
++  wkladki=[];
++  globalThis.OESTWzory={wczytaj:async()=>{},bajty:async()=>new Uint8Array([1])};
++  globalThis.OESTZdjecia={wczytaj:async()=>bmp,plotno:()=>plotno};
++  globalThis.OESTWord={wypelnij:(wzór,pola,zdjęcia)=>{wkladki=zdjęcia;return {wzór,pola};}};
++}
++const obraz=()=>({width:3000,height:2000,zamkniete:0,close(){this.zamkniete++;}});
++const zdjecie=(typ)=>({blob:{type:typ,arrayBuffer:async()=>new Uint8Array([2])},phase:'przed'});
++
++test('build: nieudana kompresja zdjęcia przerywa raport kodem IMAGE_COMPRESSION, nie błędem odczytu nulla',async()=>{
++  const bmp=obraz();
++  srodowisko(bmp,{toBlob:(cb)=>cb(null),width:1600,height:1067});
++  await assert.rejects(()=>R.build({details:'',author:'A'},[zdjecie('image/png')]),(e)=>e.message==='IMAGE_COMPRESSION');
++});
++
++test('build: bitmap zamyka się także po udanej kompresji, nie tylko przy zdjęciu bez kompresji',async()=>{
++  const bmp=obraz();
++  srodowisko(bmp,{toBlob:(cb)=>cb({arrayBuffer:async()=>new Uint8Array([9])}),width:1600,height:1067});
++  const r=await R.build({details:'',author:'A'},[zdjecie('image/png')]);
++  assert.equal(bmp.zamkniete,1);
++  assert.deepEqual(Array.from(wkladki[0].bytes),[9]);
++});
++
++test('build: zdjęcie bez kompresji nadal trafia do raportu i bitmapa zostaje zamknięta',async()=>{
++  const bmp={width:1200,height:900,zamkniete:0,close(){this.zamkniete++;}};
++  srodowisko(bmp,{toBlob:()=>{throw Error('nie powinno być wołane');},width:1200,height:900});
++  const r=await R.build({details:'',author:'A'},[zdjecie('image/jpeg')]);
++  assert.equal(bmp.zamkniete,1);
++  assert.equal(r.pdf,null);
++});
+diff --git a/app/www/reactive-report.js b/app/www/reactive-report.js
+index b1460a6..66fe37c 100644
+--- a/app/www/reactive-report.js
++++ b/app/www/reactive-report.js
+@@ -14,11 +14,11 @@
+     for(let i=0;i<p.length;i+=2)out.push({l1:p[i][0],w1:p[i][1],l2:p[i+1]?p[i+1][0]:'',w2:p[i+1]?p[i+1][1]:''});return out;}
+   function uklad(t){const s=sekcje(t),out={wstep:[],sekcje:[],koniec:[]},last=s.length&&!s[s.length-1].naglowek&&s.length>1?s.pop():null;
+     for(const x of s){if(x.naglowek)out.sekcje.push(TABELE().includes(x.naglowek)?{naglowek:x.naglowek.replace(/:\s*$/,''),tabela:true,pary:pary(x.tekst),akapity:[]}:{naglowek:x.naglowek.replace(/:\s*$/,''),tekstowa:true,akapity:[{tekst:x.tekst}]});else{const ost=out.sekcje.filter(o=>o.tekstowa).pop();if(ost)ost.akapity.push({tekst:x.tekst});else out.wstep.push({tekst:x.tekst});}}
+     if(last)out.koniec.push({tekst:last.tekst});return out;}
+   function wzor(){if(!globalThis.OESTWzory)return Promise.reject(Error('REPORT_TEMPLATE_MISSING'));return OESTWzory.wczytaj().then(()=>OESTWzory.bajty('reactive-basic'));}/* Reactive: ramka basic + środek bez „Overall Condition” (Grzegorz 26/11/2026) */
+-  async function build(fields,records,opts){const maxPx=opts&&opts.px||1600;const template=await wzor(),photos=[];for(const record of records){const bitmap=await OESTZdjecia.wczytaj(record.blob),scale=Math.min(1,maxPx/Math.max(bitmap.width,bitmap.height));/* wczytanie i zmniejszenie: moduly/zdjecia */if(scale===1&&record.blob.type==='image/jpeg'){/* 07/11/2026: zdjęcie z modułu zdjęć ma już ≤1600 px – do raportu bez drugiej kompresji (szybciej, bez dodatkowej straty jakości) */photos.push({bytes:new Uint8Array(await record.blob.arrayBuffer()),width:bitmap.width,height:bitmap.height,phase:record.phase});if(bitmap.close)bitmap.close();continue;}const c=OESTZdjecia.plotno(bitmap,maxPx,{tlo:'#fff'});const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.72));photos.push({bytes:new Uint8Array(await blob.arrayBuffer()),width:c.width,height:c.height,phase:record.phase});}const word=OESTWord.wypelnij(template,{...fields,...uklad(fields.details)},photos,{uklad:'przed-po',autor:fields.author});/* PDF TYLKO z tego samego Worda silnikiem LibreOffice w telefonie (moduly/word-pdf; Grzegorz 21/11/2026: własny rysownik usunięty); bez silnika pdf = null – wysyłany sam Word */const zWorda=globalThis.OESTWordPdf&&OESTWordPdf.zWorda?await OESTWordPdf.zWorda(word):null;return {docx:word,pdf:zWorda};}
++  async function build(fields,records,opts){const maxPx=opts&&opts.px||1600;const template=await wzor(),photos=[];for(const record of records){const bitmap=await OESTZdjecia.wczytaj(record.blob);/* ImageBitmap trzyma pamięć: zamykamy go zawsze, także po zmniejszeniu i przy błędzie */try{const scale=Math.min(1,maxPx/Math.max(bitmap.width,bitmap.height));/* wczytanie i zmniejszenie: moduly/zdjecia */if(scale===1&&record.blob.type==='image/jpeg'){/* 07/11/2026: zdjęcie z modułu zdjęć ma już ≤1600 px – do raportu bez drugiej kompresji (szybciej, bez dodatkowej straty jakości) */photos.push({bytes:new Uint8Array(await record.blob.arrayBuffer()),width:bitmap.width,height:bitmap.height,phase:record.phase});continue;}const c=OESTZdjecia.plotno(bitmap,maxPx,{tlo:'#fff'});const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.72));if(!blob)throw Error('IMAGE_COMPRESSION');photos.push({bytes:new Uint8Array(await blob.arrayBuffer()),width:c.width,height:c.height,phase:record.phase});}finally{if(bitmap.close)bitmap.close();}}const word=OESTWord.wypelnij(template,{...fields,...uklad(fields.details)},photos,{uklad:'przed-po',autor:fields.author});/* PDF TYLKO z tego samego Worda silnikiem LibreOffice w telefonie (moduly/word-pdf; Grzegorz 21/11/2026: własny rysownik usunięty); bez silnika pdf = null – wysyłany sam Word */const zWorda=globalThis.OESTWordPdf&&OESTWordPdf.zWorda?await OESTWordPdf.zWorda(word):null;return {docx:word,pdf:zWorda};}
+   /* Raport poniżej 1 MB (Grzegorz 05/11/2026; przegląd ChatGPT 09/11/2026, pkt 6): pytanie i zmniejszanie – moduly/word (OESTWord.dopasuj,
+      jedno miejsce z inspekcjami); tu tylko Reactive: zdjęcia od 1600 px, nie mniej niż 400 px. ask=false → bez pytania (podgląd). */
+   const PX=1600;
+   function biggest(r){return Math.max(...['docx','pdf'].map(k=>r&&r[k]?(r[k].byteLength??r[k].length??0):0));}
+   async function fit(fields,records,ask=true){const r=await build(fields,records,{px:PX});return ask?OESTWord.dopasuj(r,{rozmiar:biggest,min:400/PX,buduj:s=>build(fields,records,{px:Math.round(PX*s)})}):r;}

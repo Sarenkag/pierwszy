@@ -1,0 +1,19 @@
+Task nap080 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/szkielet/src/ekrany/Raporty.vue b/moduly/szkielet/src/ekrany/Raporty.vue
+index 15dcb90..d00b751 100644
+--- a/moduly/szkielet/src/ekrany/Raporty.vue
++++ b/moduly/szkielet/src/ekrany/Raporty.vue
+@@ -22,12 +22,10 @@
+ </template>
+ 
+ <script setup>
+ import { ref, watch, onMounted, onUnmounted } from 'vue';
+ import { IonCard, IonListHeader, IonItem, IonLabel, IonNote, IonButton } from '@ionic/vue';
+-import Klocek from '../czesci/Klocek.vue';
+-import RaportPodglad from './RaportPodglad.vue';
+ const props = defineProps({ T: Function, wersja: Number });
+ const S = window.OESTSettingsUI;
+ const R = window.OESTRaportyUI;
+ const licznik = ref({ tekst: '', ostrzezenie: false });
+ const wynik = ref(null);

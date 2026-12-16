@@ -1,0 +1,66 @@
+Task nap041 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap041.test.cjs b/app/tests/nap041.test.cjs
+new file mode 100644
+index 0000000..1a73c7e
+--- /dev/null
++++ b/app/tests/nap041.test.cjs
+@@ -0,0 +1,24 @@
++// nap041: test poprawek z audytu w moduly/wiedza/wiedza.js – importJSON odrzuca zły JSON promise'em (nie rzutem synchronicznym) i csv nie oddaje formuły arkuszowi
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const W=require(require.resolve('../../moduly/wiedza/wiedza.js'));
++function nowa(){return W.create({magazyn:W.magazynPamiec()});}
++test('importJSON: zły JSON to odrzucony promise, a zapisane obiekty zostają',async()=>{
++  const w=nowa();
++  await w.zapisz({kod:'B-UG',typ:'budynek',nazwa:'Budynek'});
++  const blad=await w.importJSON('{"obiekty":').then(function(){return null;},function(e){return e;});
++  assert.ok(blad,'importJSON oddaje odrzucony promise zamiast rzucić synchronicznie');
++  assert.equal(blad.code,'WIEDZA_IMPORT_FORMAT');
++  assert.equal((await w.lista()).length,1,'stan po błędnym imporcie jest nietknięty');
++});
++test('csv: pola zaczynające się od =, +, - i @ nie są formułą w arkuszu',async()=>{
++  const w=nowa();
++  await w.zapisz({kod:'B-UG',typ:'budynek',nazwa:'Budynek'});
++  await w.zapisz({kod:'K-ROWNA',typ:'klucz',nazwa:'=1+1',miejsce:'B-UG'});
++  await w.zapisz({kod:'K-MAJONEZ',typ:'klucz',nazwa:'@Mike',miejsce:'B-UG',notatka:'+SUM(A1)',zrodlo:'-2'});
++  const t=await w.csv();
++  assert.ok(t.obiekty.indexOf("'=1+1")>=0,'„=” zamienia się w tekst');
++  assert.ok(t.obiekty.indexOf("'@Mike")>=0,'„@” zamienia się w tekst');
++  assert.ok(t.obiekty.indexOf("'+SUM(A1)")>=0,'„+” zamienia się w tekst');
++  assert.ok(t.obiekty.indexOf("'-2")>=0,'„-” zamienia się w tekst');
++});
+\ No newline at end of file
+diff --git a/moduly/wiedza/wiedza.js b/moduly/wiedza/wiedza.js
+index 06f6f83..8f3380d 100644
+--- a/moduly/wiedza/wiedza.js
++++ b/moduly/wiedza/wiedza.js
+@@ -239,11 +239,11 @@
+     var powiazania = [['Z (kod)', 'Relacja', 'Do (kod)', 'Utworzono']].concat(stan.powiazania.map(function (p) { return [p.z, p.rel, p.do, p.utworzono]; }));
+     return { Obiekty: [naglowek].concat(wiersze), 'Powiązania': powiazania };
+   }
+   function csv(tabela) {
+     return tabela.map(function (w) {
+-      return w.map(function (c) { c = String(c == null ? '' : c); return /[",\r\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',');
++      return w.map(function (c) { c = String(c == null ? '' : c); if (/^[=+\-@]/.test(c)) c = "'" + c; return /[",\r\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',');
+     }).join('\r\n');
+   }
+ 
+   function magazynPamiec(start) {
+     var dane = start ? kopia(start) : null;
+@@ -352,11 +352,14 @@
+       lancuch: function (kod, rel, kierunek) { return czytaj(function (s) { return lancuch(s, czystyKod(kod), rel, kierunek); }); },
+       sprawdz: function () { return czytaj(sprawdz); },
+       eksportJSON: function () { return czytaj(function (s) { return JSON.stringify(Object.assign({ format: 'oest.wiedza.v1', eksport: zegar() }, s)); }); },
+       importJSON: function (json) {
+         if (typeof json !== 'string' || json.length > 50 * 1024 * 1024) return Promise.reject(blad('WIEDZA_IMPORT_ROZMIAR'));
+-        var dane = JSON.parse(json);
++        var dane;
++        // zła składnia: błąd idzie przez promise jak reszta API, a nie jako rzut synchroniczny
++        try { dane = JSON.parse(json); }
++        catch (e) { return Promise.reject(blad('WIEDZA_IMPORT_FORMAT', e && e.message)); }
+         return zmien(function (s) { var r = scal(s, dane); s.obiekty = r.stan.obiekty; s.powiazania = r.stan.powiazania; return { dodane: r.dodane, zmienione: r.zmienione, pominiete: r.pominiete }; });
+       },
+       arkusz: function () { return czytaj(arkusz); },
+       csv: function () { return czytaj(function (s) { var t = arkusz(s); return { obiekty: csv(t.Obiekty), powiazania: csv(t['Powiązania']) }; }); }
+     };

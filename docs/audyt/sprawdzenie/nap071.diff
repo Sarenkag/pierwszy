@@ -1,0 +1,43 @@
+Task nap071 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap071.test.cjs b/app/tests/nap071.test.cjs
+new file mode 100644
+index 0000000..dca3baf
+--- /dev/null
++++ b/app/tests/nap071.test.cjs
+@@ -0,0 +1,17 @@
++// nap071: poprawka z audytu w moduly/narzedzia/narzedzia.js – OESTNarzedzia.kb pokazuje jawną nieznana wartość zamiast „NaN MB”
++'use strict';
++const { test } = require('node:test'), assert = require('node:assert/strict');
++
++const N = require('../../moduly/narzedzia/narzedzia.js');
++
++test('kb nie pokazuje „NaN MB”, gdy rozmiaru nie ma', () => {
++  assert.equal(N.kb(undefined), '—');
++  assert.equal(N.kb(NaN), '—');
++  assert.equal(N.kb('abc'), '—');
++});
++
++test('kb pokazuje tak samo jak dotąd dla prawdziwych rozmiarów', () => {
++  assert.equal(N.kb(0), '0 KB');
++  assert.equal(N.kb(2048), '2 KB');
++  assert.equal(N.kb(3 * 1048576), '3.0 MB');
++});
+\ No newline at end of file
+diff --git a/moduly/narzedzia/narzedzia.js b/moduly/narzedzia/narzedzia.js
+index e790cb9..2b71d70 100644
+--- a/moduly/narzedzia/narzedzia.js
++++ b/moduly/narzedzia/narzedzia.js
+@@ -112,11 +112,11 @@
+       }).catch(function (e) { p = null; throw e; });
+       return p;
+     };
+   }
+   var DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+-  function kb(n) { return n < 1024 * 1024 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
++  function kb(n) { n = Number(n); return !isFinite(n) ? "—" : n < 1024 * 1024 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; } // brak rozmiaru = jawna nieznana wartość, nigdy „NaN” (zasada 3 z PROPOZYCJA-ZABEZPIECZEN)
+   function blobB64(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(",")[1]); }; r.onerror = rej; r.readAsDataURL(blob); }); }
+   function kopiuj(t) {
+     var c = w.navigator && w.navigator.clipboard;
+     return c && c.writeText ? c.writeText(String(t || "")) : Promise.reject(Error("COPY_UNAVAILABLE"));
+   }

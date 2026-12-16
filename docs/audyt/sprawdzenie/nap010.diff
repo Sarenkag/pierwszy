@@ -1,0 +1,101 @@
+Task nap010 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap010.test.cjs b/app/tests/nap010.test.cjs
+new file mode 100644
+index 0000000..7dcda37
+--- /dev/null
++++ b/app/tests/nap010.test.cjs
+@@ -0,0 +1,38 @@
++// nap010: osierocony plik (zdjęcie skasowane w trakcie wysyłki) – nieudane kasowanie na Dysku nie jest połykane:
++// synchronizacja kończy się błędem i nie zapisuje lastSync, a plik czeka na ponowne kasowanie w następnej synchronizacji.
++const test = require('node:test');
++const assert = require('node:assert');
++const Z = require('../../moduly/zdjecia/zdjecia.js');
++const MB = 1024 * 1024;
++
++function fakeStore() {
++  const rows = new Map(); let saved = {}, n = 0; const clock = { t: Date.UTC(2026, 10, 1, 10) };
++  const deps = {
++    db: { all: async () => [...rows.values()].map(x => ({ ...x })), get: async id => rows.has(id) ? { ...rows.get(id) } : undefined, put: async r => { rows.set(r.id, { ...r }); }, del: async id => { rows.delete(id); } },
++    settings: { load: () => saved, save: s => { saved = s; } },
++    compress: async file => ({ blob: { size: file.size, type: 'image/jpeg' }, width: 10, height: 10 }),
++    wifi: () => true, now: () => (clock.t += 1000), id: () => 'p' + (++n)
++  };
++  return { store: Z.createStore(deps), rows, getSettings: () => saved };
++}
++function fakeDrive() {
++  const files = new Map(); let n = 0;
++  return { files, ensureFolder: async (name, parent) => { const key = parent + '/' + name; if (!files.has(key)) files.set(key, { id: 'f' + (++n) }); return files.get(key); },
++    upload: async (parent, name) => { const id = 'u' + (++n); files.set(id, { parent, name }); return { id }; },
++    remove: async id => { files.delete(id); } };
++}
++const photosOn = d => [...d.files.values()].filter(f => f.name); // pliki (foldery w fakeDrive mają tylko id)
++
++test('nap010: nieudane kasowanie osieroconego pliku wychodzi błędem, a następna synchronizacja kasuje go ponownie', async () => {
++  const { store, getSettings } = fakeStore();
++  const s = await store.save({ size: MB }, { category: 'ATS', code: 'ATS-1', when: new Date(2026, 10, 8, 9, 0) });
++  const d = fakeDrive(), up = d.upload, rm = d.remove; let udane = false;
++  d.upload = async (...a) => { const r = await up(...a); await store.remove(s.id); return r; }; // zdjęcie skasowane w trakcie wysyłki: plik zostaje osierocony
++  d.remove = async id => { if (!udane) throw Error('NETWORK_LOST'); return rm(id); };
++  await assert.rejects(store.sync(d), /NETWORK_LOST/, 'błąd kasowania osierotki jest widoczny, nie połykany');
++  assert.ok(!getSettings().lastSync, 'lastSync zapisany tylko po udanej synchronizacji');
++  assert.strictEqual(photosOn(d).length, 1, 'plik nadal na Dysku: kasowanie nie dotarło');
++  udane = true;
++  assert.strictEqual((await store.sync(d)).sent, 0);
++  assert.strictEqual(photosOn(d).length, 0, 'ponowna próba kasuje osierocony plik w następnej synchronizacji');
++});
+\ No newline at end of file
+diff --git a/moduly/zdjecia/zdjecia.js b/moduly/zdjecia/zdjecia.js
+index f75be5c..02d4c72 100644
+--- a/moduly/zdjecia/zdjecia.js
++++ b/moduly/zdjecia/zdjecia.js
+@@ -177,10 +177,11 @@
+ 
+   /* Magazyn + synchronizacja. deps: { db: {all, get, put, del}, settings: {load, save}, compress(file, preset, kind), wifi(), now() } */
+   var ENFORCE_MS = 1500, UPLOAD_AT_ONCE = 2;
+   function createStore(deps) {
+     var syncing = null, enforcing = Promise.resolve(), listeners = [], savedListeners = [], timer = null;
++    var orphanRetry = []; // osierocone pliki, których kasowania nie dokończono (błąd Dysku): następna synchronizacja kasuje je ponownie
+     var later = deps.later || function (fn, ms) { var t = setTimeout(fn, ms); if (t && t.unref) t.unref(); return function () { clearTimeout(t); }; };
+     function laterEnforce() {
+       if (timer) timer(); // kolejne zdjęcie w serii przesuwa przegląd
+       timer = later(function () { timer = null; enforcing = enforcing.then(function () { return enforce(null); }).catch(function () {}).then(function () { emit(); }); }, ENFORCE_MS); // blad-ok: background cleanup pass, the next save or sync retries it
+     }
+@@ -262,11 +263,16 @@
+       if (syncing) return syncing;
+       syncing = (async function () {
+         var s = settings(), who = owner();
+         function allowed() { return !(s.wifiOnly && !force && deps.wifi() !== true); }
+         if (!allowed()) return { skipped: 'wifi', sent: 0 };
+-        var sent = 0;
++        var sent = 0, orphanError = null;
++        // osierocone pliki z poprzedniej synchronizacji (kasowanie nie dotarło na Dysk): ponowne kasowanie przed wysyłkami
++        for (var o = 0; o < orphanRetry.length; o++) {
++          try { await drive.remove(orphanRetry[o]); orphanRetry.splice(o--, 1); }
++          catch (e) { if (/404/.test(String(e && e.message))) orphanRetry.splice(o--, 1); else orphanError = orphanError || e; }
++        }
+         await enforce(drive); // najpierw zaległe sprzątanie Dysku, żeby pełny Dysk nie blokował wysyłki
+         // foldery na Dysku: moduly/narzedzia (folderyDysku – to samo dla raportów); folder główny zapamiętany w ustawieniach
+         var folderId = NZ.folderyDysku(drive, {
+           id: async function () { if (!s.rootId) s = setSettings({ rootId: (await drive.ensureFolder(s.rootName, '')).id }); return s.rootId; },
+           zapomnij: function () { s = setSettings({ rootId: '' }); }
+@@ -300,14 +306,18 @@
+           for (var j = 0; j < batch.length; j++) {
+             parents.push(await parentOf(batch[j]));
+             found.push(batch[j].upTry && drive.find ? await drive.find(parents[j], '', { oestPhoto: batch[j].id }) : null); // tylko po id zdjęcia (nazwa nie musi być unikalna i bywa długa)
+           }
+           orphans = []; var res = await Promise.allSettled(batch.map(function (r, k) { return one(r, parents[k], found[k]); }));
+-          for (var o = 0; o < orphans.length; o++) { try { await drive.remove(orphans[o]); } catch (e) {} } // blad-ok: cleanup of a file the phone already dropped; the upload pair continues
++          for (var o = 0; o < orphans.length; o++) {
++            try { await drive.remove(orphans[o]); }
++            catch (e) { if (!/404/.test(String(e && e.message))) { orphanRetry.push(orphans[o]); orphanError = orphanError || e; } } // nie 404: ponowne kasowanie w następnej synchronizacji, błąd widoczny po parze
++          }
+           await enforce(drive);
+           for (var e = 0; e < res.length; e++) if (res[e].status === 'rejected') throw res[e].reason;
+         }
++        if (orphanError) throw orphanError; // kasowanie osieroconego pliku nieudane: błąd widoczny po wysyłkach, plik czeka na ponowną próbę
+         setSettings({ lastSync: new Date(deps.now()).toISOString() });
+         return { sent: sent };
+       })().finally(function () { syncing = null; emit(); });
+       return syncing;
+     }

@@ -1,0 +1,34 @@
+Task nap078 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/szkielet/src/czesci/wyborZdjec.js b/moduly/szkielet/src/czesci/wyborZdjec.js
+index 02e0fac..36d47fd 100644
+--- a/moduly/szkielet/src/czesci/wyborZdjec.js
++++ b/moduly/szkielet/src/czesci/wyborZdjec.js
+@@ -10,24 +10,25 @@ export async function wybierzZdjecia(el, tryb, T) {
+   try {
+     let lista;
+     if (tryb === 'aparat') {
+       if (!window.OESTAparat) throw new Error(T('Aparat jest niedostępny.', 'Camera is unavailable.'));
+       const blob = await window.OESTAparat.take(kontekst.opcje || {});
+-      lista = blob ? [new File([blob], 'zdjecie.jpg', { type: blob.type || 'image/jpeg', lastModified: Date.now() })] : [];
++      if (!blob) return null;
++      lista = [new File([blob], 'zdjecie.jpg', { type: blob.type || 'image/jpeg', lastModified: Date.now() })];
+     } else {
+       const wynik = await Camera.pickImages({});
++      if (!wynik.photos.length) return null;
+       lista = await Promise.all(wynik.photos.map(async (p, i) => {
+         const response = await fetch(p.webPath);
+         if (!response.ok) throw new Error(T('Nie udało się wczytać zdjęcia.', 'Could not load photo.'));
+         const blob = await response.blob();
+         return new File([blob], `zdjecie-${i + 1}.${p.format || 'jpg'}`, { type: blob.type, lastModified: Date.now() });
+       }));
+     }
+     el.dispatchEvent(new CustomEvent('oest:zdjecia', { bubbles: true, detail: { lista, kontekst } }));
+     return lista;
+   } catch (blad) {
+-    if (/cancel|anulow/i.test(String(blad && blad.message || blad))) return null;
+     el.dispatchEvent(new CustomEvent('oest:blad-zdjec', { bubbles: true, detail: { blad, kontekst } }));
+     throw blad;
+   } finally { el.dispatchEvent(new CustomEvent('oest:koniec-wyboru-zdjec', { bubbles: true, detail: { kontekst } })); }
+ }
+ // × na miniaturze: usuwa dopiero po „Tak” (Grzegorz 04/12/2026: „Czy chcesz usunąć zdjęcie? Tak, nie”) – jedno pytanie dla wszystkich miniatur inspekcji

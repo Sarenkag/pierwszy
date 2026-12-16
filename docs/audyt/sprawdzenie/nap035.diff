@@ -1,0 +1,46 @@
+Task nap035 by Qwen (shared queue, checks green)
+
+diff --git a/inspekcje/i-serwer.js b/inspekcje/i-serwer.js
+index 8e7a584..db5ab4c 100644
+--- a/inspekcje/i-serwer.js
++++ b/inspekcje/i-serwer.js
+@@ -12,10 +12,12 @@
+   }
+   // Ten sam zestaw funkcji (getSetup, translate, submit) przez google.script.run albo POST na …/exec
+   function api(fn, arg) {
+     if (IN_GAS) return gs(fn, arg, window.GAS_KEY || ""); // klucz wstawia doGet
+     if (!cfg.api) return Promise.reject(new Error(window.OESTT("brak adresu skryptu w Ustawieniach", "no script address in Settings")));
++    var adres; try { adres = new URL(cfg.api); } catch (e) { adres = null; } // klucz idzie POST-em: tylko poprawny adres https//
++    if (!adres || adres.protocol !== "https:") return Promise.reject(new Error(window.OESTT("nieprawidłowy adres skryptu w Ustawieniach — użyj adresu https://", "invalid script address in Settings — use an https:// address")));
+     return fetch(cfg.api, {
+       method: "POST", redirect: "follow",
+       headers: { "Content-Type": "text/plain;charset=utf-8" }, // bez preflight CORS
+       body: JSON.stringify({ fn: fn, arg: arg, key: cfg.key })
+     }).then(function (r) {
+@@ -38,11 +40,11 @@
+     if (!can && !$("trHint").textContent) $("trHint").textContent = window.OESTT("Bez sieci tłumaczenie nie działa — użyj gotowych usterek albo wpisz po angielsku.", "Translation does not work offline — use the ready defects or type in English.");
+     if (can && /^Bez sieci/.test($("trHint").textContent)) $("trHint").textContent = "";
+   }
+   $("translate").addEventListener("click", function () {
+     var txt = $("komentarz").value.trim(); if (!txt) return;
+-    var b = this, nt = nativeTr(); b.disabled = true; $("trHint").textContent = nt ? window.OESTT("Tłumaczę…", "Translating…") : window.OESTT("Tłumaczę…", "Translating…");
++    var b = this, nt = nativeTr(); b.disabled = true; $("trHint").textContent = window.OESTT("Tłumaczę…", "Translating…");
+     (nt ? nt.english(txt, '') : api("translate", txt)).then(function (out) {
+       out = (out || "").trim();
+       if (out) { trOriginal = txt; $("komentarz").value = out; ppmTrack(false, true); /* przetłumaczony komentarz = zmiana */ $("undoTr").hidden = false; $("trHint").textContent = window.OESTT("Gotowe. Możesz poprawić tekst ręcznie.", "Done. You can edit the text by hand.");  }
+       else $("trHint").textContent = window.OESTT("Brak odpowiedzi — spróbuj jeszcze raz.", "No answer — try again.");
+     }).catch(function (e) { $("trHint").textContent = window.OESTT("Nie udało się przetłumaczyć: ", "Translation failed: ") + gErr(e); })
+@@ -52,11 +54,12 @@
+ 
+   // ---------- model tekstowy na telefonie (opcjonalny): zdanie po angielsku / jeden akapit z kilku notatek ----------
+   var mdReady = false, mdSeq = 0, mdInput = null;
+   function renderModel() {
+     if (IN_GAS || !window.OESTModel || !OESTModel.available()) return;
+-    OESTModel.ready().then(function (r) { mdReady = r; $("mdRun").hidden = !r; });
++    OESTModel.ready().then(function (r) { mdReady = r; $("mdRun").hidden = !r; })
++      .catch(function (e) { mdReady = false; $("mdRun").hidden = true; $("trHint").textContent = window.OESTT("Model niedostępny: ", "Model not available: ") + gErr(e); });
+   }
+   function runModel(auto) {
+     var txt = $("komentarz").value.trim(); if (!txt || !mdReady) return;
+     // wejście = to, co jest teraz w polu (z Twoimi poprawkami); polski oryginał tylko pomocniczo
+     var reference = trOriginal != null ? trOriginal : "", original = txt;

@@ -1,0 +1,33 @@
+Task nap043 by Qwen (shared queue, checks green)
+
+diff --git a/app/android/app/src/main/java/com/oest/inspekcje/PdfPodgladActivity.java b/app/android/app/src/main/java/com/oest/inspekcje/PdfPodgladActivity.java
+index 81faa4d..134f908 100644
+--- a/app/android/app/src/main/java/com/oest/inspekcje/PdfPodgladActivity.java
++++ b/app/android/app/src/main/java/com/oest/inspekcje/PdfPodgladActivity.java
+@@ -14,10 +14,11 @@ import java.io.FileOutputStream;
+ // Podgląd PDF w apce (Grzegorz 27/11/2026: „tylko podgląd, żeby mógł powiększać”): strony z wbudowanego w Androida PdfRenderer
+ // jako obrazki w WebView z powiększaniem palcami. Bez wyboru zewnętrznej aplikacji. Wstecz zamyka. Nic nie wysyła i nie zapisuje poza cache.
+ public class PdfPodgladActivity extends Activity {
+     static final String PLIK = "plik";
+     static final int SZER = 1400; // px strony: ostre przy powiększeniu, bez nadmiaru pamięci
++    static final int MAX_WYS = 4 * SZER; // sufit wysokości bitmapy: strona o skrajnej proporcji nie zabierze pamięci (≈30 MB przy SZER=1400)
+     private WebView web;
+ 
+     @Override protected void onCreate(Bundle b) {
+         super.onCreate(b);
+         web = new WebView(this);
+@@ -48,11 +49,13 @@ public class PdfPodgladActivity extends Activity {
+             + "<style>body{margin:0;background:#111}img{display:block;width:100%;height:auto;margin:0 0 8px;background:#fff}</style></head><body>");
+         try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY); PdfRenderer r = new PdfRenderer(fd)) {
+             for (int i = 0; i < r.getPageCount(); i++) {
+                 try (PdfRenderer.Page p = r.openPage(i)) {
+                     int h = Math.max(1, Math.round(SZER * (float) p.getHeight() / p.getWidth()));
+-                    Bitmap bm = Bitmap.createBitmap(SZER, h, Bitmap.Config.ARGB_8888);
++                    int w = SZER;
++                    if (h > MAX_WYS) { h = MAX_WYS; w = Math.max(1, Math.round(h * p.getWidth() / (float) p.getHeight())); } // proporcja zostaje, skala maleje
++                    Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                     bm.eraseColor(Color.WHITE);
+                     p.render(bm, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                     File out = new File(pdf.getParentFile(), "strona-" + (i + 1) + ".jpg");
+                     try (FileOutputStream o = new FileOutputStream(out)) { bm.compress(Bitmap.CompressFormat.JPEG, 88, o); }
+                     bm.recycle();

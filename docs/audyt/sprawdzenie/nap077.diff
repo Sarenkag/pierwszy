@@ -1,0 +1,28 @@
+Task nap077 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/szkielet/src/ekrany/MojeRaporty.vue b/moduly/szkielet/src/ekrany/MojeRaporty.vue
+index a3adfdf..814740e 100644
+--- a/moduly/szkielet/src/ekrany/MojeRaporty.vue
++++ b/moduly/szkielet/src/ekrany/MojeRaporty.vue
+@@ -35,19 +35,20 @@ const props = defineProps({ T: Function, wersja: Number });
+ const S = window.OESTSettingsUI;
+ const R = window.OESTRaportyUI;
+ const szuk = ref(R.szukanie());
+ const budynki = computed(() => (props.wersja, R.budynki()));
+ const odzyskane = ref([]), raporty = ref([]), pusto = ref('');
++const blad = e => (window.OESTBledy ? window.OESTBledy.text(e) : e.message);
+ 
+ 
+ // lista i licznik z modułu raportów – także po zmianie języka i po każdej zmianie archiwum
+ function lista() { R.lista().then(d => { if (d.aktualne === false) return; odzyskane.value = d.odzyskane; raporty.value = d.raporty; pusto.value = d.pusto; }); }
+ function rysuj() { lista(); }
+ function szukaj(o) { R.szukaj(o); szuk.value = R.szukanie(); lista(); } // szukanie to nie zmiana ustawień (bez „niezapisanych zmian”)
+ async function pokaz(id) {
+   let p;
+-  try { p = await R.podglad(id); } catch (e) { await window.OESTOkna.pytaj({ tytul: props.T('Nie pobrano raportu', 'Report download failed'), tresc: window.OESTBledy.text(e), tylkoOk: true }); return; }
++  try { p = await R.podglad(id); } catch (e) { await window.OESTOkna.pytaj({ tytul: props.T('Nie pobrano raportu', 'Report download failed'), tresc: blad(e), tylkoOk: true }); return; }
+   if (!p) return;
+   id = p.id;
+   let w;
+   try { w = await window.OESTOkna.okno({ tytul: p.tytul, komponent: RaportPodglad, wlasciwosci: { p }, ok: p.ok, anuluj: p.anuluj, karta: true }); } finally { p.zwolnij(); }
+   await R.wynik(id, w);

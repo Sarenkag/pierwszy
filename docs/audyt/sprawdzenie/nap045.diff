@@ -1,0 +1,55 @@
+Task nap045 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap045.test.cjs b/app/tests/nap045.test.cjs
+new file mode 100644
+index 0000000..f9eb2cb
+--- /dev/null
++++ b/app/tests/nap045.test.cjs
+@@ -0,0 +1,17 @@
++// nap045: test spójności adnotacji z kodem w app/www/reactive-kreator.js – FIXED zawiera 17 kluczy kodujących dokładnie 13 zatwierdzonych unikalnych zdań, a 4 duble par czasowników dzierżą ten sam tekst
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const K=require('../www/reactive-kreator.js');
++
++test('FIXED: 17 kluczy zapisuje dokładnie 13 unikalnych zatwierdzonych zdań',()=>{
++  const teksty=Object.values(K.FIXED);
++  assert.equal(Object.keys(K.FIXED).length,17,'FIXED ma 17 kluczy (TYP:pozycja)');
++  assert.equal(new Set(teksty).size,13,'17 kluczy koduje dokładnie 13 unikalnych zdań zgłoszonych do zatwierdzenia');
++});
++test('FIXED: para dubli dzierży ten sam tekst co klucz macierzysty',()=>{
++  assert.equal(K.FIXED['INSTALL:wall cabinet'],K.FIXED['INSTALL:wall box'],'wall box i wall cabinet mają ten sam tekst');
++  assert.equal(K.FIXED['REPAIR:maglock'],K.FIXED['ADJUST:maglock'],'maglock: REPAIR i ADJUST dzierżą ten sam tekst');
++  assert.equal(K.FIXED['ADJUST:self-closing door'],K.FIXED['ADJUST:closer'],'closer i self-closing door mają ten sam tekst');
++  assert.equal(K.FIXED['TRANSPORT:heavy item'],K.FIXED['MOVE:heavy item'],'heavy item: MOVE i TRANSPORT dzierżą ten sam tekst');
++  for(const k of ['INSTALL:wall box','ADJUST:maglock','REPAIR:maglock','ADJUST:closer','MOVE:heavy item','TRANSPORT:heavy item'])assert.ok(K.FIXED[k],'klucz '+k+' nadal istnieje');
++});
+\ No newline at end of file
+diff --git a/app/www/reactive-kreator.js b/app/www/reactive-kreator.js
+index d1bf79a..005a77f 100644
+--- a/app/www/reactive-kreator.js
++++ b/app/www/reactive-kreator.js
+@@ -1,9 +1,10 @@
+ /* i18n-ok-file: nazwy pozycji po angielsku (do Vantify i Job Sheet), etykiety PL obok w danych.
+    Kreator opisu zlecenia Reactive (Grzegorz 18/11/2026 „Tak, ruszaj”, PROD-039): TYP pracy → CO (grupa → pozycje, kilka naraz)
+    → NA CZYM → GDZIE; apka składa po angielsku Summary, Description (Open Vantify) i opis Job Sheet (3 akapity).
+    13 zdań do najczęstszych robót zatwierdził Grzegorz 18/11/2026 17:02 („Jest ok”) – nie zmieniać bez jego zgody.
++   W FIXED zapisane jako 17 kluczy = 13 unikalnych zdań; 4 klucze są dublami par czasowników i dzierżą ten sam tekst.
+    Reszta zdań z szablonu typu pracy. Ciężkie: tylko „(approx. 60–100 kg)” / „(approx. over 100 kg)”; nigdy „moved alone”
+    ani sprzętu (przepisy UK manual handling). Moduł czysty (bez DOM); ekran kreatora korzysta z niego, testy też. */
+ (function (root, factory) { const api = factory(); if (typeof module === 'object' && module.exports) module.exports = api; else root.OESTKreator = api; })(typeof window === 'undefined' ? globalThis : window, function () {
+   'use strict';
+   const TYPES = ['REPAIR', 'FIX', 'HANG', 'TRANSPORT', 'CLEAN', 'ASSEMBLY', 'REPLACE', 'INSTALL', 'ADJUST', 'UNBLOCK', 'INSPECT', 'RESET', 'REMOVE', 'PAINT', 'MOVE', 'LEAK'];
+@@ -27,11 +28,12 @@
+     REMOVE: '{I} removed{on} and area made good.',
+     PAINT: '{I} painted.',
+     MOVE: '{I} moved to the requested location.',
+     LEAK: 'Source of leak at the {i} identified and repaired, checked, no further leaks.'
+   };
+-  /* 13 zdań zatwierdzonych przez Grzegorza 18/11/2026 (klucz: TYP:pozycja; '*' = dowolna pozycja tego typu) */
++  /* 13 zdań zatwierdzonych przez Grzegorza 18/11/2026, zapisanych jako 17 kluczy (4 duble par czasowników dzierżą ten sam tekst)
++     (klucz: TYP:pozycja; '*' = dowolna pozycja tego typu) */
+   const FIXED = {
+     'HANG:coat hooks': 'Coat hooks fixed to the door, evenly spaced and checked secure.',
+     'HANG:LED strip': 'LED strip refitted and secured, tested and working correctly.',
+     'INSTALL:wall box': 'Wall cabinet installed with suitable fixings, levelled and checked secure.',
+     'INSTALL:wall cabinet': 'Wall cabinet installed with suitable fixings, levelled and checked secure.',

@@ -1,0 +1,19 @@
+Task nap067 by Qwen (shared queue, checks green)
+
+diff --git a/inspekcje/i-szkic.js b/inspekcje/i-szkic.js
+index 8f2188d..84d74b5 100644
+--- a/inspekcje/i-szkic.js
++++ b/inspekcje/i-szkic.js
+@@ -104,11 +104,11 @@
+     Promise.all(list.map(function (sp) { return photoFromSaved(sp).then(function (p) { if (sp.tap != null) p.tap = sp.tap; return p; }, function () { return { failed: sp }; }); })).then(function (ps) {
+       var ok = ps.filter(function (p) { return !p.failed; });
+       if (my !== restoring || tok !== formSeq) { ok.forEach(function (p) { URL.revokeObjectURL(p.url); }); return; }
+       keptSaved = ps.filter(function (p) { return p.failed; }).map(function (p) { return p.failed; });
+       photos = ok.concat(photos); restoring = 0; renderPhotos(); updateFormHint();
+-      $("formHint").textContent = window.OESTT("Wczytano zapisaną inspekcję (", "Saved inspection loaded (") + ok.length + " zdj.)." + (keptSaved.length ? window.OESTT(" Nie udało się pokazać ", " Could not show ") + keptSaved.length + window.OESTT(" zdjęć — zostają w zapisie.", " photos — they stay in the save.") : "");
++      $("formHint").textContent = window.OESTT("Wczytano zapisaną inspekcję (", "Saved inspection loaded (") + ok.length + window.OESTT(" zdj.", " photos") + ")." + (keptSaved.length ? window.OESTT(" Nie udało się pokazać ", " Could not show ") + keptSaved.length + window.OESTT(" zdjęć — zostają w zapisie.", " photos — they stay in the save.") : "");
+     });
+   }
+   // zmiany w formularzu: kliknięcia (Yes/No, tydzień, przełączniki), wpisywanie, wybór daty
+   // ręczne „Nie rozpoczęta” (07/11): dotknięcie, które coś w inspekcji zmieniło (odcisk przed / po), albo wpis = W trakcie
+   var sigBefore = null;

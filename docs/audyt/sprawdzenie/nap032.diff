@@ -1,0 +1,46 @@
+Task nap032 by Qwen (shared queue, checks green)
+
+diff --git a/inspekcje/i-checklista.js b/inspekcje/i-checklista.js
+index cc04e0f..4d8cf2a 100644
+--- a/inspekcje/i-checklista.js
++++ b/inspekcje/i-checklista.js
+@@ -64,11 +64,13 @@
+   $("faults").addEventListener("change", function (e) {
+     var b = e.target.closest("ion-checkbox[data-f]"); if (!b) return;
+     setFault(b.getAttribute("data-f"), b.checked);
+   });
+   function setFault(id, on) {
+-    var f = FAULTS.filter(function (x) { return x.id === id; })[0], i = checkIdx(f.key);
++    var f = FAULTS.filter(function (x) { return x.id === id; })[0];
++    if (!f) return; // id nie znane w FAULTS: nic nie zmieniamy, apka nie wywrotka
++    var i = checkIdx(f.key);
+     faultsOn[f.id] = on;
+     if (i >= 0) {
+       if (faultsOn[f.id]) { states[i] = "fail"; override[i] = f.en; }
+       else {
+         // inna aktywna usterka z tym samym punktem trzyma go dalej na ✗
+@@ -83,20 +85,23 @@
+   }
+   // usterki bez pasującego punktu checklisty idą jako osobne zdania
+   function extraFaults(notes) {
+     return RD.usterkiDla(cur.type).filter(function (f) { return faultsOn[f.id] && checkIdx(f.key) < 0 && (notes || !f.note); }).map(function (f) { return f.en; });
+   }
++  var ovRecznie = false; // Overall wybrany przez człowieka: automat go nie nadpisuje
++  ["change", "ionChange", "ionValueChange"].forEach(function (ev) { $("ov").addEventListener(ev, function () { ovRecznie = true; }); });
+   $("allOk").addEventListener("click", function () {
+-    states = states.map(function (s) { return s === "na" ? "na" : "ok"; }); override = {}; rsel = {}; susN = {};
++    states = states.map(function (s) { return s === "na" ? "na" : "ok"; }); override = {}; rsel = {}; susN = {}; ovRecznie = false;
+     FAULTS.forEach(function (f) { if (checkIdx(f.key) >= 0) faultsOn[f.id] = false; });
+     renderChecks(); renderFaults(); suggestOverall(); updateFormHint();
+   });
+   function failCount() {
+     if (cur.type.ask) return askFinds().filter(function (x) { return !x.note; }).length;
+     return states.filter(function (s) { return s === "fail"; }).length + extraFaults().length;
+   }
+   function suggestOverall() {
++    if (ovRecznie) return;
+     var fails = failCount();
+     if (fails && radio("ov") === "Satisfactory") $("ov").value = "Requires attention";
+     if (!fails && radio("ov") === "Requires attention") $("ov").value = "Satisfactory";
+   }
+ 
