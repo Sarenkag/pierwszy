@@ -14,6 +14,7 @@
 var BOT = (function () {
   var API = "https://savillsuk-api.cafm.vantify.com", SITE = 6324, FROM = "savillsuk.cafm@vantify.com";
   var JOB_SHEET = "/documenttypes/1", KLUCZ = "OEST_BOT_STAN";
+  var DT_JOB_SHEET = new RegExp(JOB_SHEET + "$");
   var KROKI = [30, 60, 120, 240, 720]; // minuty między próbami przy awarii Vantify (po 4 h już tylko 2× na dobę)
   var CZEKA = 60, MAX = 10, MIN = 60e3, DZIEN = 864e5;
   var SZUKAJ = "from:" + FROM + ' subject:"Your issue has been assigned" newer_than:30d';
@@ -27,7 +28,7 @@ var BOT = (function () {
     var nazwa = [f.title, f.filename, f.name].filter(function (x) { return typeof x === "string" && x; });
     if (!nazwa.some(function (n) { return /^JOB SHEET\b/i.test(n.trim()) && maNr(n, nr); })) return false;
     var dt = f._links && f._links.documentType && (f._links.documentType.href || f._links.documentType);
-    if (typeof dt === "string" && dt && !/\/documenttypes\/1$/.test(dt)) return false;
+    if (typeof dt === "string" && dt && !DT_JOB_SHEET.test(dt)) return false;
     var typ = [f.type, f.mimeType, f.contentType, f.mime].filter(function (x) { return typeof x === "string" && x; });
     if (typ.length && !typ.some(function (t) { return /pdf/i.test(t); })) return false;
     if (typeof f.filename === "string" && f.filename && !/\.pdf$/i.test(f.filename)) return false;
@@ -103,11 +104,14 @@ var BOT = (function () {
           if (why) throw blad("odmowa", 0, why === "state" ? POWOD.state + " przez dobę" : POWOD[why] || why);
           krok = "lista plików";
           var fl = job._links.files && (job._links.files.href || job._links.files), jest = fl ? lista(v("GET", sciezka(fl))).filter(function (f) { return jestJobSheet(f, nr); })[0] : null;
-          if (!jest && !dysk) { log("#" + nr + ": zatwierdzone, ale Job Sheetu nie ma ani w Vantify, ani na Dysku – czekam."); if (!env.dry) { z.next = now + CZEKA * MIN; zmiana = true; } return; }
-          var skad = jest ? "Job Sheet już w Vantify (" + (jest.title || jest.filename) + ") – Complete bez nowego pliku" : "Job Sheet z Dysku (" + dysk.name + ") – Complete z tym PDF";
+          if (!jest && !z.wyslane && !dysk) { log("#" + nr + ": zatwierdzone, ale Job Sheetu nie ma ani w Vantify, ani na Dysku – czekam."); if (!env.dry) { z.next = now + CZEKA * MIN; zmiana = true; } return; }
+          var skad = jest ? "Job Sheet już w Vantify (" + (jest.title || jest.filename) + ") – Complete bez nowego pliku" : z.wyslane ? "Job Sheet już wysłany do Vantify – Complete z tym PDF" : "Job Sheet z Dysku (" + dysk.name + ") – Complete z tym PDF";
           if (env.dry) { log("#" + nr + " [próba, nic nie wysłano]: " + (job._links.commence ? "Commence + " : "") + "Complete. " + skad + "."); return; }
           var d = A.docDate(new Date(now)), d0 = new Date(d.getTime() - MIN), plik = null;
-          if (!jest) { krok = "wysyłka Job Sheetu"; plik = wyslij(dysk); }
+          if (!jest) {
+            if (z.wyslane) plik = z.wyslane; // Job Sheet wysłany w poprzednim przebiegu – bez duplikatu
+            else { krok = "wysyłka Job Sheetu"; plik = wyslij(dysk); if (!env.dry) { z.wyslane = plik; zmiana = true; } }
+          }
           if (job._links.commence) { krok = "Commence"; v("POST", "/sites/" + SITE + "/jobs/" + nr + "/workflow/operation/commence", A.commence(A.built("commence"), { date: d0 })); }
           krok = "Complete";
           v("POST", "/sites/" + SITE + "/jobs/" + nr + "/workflow/operation/complete", A.complete(A.built("complete", { docType: JOB_SHEET }), { date: d, files: plik ? [plik] : [] }));
@@ -123,7 +127,8 @@ var BOT = (function () {
       });
       if (ok && s.przerwa && !env.dry) { delete s.przerwa; zmiana = true; log("Vantify znowu odpowiada."); }
     } catch (e) {
-      if (!e || (e.kind !== "awaria" && e.kind !== "login")) throw e;
+      // Nieoczekiwany błąd: zapisz stan (np. zapamiętany Job Sheet), inaczej ponowna próba wyśle plik drugi raz
+      if (!e || (e.kind !== "awaria" && e.kind !== "login")) { zapisz(); throw e; }
       log((e.kind === "login" ? "Logowanie do Vantify: " : "Awaria Vantify: ") + (e.code ? "http" + e.code + " " : "brak połączenia ") + "(" + e.msg + ")");
       if (!env.dry) {
         var n = s.przerwa ? s.przerwa.n + 1 : 0;
@@ -133,7 +138,8 @@ var BOT = (function () {
       }
     }
     return koniec();
-    function koniec() { if (zmiana && !env.dry) env.props.set(KLUCZ, JSON.stringify(s)); return raport; }
+    function zapisz() { if (zmiana && !env.dry) env.props.set(KLUCZ, JSON.stringify(s)); }
+    function koniec() { zapisz(); return raport; }
   }
 
   // ---------- Apps Script: usługi Google ----------
