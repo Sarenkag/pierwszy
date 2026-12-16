@@ -29,6 +29,162 @@
     },
     {
       "file": "app/tests/notatki-glos.test.cjs"
+    },
+    {
+      "file": "app/tests/backup-odtworz.test.cjs"
+    },
+    {
+      "file": "app/tests/kolejka-odpornosc.test.cjs"
+    },
+    {
+      "file": "app/tests/nap002.test.cjs"
+    },
+    {
+      "file": "app/tests/nap003.test.cjs"
+    },
+    {
+      "file": "app/tests/nap005.test.cjs"
+    },
+    {
+      "file": "app/tests/nap008.test.cjs"
+    },
+    {
+      "file": "app/tests/nap009.test.cjs"
+    },
+    {
+      "file": "app/tests/nap010.test.cjs"
+    },
+    {
+      "file": "app/tests/nap011.test.cjs"
+    },
+    {
+      "file": "app/tests/nap013.test.cjs"
+    },
+    {
+      "file": "app/tests/nap015.test.cjs"
+    },
+    {
+      "file": "app/tests/nap021.test.cjs"
+    },
+    {
+      "file": "app/tests/nap023.test.cjs"
+    },
+    {
+      "file": "app/tests/nap024.test.cjs"
+    },
+    {
+      "file": "app/tests/nap025.test.cjs"
+    },
+    {
+      "file": "app/tests/nap026.test.cjs"
+    },
+    {
+      "file": "app/tests/nap027.test.cjs"
+    },
+    {
+      "file": "app/tests/nap033.test.cjs"
+    },
+    {
+      "file": "app/tests/nap034.test.cjs"
+    },
+    {
+      "file": "app/tests/nap037.test.cjs"
+    },
+    {
+      "file": "app/tests/nap038.test.cjs"
+    },
+    {
+      "file": "app/tests/nap041.test.cjs"
+    },
+    {
+      "file": "app/tests/nap044.test.cjs"
+    },
+    {
+      "file": "app/tests/nap045.test.cjs"
+    },
+    {
+      "file": "app/tests/nap046.test.cjs"
+    },
+    {
+      "file": "app/tests/nap051.test.cjs"
+    },
+    {
+      "file": "app/tests/nap052.test.cjs"
+    },
+    {
+      "file": "app/tests/nap053.test.cjs"
+    },
+    {
+      "file": "app/tests/nap054.test.cjs"
+    },
+    {
+      "file": "app/tests/nap055.test.cjs"
+    },
+    {
+      "file": "app/tests/nap056.test.cjs"
+    },
+    {
+      "file": "app/tests/nap057.test.cjs"
+    },
+    {
+      "file": "app/tests/nap058.test.cjs"
+    },
+    {
+      "file": "app/tests/nap062.test.cjs"
+    },
+    {
+      "file": "app/tests/nap063.test.cjs"
+    },
+    {
+      "file": "app/tests/nap070.test.cjs"
+    },
+    {
+      "file": "app/tests/nap071.test.cjs"
+    },
+    {
+      "file": "app/tests/nap072.test.cjs"
+    },
+    {
+      "file": "app/tests/nap073.test.cjs"
+    },
+    {
+      "file": "app/tests/nap074.test.cjs"
+    },
+    {
+      "file": "app/tests/nap075.test.cjs"
+    },
+    {
+      "file": "app/tests/nap083.test.cjs"
+    },
+    {
+      "file": "app/tests/nap090.test.cjs"
+    },
+    {
+      "file": "app/tests/nap091.test.cjs"
+    },
+    {
+      "file": "app/tests/nap093.test.cjs"
+    },
+    {
+      "file": "app/tests/nap094.test.cjs"
+    },
+    {
+      "file": "app/tests/nap095.test.cjs"
+    },
+    {
+      "file": "app/tests/nap097.test.cjs"
+    },
+    {
+      "file": "app/tests/nap098.test.cjs"
+    },
+    {
+      "file": "app/tests/puste-catch.test.cjs"
+    },
+    {
+      "file": "app/tests/scal-wygrywa.test.cjs"
+    },
+    {
+      "file": "app/tests/synchronizacja.test.cjs"
     }
   ],
   "browser": [],
