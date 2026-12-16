@@ -63,6 +63,25 @@ function zHtml(html) {
   return { kod: bezKomentarzy(skrypty), znaczniki };
 }
 
+// Reguły CSS z wiedzą o regułach @: @media/@supports/@layer/@container/@scope owijają inne reguły
+// (sprawdzane w środku); inne reguły @ z blokiem (@keyframes, @font-face…) nie są regułami stylu –
+// tak jak krok klatkowania (@keyframes: 0%, 100%) – i nie są sprawdzane.
+function regulyCss(css) {
+  const out = [];
+  let od = 0, i = 0;
+  while (i < css.length) {
+    if (css[i] !== '{') { i++; continue; }
+    const sel = css.slice(od, i).trim().replace(/\s+/g, ' ');
+    let g = 1, j = i + 1;
+    while (j < css.length && g > 0) { if (css[j] === '{') g++; else if (css[j] === '}' && --g === 0) break; j++; }
+    const wnetrze = css.slice(i + 1, j);
+    if (/^@(media|supports|layer|container|scope)\b/.test(sel)) out.push(...regulyCss(wnetrze));
+    else if (!sel.startsWith('@')) out.push({ sel, cialo: wnetrze });
+    i = j + 1; od = i;
+  }
+  return out;
+}
+
 // Części strony inspekcji (docs/podzial-modulow.md, zgoda Grzegorza 22/11/2026): treść części, które ładuje inspekcje/index.html,
 // jest wstawiana w miejsce ich <script src>/<link> (quality/strona-inspekcji.cjs) i sprawdzana jako ta strona, w kolejności ładowania.
 const { strona } = require('./strona-inspekcji.cjs');
@@ -73,6 +92,10 @@ function pliki(www) {
   walk('');
   return out.sort();
 }
+
+// Korzeń drzewa sprawdzanego: w repo www = app/www a źródła szkieletu dwa poziomy wyżej; w próbce testowej bramki
+// wszystko jest w jednym katalogu – wtedy korzeniem jest samo www.
+function rootOest(www) { return fs.existsSync(path.resolve(www, '../../moduly/szkielet/src')) ? path.resolve(www, '../..') : www; }
 
 function analyse(www, opts) {
   const v = new Map(), add = (id, rule, detail, extra) => { if (!v.has(id)) v.set(id, { id, rule, detail, ...extra }); };
@@ -121,7 +144,7 @@ function analyse(www, opts) {
     for (const s of new Set(sekcje.filter((x, i) => sekcje.indexOf(x) !== i))) add('EKRANY|sekcja-podwojna|' + s, 'EKRANY', `index.html: sekcja #${s} występuje ${sekcje.filter(x => x === s).length}× (apka pokazałaby je naraz).`);
     for (const s of sekcje) if (!pudelka.has(s)) add('EKRANY|sekcja-bez-wpisu|' + s, 'EKRANY', `index.html: sekcja #${s} nie ma wpisu w ekrany.json.`);
     // ekran na Ionic + Vue (moduly/szkielet/src/ekrany/index.js) nie ma sekcji w index.html – rysuje go rama; pudełko bez sekcji tylko dla starych ekranów
-    const idxVue = (() => { try { return fs.readFileSync(path.resolve(www, '../../moduly/szkielet/src/ekrany/index.js'), 'utf8'); } catch (e) { return ''; } })();
+    const idxVue = (() => { try { return fs.readFileSync(path.join(rootOest(www), 'moduly/szkielet/src/ekrany/index.js'), 'utf8'); } catch (e) { return ''; } })();
     const mVue = idxVue.match(/EKRANY_VUE\s*=\s*\{([^}]*)\}/), naVue = new Set(mVue ? [...mVue[1].matchAll(/['"]?([\w/:-]+)['"]?\s*:/g)].map(x => x[1]) : []);
     for (const p of pudelka) if (!sekcje.includes(p) && [...ids.values()].some(e => e.pudelko === p && !naVue.has(e.id))) add('EKRANY|wpis-bez-sekcji|' + p, 'EKRANY', `ekrany.json: pudełko #${p} nie istnieje w index.html.`);
     // strzałka ‹ wpisana w sekcję index.html: data-go = rodzic ekranu tej sekcji (ekran z id równym nazwie sekcji)
@@ -223,15 +246,15 @@ const POLA = new Set(['ion-input', 'ion-select', 'ion-textarea', 'ion-datetime-b
 const POLE_INNE = new Set(['ion-radio-group', 'ion-radio', 'ion-picker', 'ion-picker-column', 'ion-picker-column-option', 'ion-segment', 'ion-segment-button', 'ion-range', 'ion-input-otp']);
 const IONIC_TAGI = new Set(['template', 'component', 'div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'img', 'slot', 'strong', 'b', 'small', 'br']);
 function ionic(www, src, add, czesci) {
-  // repo: www = app/www, źródła szkieletu dwa poziomy wyżej; próbka testowa bramki: wszystko w jednym katalogu
-  const ROOT = fs.existsSync(path.resolve(www, '../../moduly/szkielet/src')) ? path.resolve(www, '../..') : www, SZK = path.join(ROOT, 'moduly/szkielet/src');
+  const ROOT = rootOest(www), SZK = path.join(ROOT, 'moduly/szkielet/src');
   const czytaj = f => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return null; } };
   const plikW = path.join(ROOT, 'quality/wyjatki-ionic.json'), txtW = czytaj(plikW);
   let wyj = [];
   if (txtW) { try { wyj = JSON.parse(txtW).wyjatki || []; } catch (e) { add('IONIC|wyjatki-zly-json', 'IONIC', 'quality/wyjatki-ionic.json to nie poprawny JSON: ' + e.message); } }
   for (const x of wyj) if (!x || !x.co || !(Array.isArray(x.co) ? x.co : [x.co]).length || !String(x.powod || '').trim() || !/^cmsg_[A-Za-z0-9]{20,}$/.test(String(x.zgoda || '')))
     add('IONIC|wyjatek-bez-zgody|' + (x && x.co), 'IONIC', `quality/wyjatki-ionic.json: wyjątek „${x && x.co}” bez powodu albo bez id pisemnego „tak” Grzegorza (cmsg_…).`);
-  const wolno = co => wyj.some(x => x && [].concat(x.co).includes(co) && /^cmsg_/.test(String(x.zgoda || '')) && String(x.powod || '').trim());
+  // wyjątek z plikiem (plik) działa tylko na ten plik; bez pliku – na wszystkie pliki
+  const wolno = (co, plik) => wyj.some(x => x && [].concat(x.co).includes(co) && /^cmsg_/.test(String(x.zgoda || '')) && String(x.powod || '').trim() && (!x.plik || String(x.plik).split('\\').join('/') === plik));
   // 1. ekrany poza Ionic/Vue (licznik do zera)
   const idx = czytaj(path.join(SZK, 'ekrany/index.js')) || '';
   const m = idx.match(/EKRANY_VUE\s*=\s*\{([^}]*)\}/), vue = new Set(m ? [...m[1].matchAll(/['"]?([\w/:-]+)['"]?\s*:/g)].map(x => x[1]) : []);
@@ -244,7 +267,7 @@ function ionic(www, src, add, czesci) {
     add('IONIC|strona|inspekcje/index.html', 'IONIC', 'Strona inspekcji jest jeszcze poza ramą Ionic/Vue (tylko Wstecz i okienka ze szkieletu).', { punkt: 'Ionic', usuwa: 'przeniesienie inspekcji' });
   // 2. ekrany Vue i rama: tylko komponenty Ionic
   const vuePliki = [];
-  const walk = d => { for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else vuePliki.push(f); } };
+  const walk = d => { for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') walk(f); } else vuePliki.push(f); } };
   walk(SZK);
   // klocki, których szablon to w całości jeden <ion-item> (np. czesci/PoleDaty.vue): pole włożone w taki klocek (slot) jest na ekranie
   // w ion-item, więc „pole poza ion-item” liczy taki klocek jak ion-item (Grzegorz 25.11.2026). Lista z samych plików, bez ręcznych wpisów.
@@ -261,10 +284,10 @@ function ionic(www, src, add, czesci) {
       const bez = t.replace(/<!--[\s\S]*?-->/g, '');
       for (const g of bez.matchAll(/<([a-z][\w-]*)\b([^>]*)>/g)) {
         const tag = g[1], atr = g[2];
-        if (!tag.startsWith('ion-') && !IONIC_TAGI.has(tag) && !wolno('element:' + tag)) add(`IONIC|wlasny-element|${rel}|${tag}`, 'IONIC', `${rel}: własny element <${tag}> zamiast komponentu Ionic.`);
+        if (!tag.startsWith('ion-') && !IONIC_TAGI.has(tag) && !wolno('element:' + tag, rel)) add(`IONIC|wlasny-element|${rel}|${tag}`, 'IONIC', `${rel}: własny element <${tag}> zamiast komponentu Ionic.`);
         if (/(^|\s):?style\s*=/.test(atr)) add(`IONIC|style|${rel}`, 'IONIC', `${rel}: atrybut style= (wygląd tylko z Ionic i zmiennych motywu).`);
         const kl = (atr.match(/(?:^|\s)class\s*=\s*"([^"]*)"/) || [])[1];
-        for (const k of (kl || '').split(/\s+/).filter(Boolean)) if (!k.startsWith('ion-') && !wolno('klasa:' + k)) add(`IONIC|wlasna-klasa|${rel}|${k}`, 'IONIC', `${rel}: własna klasa „${k}” (dozwolone klasy Ionic ion-* albo wyjątek z „tak” Grzegorza).`);
+        for (const k of (kl || '').split(/\s+/).filter(Boolean)) if (!k.startsWith('ion-') && !wolno('klasa:' + k, rel)) add(`IONIC|wlasna-klasa|${rel}|${k}`, 'IONIC', `${rel}: własna klasa „${k}” (dozwolone klasy Ionic ion-* albo wyjątek z „tak” Grzegorza).`);
       }
       // pola formularza (Grzegorz 21/11: „4 listy, każda inna”): jeden sposób na każdy rodzaj pola, zawsze w ion-item (ten sam wygląd).
       // Wybór z listy = ion-select (bez dodatkowego przycisku „Wybierz z listy”), data/godzina = ion-datetime-button + ion-datetime w ion-modal.
@@ -273,7 +296,7 @@ function ionic(www, src, add, czesci) {
       for (const g of bez.matchAll(/<(\/?)([A-Za-z][\w-]*)\b((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/g)) {
         const zamk = g[1] === '/', tag = g[2], sam = g[4] === '/' || /^(img|br|input)$/.test(tag);
         if (zamk) { const i = stos.lastIndexOf(tag); if (i >= 0) stos.length = i; continue; }
-        if (POLE_INNE.has(tag) && !wolno('element:' + tag)) add(`IONIC|pole-inne|${rel}|${tag}`, 'IONIC', `${rel}: <${tag}> – wybór z listy tylko przez ion-select, data przez ion-datetime-button (jeden sposób w całej apce).`);
+        if (POLE_INNE.has(tag) && !wolno('element:' + tag, rel)) add(`IONIC|pole-inne|${rel}|${tag}`, 'IONIC', `${rel}: <${tag}> – wybór z listy tylko przez ion-select, data przez ion-datetime-button (jeden sposób w całej apce).`);
         if (POLA.has(tag) && !wItem(stos)) add(`IONIC|pole-poza-item|${rel}|${tag}`, 'IONIC', `${rel}: <${tag}> poza ion-item – każde pole w ion-item, żeby wszystkie wyglądały tak samo.`);
         if (tag === 'ion-datetime' && !stos.includes('ion-modal')) add(`IONIC|data-poza-modal|${rel}`, 'IONIC', `${rel}: <ion-datetime> poza ion-modal – data tylko przez ion-datetime-button (ten sam wygląd co inne pola).`);
         if (!sam) stos.push(tag);
@@ -282,10 +305,9 @@ function ionic(www, src, add, czesci) {
     }
     if (f.endsWith('.css')) {
       const css = c.replace(/\/\*[\s\S]*?\*\//g, '');
-      for (const r of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const sel = r[1].trim().replace(/\s+/g, ' '), cialo = r[2];
+      for (const { sel, cialo } of regulyCss(css)) {
         const tylkoZmienne = cialo.split(';').map(x => x.trim()).filter(Boolean).every(x => x.startsWith('--')); // zmienne motywu (Ionic: --ion-*, --background…)
-        if (!tylkoZmienne && !wolno('css:' + sel)) add(`IONIC|css|${rel}|${sel}`, 'IONIC', `${rel}: własna reguła CSS „${sel}” (w szkielecie tylko zmienne motywu w :root; reszta tylko z wyjątkiem z „tak” Grzegorza).`);
+        if (!tylkoZmienne && !wolno('css:' + sel, rel)) add(`IONIC|css|${rel}|${sel}`, 'IONIC', `${rel}: własna reguła CSS „${sel}” (w szkielecie tylko zmienne motywu w :root; reszta tylko z wyjątkiem z „tak” Grzegorza).`);
       }
     }
   }
