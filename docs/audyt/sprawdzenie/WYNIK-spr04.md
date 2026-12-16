@@ -1,0 +1,20 @@
+nap034 — app/www/zdjecia-ui.js:30 — FIXED — errText no longer maps every TypeError to "Brak internetu albo za słaby sygnał"; TypeError now falls through to OESTBledy/generic text.
+nap034 — app/www/zdjecia-ui.js:109–110 — FIXED — the busy poll is capped at 20×500 ms (10 s) and ends with a visible "Trwa wysyłka zdjęć na Dysk" message instead of five minutes of silent waiting.
+nap034 — app/www/zdjecia-ui.js:7,85 — FIXED — a missing photos module now toasts a visible error instead of returning silently, and pasek()/zapisz() guard NaN limits (0% bar, current value kept).
+nap034 — app/www/zdjecia-ui.js:112–116 — FIXED — the local record is removed before the Drive file, so no stale driveId remains; a failed Drive delete reports that the file stayed on Drive.
+nap035 — inspekcje/i-serwer.js:14–21 — PARTLY — the https-only URL check is added in i-serwer.js, but the finding also names i-rdzen.js:58–63, which this diff does not touch.
+nap035 — inspekcje/i-serwer.js:55–58 — FIXED — OESTModel.ready() has a .catch that hides the button, clears mdReady and shows the failure in trHint.
+nap035 — inspekcje/i-serwer.js:43 — FIXED — the two identical ternary branches collapse to a single OESTT("Tłumaczę…") call.
+nap037 — moduly/notatki/notatki.js:361 — FIXED — the notes-window chains (list refresh, delete action, playback, draft restore) all get .catch(blad), which clears the list and shows the error instead of leaving an unhandled rejection.
+nap037 — moduly/notatki/notatki.js:84–88 — FIXED — remove() deletes the note record first and the audio blobs second, so a second-step failure leaves an orphan recording, not a note without sound.
+nap038 — moduly/nowosci/nowosci.js:78 — FIXED — a failed channel stays null until the cache restore instead of being rewritten to [], so saved items survive a transient fetch error.
+nap039 — moduly/szkielet/src/ekrany/Czat.vue:51,61,63 — PARTLY — gotowy defaults to false and rozmowa()/nowaRozmowa() run inside try/catch, but the finding also names OpisZdjecia.vue:51,66, which this diff does not touch.
+nap040 — moduly/szkielet/src/ekrany/Ai.vue:127 — FIXED — available is now a ref refreshed inside odswiez(), so the buttons appear after a model download without remounting the screen.
+nap040 — moduly/szkielet/src/ekrany/Ai.vue:104–106 — PARTLY — Ai.vue guards the S/M dereferences with a visible module error, but the finding also names Czat.vue:49, Dysk.vue, Synchronizacja.vue, Vantify.vue, Zdjecia.vue, KalendarzGrafik.vue, Inspekcje.vue, Glowny.vue, Notatki.vue, RozmiarZdjec.vue and Polaczenie.vue, which this diff does not touch.
+nap041 — moduly/wiedza/wiedza.js:355–358 — FIXED — JSON.parse is wrapped in try/catch and a malformed import rejects with WIEDZA_IMPORT_FORMAT through the promise chain instead of throwing synchronously.
+nap041 — moduly/wiedza/wiedza.js:361 — FIXED — csv() prefixes cells starting with = + - @ with an apostrophe so they are not read as spreadsheet formulas.
+nap043 — app/android/app/src/main/java/com/oest/inspekcje/PdfPodgladActivity.java:52–53 — FIXED — page bitmap height is capped at MAX_WYS = 4×SZER with the width scaled to keep the aspect ratio (≈31 MB worst case instead of unbounded height).
+nap044 — app/www/keys-store.js:10 — FIXED — a photo-hash match now also requires a door signature match (zgodneDrzwi), so two different keys sharing one photo file stay separate.
+nap044 — app/www/keys-store.js:18 — FIXED — JSON.parse of the import is wrapped and rejects with KEY_IMPORT_FORMAT instead of leaking a raw SyntaxError.
+nap045 — app/www/reactive-kreator.js:4,32–51 — FIXED — the comments now state that FIXED holds 17 keys encoding 13 unique sentences (4 duplicate verb pairs) and a test locks the counts and the pair texts; no sentence text changed.
+Counts: FIXED 16, PARTLY 3, NOT FIXED 0, BEHAVIOUR CHANGE 0 (19 findings).
