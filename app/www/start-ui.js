@@ -3,7 +3,7 @@
 (function (w) {
   var cfg = { conf: {}, native: false, social: null, seed: function () {}, wejdz: function () {} };
   var ui = { blad: "", pomin: false };
-  function zmiana() { try { w.dispatchEvent(new CustomEvent("oest:start-stan")); } catch (e) {} }
+  function zmiana() { try { w.dispatchEvent(new CustomEvent("oest:start-stan")); } catch (e) {} } // blad-ok: best-effort event dispatch to the screen
   // init(): conf = OEST_CONFIG, native/social = Capacitor, seed = przygotowanie profilu po zalogowaniu, wejdz = przejście na ekran główny
   function init(c) {
     cfg = c;
