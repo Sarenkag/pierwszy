@@ -5,7 +5,7 @@
 | Co | Gdzie |
 |---|---|
 | Skala czcionek (5 stopni), wysokości przycisków, pól, pigułek, zaokrąglenia | `wyglad.css` → `:root` (`--fs-*`, `--h-*`, `--r-*`) |
-| Ruch: wejście ekranu (do przodu z prawej, Wstecz z lewej), karty kolejno, lista po filtrze, okienka rosną z miejsca stuknięcia i zamykają się pomniejszeniem, rozwijane sekcje | `wyglad.js` + `wyglad.css` |
+| Ruch: wejście ekranu (Poświata: wyłania się z lekkiego pomniejszenia i rozjaśnia, przy Wstecz z lekkiego powiększenia), karty kolejno, lista po filtrze, okienka rosną z miejsca stuknięcia i zamykają się pomniejszeniem, rozwijane sekcje | `wyglad.js` + `wyglad.css` |
 | Klocek listy (Inspekcje, Kalendarz, Reactive, grupy DB) | `moduly/klocek` |
 | Kafelek (ekran główny, Ustawienia, Reactive, typy inspekcji) | `moduly/kafelek` |
 | Nagłówek ekranu (Wstecz, tytuł, ikonki, PL/EN) | `moduly/naglowek` |
