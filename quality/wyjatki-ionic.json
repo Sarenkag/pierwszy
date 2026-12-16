@@ -155,7 +155,6 @@
         "css:.oest-rzad",
         "css:.oest-rzad > *",
         "css:.oest-start",
-        "css:===== Ekrany przeniesione z dawnego wyglądu („Szkło i poświata”, app/www/theme.css + settings.css z main): panele, pola, przyciski, Start (Grzegorz, zgoda w quality/wyjatki-ionic.json) ===== */ .oest-ekran ion-card",
         "css:ion-avatar.oest-logo",
         "css:ion-avatar.oest-logo .oest-inicjaly",
         "css:ion-badge.oest-pigulka",
