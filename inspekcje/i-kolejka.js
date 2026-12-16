@@ -35,9 +35,11 @@
       $("prevSub").textContent = d.urzadzenie + " · " + d.data;
       plik(".docx", " " + company); plik(".pdf");
     } else if (d.folder && d.flush) {
-      var ff = d.flush;
+      var ff = d.flush, wyraz = null;
+      // wyrażenie z konfiguracji może być błędne: wtedy pełna nazwa i jawny błąd, nie awaria podglądu (audyt: new RegExp z konfiguracji)
+      if (ff.etykieta) { try { wyraz = new RegExp(ff.etykieta); } catch (e) { say(window.OESTT("Zła etykieta w konfiguracji („", "Bad label pattern in configuration (\"") + ff.etykieta + window.OESTT("”): nazwy kropek są pokazywane w całości.", "\"): tap names are shown in full.")); } }
       widok = { rodzaj: "flush", tytul: ff.title, podpis: (ff.points ? "" : OESTFlush.MONTHS[ff.month] + " " + ff.year + window.OESTT(" · tydzień ", " · week ") + ff.week + " · ") + d.data + " · " + ff.name, stan: d.stan_ogolny,
-        wiersze: ff.taps.map(function (t, ti) { var gh = 0, gname = ""; (ff.groups || []).forEach(function (g, k) { if (gh === ti) gname = ff.daty ? ff.daty[k] : g.name; gh += g.n; }); return { grupa: gname, nazwa: ff.etykieta ? t.name.replace(new RegExp(ff.etykieta), "") : t.name, blad: t.state === "no", wartosc: OESTFlush.LABEL[t.state] || "", uwaga: t.note }; }), // lista tygodnia: grupa = data dnia
+        wiersze: ff.taps.map(function (t, ti) { var gh = 0, gname = ""; (ff.groups || []).forEach(function (g, k) { if (gh === ti) gname = ff.daty ? ff.daty[k] : g.name; gh += g.n; }); return { grupa: gname, nazwa: wyraz ? t.name.replace(wyraz, "") : t.name, blad: t.state === "no", wartosc: OESTFlush.LABEL[t.state] || "", uwaga: t.note }; }), // lista tygodnia: grupa = data dnia
         zdjecia: built.pics.map(function (p) { return { url: p.url, opis: p.tap != null && ff.taps[p.tap] ? ff.taps[p.tap].name : "" }; }) };
       $("prevSub").textContent = d.urzadzenie + " · " + d.data;
       if (!ff.points) plik(".docx", " " + company); plik(".pdf");
