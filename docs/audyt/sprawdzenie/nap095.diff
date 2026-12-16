@@ -1,0 +1,53 @@
+Task nap095 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap095.test.cjs b/app/tests/nap095.test.cjs
+new file mode 100644
+index 0000000..ce851ad
+--- /dev/null
++++ b/app/tests/nap095.test.cjs
+@@ -0,0 +1,24 @@
++// nap095: app/www/vantify-akcje.js – run bez numeru strony nie wysyła zapytania na ukryty numer 6324 (jawny błąd zamiast cichego domyślnego site)
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const AKCJE=require.resolve('../www/vantify-akcje.js');
++const {run}=require(AKCJE);
++
++function httpFake(adresy){
++  return function(m,u){ adresy.push(String(u).split('?')[0]); return Promise.resolve({code:200,text:'{}'}); };
++}
++
++test('run bez numeru strony: jawny błąd, zero zapytań na ukryty numer',async()=>{
++  const adresy=[];
++  const wynik=await run({op:'status',ids:[7]},{},httpFake(adresy));
++  assert.equal(wynik.status,'error');
++  assert.equal(wynik.code,'site');
++  assert.equal(adresy.length,0);
++});
++
++test('run z numerem strony: zapytania idą na numer od wołacza',async()=>{
++  const adresy=[];
++  const wynik=await run({op:'status',ids:[7],site:4242},{},httpFake(adresy));
++  assert.equal(wynik.status,'ok');
++  assert.deepEqual(adresy,['/sites/4242/jobs/7']);
++});
+\ No newline at end of file
+diff --git a/app/www/vantify-akcje.js b/app/www/vantify-akcje.js
+index 632bcc0..dbafd58 100644
+--- a/app/www/vantify-akcje.js
++++ b/app/www/vantify-akcje.js
+@@ -146,12 +146,14 @@
+   // Ekran apki (reactive-vantify.js) woła run(zadanie, wzory, http); http(metoda, adres, treść JSON, formularz pliku) idzie przez
+   // telefon wprost do serwera Vantify (Grzegorz 29/11/2026 „Tak”: bez strony Vantify w tle). Wynik: {status:"ok"|"nowzor"|"differs"|"login"|"error", …}.
+   function run(a, W, http) {
+    return new Promise(function (resolve) {
+     a = a || {}; W = W || {};
+-    var site = a.site || 6324, done = false, out = resolve;
++    var site = a.site, done = false, out = resolve;
+     function end(r) { if (!done) { done = true; out(r); } }
++    // numer strony podaje wołacz (reactive-vantify.js); bez niego nie wiadomo, na którą stronę działać – jawny błąd, nie ukryty numer
++    if (!site) return end({ status: "error", code: "site", msg: "" });
+     // jedno zapytanie przez telefon (VantifyPlugin.request → VantifyApi): wynik {code, text} albo {code:0, error}
+     // form (plik do magazynu Google z polityką Vantify): magazyn odpowiada „303 See Other” z adresem z polityki; telefon (VantifyApi) idzie
+     // za nim jak przeglądarka i bot – bez tego plik jest tylko w Audit Trail, nie w Files (Grzegorz 05/12/2026, #3092862: Files 0)
+     function req(m, u, body, form) {
+       return Promise.resolve().then(function () { return http(m, u, body ? JSON.stringify(body) : null, form || null); }).then(function (r) {

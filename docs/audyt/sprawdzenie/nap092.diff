@@ -1,0 +1,29 @@
+Task nap092 by Qwen (shared queue, checks green)
+
+diff --git a/app/android/app/src/main/java/com/oest/inspekcje/MowaPlugin.kt b/app/android/app/src/main/java/com/oest/inspekcje/MowaPlugin.kt
+index fddf9f9..2f94486 100644
+--- a/app/android/app/src/main/java/com/oest/inspekcje/MowaPlugin.kt
++++ b/app/android/app/src/main/java/com/oest/inspekcje/MowaPlugin.kt
+@@ -27,11 +27,11 @@ class MowaPlugin : Plugin() {
+     /** {data: WAV base64} → {text} */
+     @PluginMethod fun transcribe(call: PluginCall) {
+         val encoded = call.getString("data", "")!!
+         if (encoded.length > MAX_PCM * 2) { call.reject("AUDIO_SIZE"); return }
+         val wav: ByteArray
+-        try { wav = Base64.decode(encoded, Base64.DEFAULT); require(wav.size >= 44 && wav[0] == 'R'.code.toByte() && wav[8] == 'W'.code.toByte()) } catch (e: Throwable) { call.reject("AUDIO_FORMAT"); return }
++        try { wav = Base64.decode(encoded, Base64.DEFAULT); require(wav.size >= 44 && wav.copyOfRange(0, 4).contentEquals(RIFF) && wav.copyOfRange(8, 12).contentEquals(WAVE)) } catch (e: Throwable) { call.reject("AUDIO_FORMAT"); return }
+         val samples = FloatArray((wav.size - 44) / 2)
+         var peak = 0
+         for (i in samples.indices) {
+             val v = ((wav[44 + i * 2].toInt() and 0xff) or (wav[45 + i * 2].toInt() shl 8)).toShort().toInt()
+             if (Math.abs(v) > peak) peak = Math.abs(v)
+@@ -72,7 +72,9 @@ class MowaPlugin : Plugin() {
+ 
+     companion object {
+         const val NAME = "parakeet_tdt_0.6b_pl_5s_i8_stateful.litertlm"
+         private const val RATE = 16000
+         private const val MAX_PCM = RATE * 2 * 120 // 2 min nagrania (limit OESTVoice)
++        private val RIFF = "RIFF".toByteArray()
++        private val WAVE = "WAVE".toByteArray()
+     }
+ }
