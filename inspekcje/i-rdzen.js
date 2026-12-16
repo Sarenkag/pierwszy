@@ -41,7 +41,7 @@
     v: 5, email: "", folder: "",
     pattern: "{urzadzenie} {DD}{MM}{RRRR}",
     site: "One Eastside Tower", insp: "", scope: true, drivePhotos: false,
-    api: "", key: "", auto: true
+    auto: true
   };
   var savedCfg = load("cfg", {});
   var cfg = Object.assign({}, DEFAULTS);
@@ -54,18 +54,7 @@
   }
   // na zdjęciach nic nie dopisujemy (01/11/2026; 25.11.2026: „Daty ma nie być wcale”) – dawne ustawienie znika
   delete cfg.stamp; delete cfg.stampChosen;
-  // Link z Apps Script (linkDoTelefonu): …/inspekcje/#api=…&key=… — zapisuje adres i klucz, potem czyści pasek adresu
-  (function () {
-    var h = new URLSearchParams(location.hash.slice(1));
-    if (h.get("api") && h.get("key")) {
-      cfg.api = h.get("api"); cfg.key = h.get("key"); save("cfg", cfg);
-      window.OESTEkrany.czyscAdres(); // adres zmienia tylko szkielet (moduly/szkielet)
-    }
-  })();
-  var serverTpl = null; // {name, bytes} z Google Drive
-
-  // Tryb: strona z Apps Script (google.script.run) albo z GitHub Pages (fetch do …/exec, działa offline)
-  var IN_GAS = !!(window.google && google.script && google.script.run);
+  delete cfg.api; delete cfg.key; // dawny adres i klucz skryptu Google: droga usunięta 16/12/2026
   var APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
   // ---------- pomocnicze ----------

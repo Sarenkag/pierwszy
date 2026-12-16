@@ -294,12 +294,12 @@
     if (cfg.email) return cfg.email;
     return OESTSender.myEmail(); // adres firmowy obecnego konta (moduly/wysylka; nigdy adres innego konta)
   }
-  // Wysyłka: jedna droga – Gmail z konta (moduly/wysylka, OESTSender). „Udostępnij” Androida i skrypt Apps Script usunięte
+  // Wysyłka: jedna droga – Gmail z konta (moduly/wysylka, OESTSender). „Udostępnij” Androida i dawny skrypt Google usunięte
   // (Grzegorz 25/11/2026: raporty wychodziły same w tle z Gmaila; dwie zapasowe drogi były martwe i rozjeżdżały wysyłkę).
   function sendQueue(manual) {
     return manual || cfg.auto ? OESTSender.run({ login: !!manual, anyNet: !!manual }) : Promise.resolve();
   }
-  window.addEventListener("online", function () { renderTranslate(); refresh(); if (!serverTpl && !(APP && !cfg.api)) loadSetup(); });
+  window.addEventListener("online", function () { renderTranslate(); refresh(); });
   window.addEventListener("offline", function () { renderTranslate(); refresh(); });
   // samoczynna wysyłka (sieć wróciła, powrót do apki, co minutę): moduly/wysylka (OESTSender) – jedno miejsce dla obu stron
 

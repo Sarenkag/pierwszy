@@ -141,7 +141,7 @@
     var t = cur.type, all = devices(t), missing = all.filter(function (d) { return !batch.items[d.code]; });
     resetForm();
     cur.mode = "sum"; cur.formType = t.id; cur.code = t.batch;
-    cur.sumDevs = all; // rejestr zamrożony na czas podsumowania (odświeżenie z Code.gs nie zmieni raportu po potwierdzeniu)
+    cur.sumDevs = all; // rejestr zamrożony na czas podsumowania (zmiana listy urządzeń nie zmieni raportu po potwierdzeniu)
     cur.restOk = !missing.length || await ask(missing.length + window.OESTT(" urządzeń bez zapisu. Policzyć je jako sprawdzone bez uwag?\n\nOK = tak, sprawdziłem wszystkie\nAnuluj = wpisz je jako niesprawdzone", " devices without a save. Count them as checked with no remarks?\n\nOK = yes, I checked them all\nCancel = record them as not checked"));
     var locs = [];
     all.forEach(function (d) { if ((cur.restOk || batch.items[d.code]) && locs.indexOf(d.loc) < 0) locs.push(d.loc); });

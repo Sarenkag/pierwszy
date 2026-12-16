@@ -442,7 +442,7 @@ window.OEST_PPM = {
   // zamknięty termin = Gotowa, w kolejce albo wysłana – JEDNO miejsce tego warunku (ppm.js i ppm-ui.js)
   P.zamknieta = function (r) { return !!r && (r.s === "queued" || r.s === "sent" || r.s === "done"); };
   P.closed = function (t) { return P.zamknieta(P.stage(t)); };
-  // raport faktycznie wyszedł (moduł wysyłki / Apps Script): W kolejce → Wysłana
+  // raport faktycznie wyszedł (moduł wysyłki): W kolejce → Wysłana
   // qid = id raportu w kolejce: inspekcja otwarta po „Wyślij” (s = prog/hold, mail = queued) dostaje ✉ wysłany tylko za swój ostatni raport
   // Potwierdzenie z kolejki dotyczy zwykłego raportu: zapis prosto do telefonu, z pominięciem kopii odzyskanej inspekcji (uwaga Codex #101)
   P.markSent = function (id, qid) {

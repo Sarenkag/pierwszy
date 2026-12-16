@@ -1,49 +1,21 @@
 "use strict";
-// i-serwer.js – serwer Apps Script, tłumaczenie, model, notatki.
+// i-serwer.js – tłumaczenie, model, notatki.
 // Korzysta ze wspólnych nazw całej strony (pliki 2–16 z tabeli w docs/podzial-modulow.md); ładować w kolejności z index.html.
-// Nie ruszać: adresów i nazw funkcji serwera.
-  // ---------- serwer (Twój Google Apps Script) ----------
-  function gs(fn) {
-    var args = Array.prototype.slice.call(arguments, 1);
-    return new Promise(function (res, rej) {
-      var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
-      r[fn].apply(r, args);
-    });
-  }
-  // Ten sam zestaw funkcji (getSetup, translate, submit) przez google.script.run albo POST na …/exec
-  function api(fn, arg) {
-    if (IN_GAS) return gs(fn, arg, window.GAS_KEY || ""); // klucz wstawia doGet
-    if (!cfg.api) return Promise.reject(new Error(window.OESTT("brak adresu skryptu w Ustawieniach", "no script address in Settings")));
-    var adres; try { adres = new URL(cfg.api); } catch (e) { adres = null; } // klucz idzie POST-em: tylko poprawny adres https//
-    if (!adres || adres.protocol !== "https:") return Promise.reject(new Error(window.OESTT("nieprawidłowy adres skryptu w Ustawieniach — użyj adresu https://", "invalid script address in Settings — use an https:// address")));
-    return fetch(cfg.api, {
-      method: "POST", redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" }, // bez preflight CORS
-      body: JSON.stringify({ fn: fn, arg: arg, key: cfg.key })
-    }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.text();
-    }).then(function (t) {
-      var j; try { j = JSON.parse(t); } catch (e) { throw new Error(window.OESTT("skrypt zwrócił stronę zamiast danych — sprawdź dostęp „Każdy” we wdrożeniu", "the script returned a page instead of data — check “Anyone” access in the deployment")); }
-      if (j.error) throw new Error(j.error);
-      return j.result;
-    });
-  }
   function gErr(e) { return window.OESTBledy ? OESTBledy.text(e) : (e && e.message) ? e.message : String(e); }
 
-  // ---------- tłumaczenie komentarza (tłumacz Google, wymaga sieci) ----------
+  // ---------- tłumaczenie komentarza ----------
   // w APK: tłumacz ML Kit w telefonie (offline; za pierwszym razem pobiera słownik PL→EN ok. 30 MB)
-  function nativeTr() { return !IN_GAS && window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && window.OESTNotatki; }
+  function nativeTr() { return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && window.OESTNotatki; }
   function renderTranslate() {
-    var can = !!nativeTr() || (online() && (IN_GAS || cfg.api));
+    var can = !!nativeTr();
     $("translate").hidden = !can;
     if (!can && !$("trHint").textContent) $("trHint").textContent = window.OESTT("Bez sieci tłumaczenie nie działa — użyj gotowych usterek albo wpisz po angielsku.", "Translation does not work offline — use the ready defects or type in English.");
     if (can && /^Bez sieci/.test($("trHint").textContent)) $("trHint").textContent = "";
   }
   $("translate").addEventListener("click", function () {
     var txt = $("komentarz").value.trim(); if (!txt) return;
-    var b = this, nt = nativeTr(); b.disabled = true; $("trHint").textContent = window.OESTT("Tłumaczę…", "Translating…");
-    (nt ? nt.english(txt, '') : api("translate", txt)).then(function (out) {
+    var b = this, nt = nativeTr(); if (!nt) return; b.disabled = true; $("trHint").textContent = window.OESTT("Tłumaczę…", "Translating…");
+    nt.english(txt, '').then(function (out) {
       out = (out || "").trim();
       if (out) { trOriginal = txt; $("komentarz").value = out; ppmTrack(false, true); /* przetłumaczony komentarz = zmiana */ $("undoTr").hidden = false; $("trHint").textContent = window.OESTT("Gotowe. Możesz poprawić tekst ręcznie.", "Done. You can edit the text by hand.");  }
       else $("trHint").textContent = window.OESTT("Brak odpowiedzi — spróbuj jeszcze raz.", "No answer — try again.");
@@ -55,7 +27,7 @@
   // ---------- model tekstowy na telefonie (opcjonalny): zdanie po angielsku / jeden akapit z kilku notatek ----------
   var mdReady = false, mdSeq = 0, mdInput = null;
   function renderModel() {
-    if (IN_GAS || !window.OESTModel || !OESTModel.available()) return;
+    if (!window.OESTModel || !OESTModel.available()) return;
     OESTModel.ready().then(function (r) { mdReady = r; $("mdRun").hidden = !r; })
       .catch(function (e) { mdReady = false; $("mdRun").hidden = true; $("trHint").textContent = window.OESTT("Model niedostępny: ", "Model not available: ") + gErr(e); });
   }

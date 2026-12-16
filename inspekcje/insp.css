@@ -236,8 +236,8 @@ code, .tags { font-family: var(--font-mono); font-size: 0.82rem; }
 .view > .top { order: -2; }
 .sumlist { margin: 0; padding-left: 20px; font-size: 0.92rem; }
 .datesug { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.92rem; }
-/* w apce: bez starych kafelków DB/ATS/Isolators i bez ustawień skryptu Google – tu tylko kolejka i ustawienia raportu */
-[data-app] #types, [data-app] #apiBox, [data-app] #tplNotice, [data-app] #tplBox { display: none !important; }
+/* w apce: bez starych kafelków DB/ATS/Isolators – tu tylko kolejka i ustawienia raportu */
+[data-app] #types { display: none !important; }
 
 /* Rama.vue posiada stopkę i jedyne pionowe przewijanie strony. */
 [data-inspekcja] ion-content { --color: var(--ink); --padding-top: 0; --padding-bottom: 0; }

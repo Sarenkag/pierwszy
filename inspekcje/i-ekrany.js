@@ -62,7 +62,7 @@
     });
     renderNet();
   }
-  // Urządzenie: kod albo {code, loc, room} z Code.gs; lokalizacja z kodu (TA/TB) albo zapisana przy dodawaniu
+  // Urządzenie: kod albo {code, loc, room} z listy urządzeń; lokalizacja z kodu (TA/TB) albo zapisana przy dodawaniu
   // Kod bez rozpoznanej wieży nie jest „Tower B”: pokazuje się nieznane, żeby lista ani raport nie zgadywały budynku
   function norm(c) {
     var nieznana = window.OESTT("Nieznana", "Unknown");

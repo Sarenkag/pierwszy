@@ -34,7 +34,7 @@ Etap 2 (później, osobne zlecenie): każdy plik dostaje własny interfejs `wind
 | 7 | `i-flushing.js` | 1390–1445 | 2 185 | Weekly Flushing w formularzu (`renderFlush`, `flushReport`) | Flushing (logika tygodni jest w `flush.js`) |
 | 8 | `i-checklista.js` | 1446–1618 | 4 079 | temperatury (wzór 024), checklista, usterki, `suggestOverall` | checklista i temperatury |
 | 9 | `i-zbiorcze.js` | 1619–1809 | 4 161 | zlecenie zbiorcze (izolatory), historia, `batchData` | zlecenia zbiorcze |
-| 10 | `i-serwer.js` | 1810–1931 | 3 054 | Apps Script (`api`, `gErr`), tłumacz, model tekstowy, notatki głosowe | łączność i pomocnicy tekstu |
+| 10 | `i-serwer.js` | 1810–1931 | 3 054 | `gErr`, tłumacz, model tekstowy, notatki głosowe | łączność i pomocnicy tekstu |
 | 11 | `i-zdjecia.js` | 1932–2094 | 3 809 | dodawanie zdjęć, miniatury, sugestie ze zdjęcia | zdjęcia w formularzu |
 | 12 | `i-zapis-zdjec.js` | 2095–2311 | 6 093 | jeden zapis zdjęcia, rozmiar raportu (`REPORT_SIZE`, `fitReport`), `ask`, `say` | zapis i zmniejszanie zdjęć |
 | 13 | `i-raport.js` | 2312–2488 | 4 214 | dane raportu (`formData`, `reportDate`, `english`) i szablon z Drive | treść raportu |

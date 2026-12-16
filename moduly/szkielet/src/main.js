@@ -11,7 +11,7 @@
 //   OESTEkrany.rodzicDanych(przedrostek, fn)       rodzic liczony z danych ekranu: fn(trasa) → trasę rodzica albo null (wtedy rodzic z mapy ekrany.json)
 //   OESTEkrany.ponow()                             po „Opuść” w pytaniu o niezapisane zmiany: dokończ wyjście
 //   OESTEkrany.otworzStrone(url)                   przejście na inną stronę apki bez wpisu w historii (inspekcje)
-//   OESTEkrany.czyscAdres()                        usuwa jednorazowe dane z adresu (link #api=…&key=…), zostawia bieżący ekran
+//   OESTEkrany.czyscAdres()                        usuwa jednorazowe dane z adresu, zostawia bieżący ekran
 //   OESTOkna.komunikat({ tytul, tresc, przyciski }) → Promise<rola>   okienko Ionic (ion-alert) dla starego kodu
 //   OESTEkrany.naGore() / .przewiniecie() / .przewin(y)   przewijanie treści ramy
 //   OESTRama.ustaw({ nad, tytul, akcje: [Node], jezyk: true|fn })   nagłówek bieżącego ekranu (domyślnie nazwa z ekrany.json)
@@ -269,7 +269,7 @@ const OESTEkrany = {
   rodzicDanych(p, fn) { rodziceDanych.push({ p: czysta(p), fn }); },
   rodzic,
   otworzStrone(url) { location.replace(url); },
-  // usunięcie jednorazowych danych z adresu (np. link z Apps Script #api=…&key=…) – adres zmienia tylko szkielet (R25 „historia”)
+  // usunięcie jednorazowych danych z adresu – adres zmienia tylko szkielet (R25 „historia”)
   czyscAdres() { try { history.replaceState(null, '', location.pathname + location.search + (stan.trasa ? '#' + stan.trasa : '')); } catch (e) {} }, // blad-ok: the address bar is cosmetic, the screen state lives in stan.trasa
   naGore() { if (scrollEl) scrollEl.scrollTop = 0; else w.scrollTo(0, 0); },
   przewiniecie() { return scrollEl ? scrollEl.scrollTop : (w.scrollY || 0); },

@@ -6,7 +6,7 @@ const path = require("path");
 
 const src = path.join(__dirname, "..", "..", "inspekcje");
 const dst = path.join(__dirname, "..", "www", "inspekcje");
-const skip = new Set(["Code.gs.txt", "README.md"]); // skrypt Google i instrukcja nie są częścią apki
+const skip = new Set(["README.md"]); // instrukcja nie jest częścią apki
 const libs = {
   "https://cdn.jsdelivr.net/npm/pizzip@3.3.0/dist/pizzip.min.js": "pizzip/dist/pizzip.min.js",
   "https://cdn.jsdelivr.net/npm/docxtemplater@3.71.0/build/docxtemplater.min.js": "docxtemplater/build/docxtemplater.min.js",
