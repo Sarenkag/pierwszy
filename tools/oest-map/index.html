@@ -33,7 +33,7 @@ svg{display:block;min-width:100%;min-height:60vh}#detail{padding:18px 20px;borde
 </div>
 <div id="error" role="alert"></div>
 <div class="layout"><div id="mapwrap"><svg id="graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa połączeń plików"></svg></div>
-<aside id="detail"><h2>Wybierz element</h2><p>Kliknij węzeł. Zobaczysz odwołania potwierdzone w kodzie i odnośniki do plików GitHub.</p></aside></div>
+<aside id="detail"><h2>Wybierz element</h2><p>Kliknij węzeł. Zobaczysz odwołania wykryte wyszukiwaniem tekstu w treści plików, nie analizą kodu, i odnośniki do plików GitHub.</p></aside></div>
 <footer>Linia ciągła = statyczny import przez &lt;script&gt; / &lt;link&gt;. Linia przerywana = odwołanie do globalnego API window.OEST*. Zależności dynamiczne, natywne, runtime i synchronizacja danych nie są tutaj potwierdzone. Brak połączenia na mapie nie oznacza braku zależności.</footer>
 <script>
 (function(){
@@ -53,7 +53,7 @@ function kind(path){
  return 'Logika aplikacji';
 }
 function label(path){const p=path.split('/');return p.length>2&&p[0]==='moduly'?p[1]+'/'+p[p.length-1]:p[p.length-1]}
-function sourceHref(p){return 'https://github.com/'+OWNER+'/'+REPO+'/blob/'+REF+'/'+p}
+function sourceHref(p){return 'https://github.com/'+OWNER+'/'+REPO+'/blob/'+REF+'/'+escPath(p)}
 function normalizeFrom(origin,src){
  const s=src.split(/[?#]/)[0];
  if(!s||/^(https?:|data:|javascript:|\/\/)/i.test(s))return null;
