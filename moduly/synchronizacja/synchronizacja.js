@@ -232,7 +232,8 @@
       return foldery.dane;
     }
     async function folderPlikow(G) { if (!foldery.pliki) foldery.pliki = (await G.ensureFolder(PLIKI, await folderDanych(G))).id; return foldery.pliki; }
-    async function listaFolderu(G) { var l = await G.listFiles(await folderDanych(G)); await policz(JSON.stringify(l).length); return l; }
+    // lista folderu to metadane (nazwy i id), nie ruch: licznik dziennego limitu bierze tylko bajty wysłanych i pobranych danych
+    async function listaFolderu(G) { return G.listFiles(await folderDanych(G)); }
     async function pobierz(G, id) { pilnuj(); var b = await G.downloadFile(id); await policz(rozmiar(b)); return b; }
     function tekst(b) { return typeof b === 'string' ? b : new TextDecoder().decode(bajty(b)); }
     async function pobierzDokument(G, id) {
