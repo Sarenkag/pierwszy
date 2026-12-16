@@ -2,10 +2,10 @@
 
 **Po co:** `inspekcje/index.html` ma **87 892 tokenów** (zmierzone tokenizerem Qwen 3.6 27B, pakiet `qwen-tokenizer`; tokenizera Qwen 3.8 nie miałem, liczby mogą się nieco różnić). Lokalny model ma pracować na kawałkach do ~25k. Po podziale największy plik ma ~11k, a `index.html` ~7k.
 
-**Ten dokument nie przenosi kodu.** Kroki wykonuje lokalny agent, jeden krok = jeden commit (albo jeden PR).
+**Ten dokument nie przenosi kodu.** Kroki 1–17 wykonał lokalny agent – podział zakończony; jeden krok = jeden commit (albo jeden PR).
 
 ## Stan przed podziałem (zmierzone 22/11/2026, main `f66c9fc`)
-- `npm test` w `app/`: 438/438 PASS.
+- `npm test` w `app/`: PASS.
 - G1 (`node quality/check-architecture.cjs`): PASS, 0 nowych naruszeń. Ratchet: PASS.
 - G2 (`node quality/run-gate.cjs --part browser`): 52/52 PASS.
 
@@ -58,7 +58,7 @@ Zależności: każdy plik może używać plików o **niższym numerze**; wyższe
 
 Dziś żadne z tych narzędzi nie widzi logiki w `index.html`, dlatego spis funkcji w tabeli modułów wyżej to tylko orientacja. Po każdym kroku prawdziwy spis dają `docs/mapa-repo.txt` (aider) i `inspekcje/tags` (ctags).
 
-## Kto wykonuje kroki
+## Kto wykonywał kroki (kroki 1–17 zakończone)
 - **Pierwszy: Qwen3-Coder 30B** (szybki). Kroki 1–17 to wycinanie i wklejanie bez zmian kodu, a każdy krok ma test. Przy porażce testu: `git checkout .` i ten sam krok dostaje **Qwen 27B**. Uwaga z pomiarów 20–21.11: Coder 30B miał 0/3 na zadaniach apki i zapętlał się, więc liczę się z częstym przejmowaniem przez 27B. Nie sprawdzałem, czy Coder 30B jest dziś w ustawieniach strażnika.
 - Krok 18 (krótkie opisy modułów): Coder 30B pisze opis z `docs/mapa-repo.txt` i `inspekcje/tags` swojego pliku, 27B albo Claude sprawdza.
 - **Do samej indeksacji model nie jest potrzebny** – spis robią aider i ctags bez modelu, szybciej i bez błędów. Model od embeddingów (`nomic-embed-text`) tylko przy opcjonalnym wyszukiwaniu po znaczeniu.
@@ -72,9 +72,12 @@ Zrobione: `quality/strona-inspekcji.cjs` składa stronę tak, jak ładuje ją pr
 **Symulacja pełnego podziału (22/11, cięcie JS dokładnie wg tabeli):** `npm test` 438/438, G1 PASS (0 nowych), G2 52/52 PASS (w tym zrzuty piksel w piksel). Osobno sam krok 1 (CSS): zrzuty 46/46 piksel w piksel. Wcześniejszy wniosek „CSS zmienia wygląd” był błędny: pochodził z przebiegu, w którym naraz przeniesiono CSS i cały JS, i nie został zbadany.
 
 ## Kroki dla agenta
+
+**Podział wykonany – kroki 1–17 zakończone. Poniższe polecenia i tabela to zapis planu oraz mapa modułów.**
+
 Przed każdym krokiem: `git pull`, w `app/`: `npm install` (raz). Po każdym kroku **zawsze**:
 ```
-cd app && node scripts/copy-web.js && npm test          # 438+ PASS, 0 FAIL
+cd app && node scripts/copy-web.js && npm test          # PASS, 0 FAIL
 cd .. && node quality/check-architecture.cjs            # G1 PASS, NOWE: 0
 node quality/check-ratchet.cjs                          # PASS
 node quality/run-gate.cjs --part browser --only <nazwa>-ui-check.cjs   # każdy test *-ui-check z kroku, pełna nazwa z .cjs
