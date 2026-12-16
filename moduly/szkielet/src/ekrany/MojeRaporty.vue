@@ -37,6 +37,7 @@ const R = window.OESTRaportyUI;
 const szuk = ref(R.szukanie());
 const budynki = computed(() => (props.wersja, R.budynki()));
 const odzyskane = ref([]), raporty = ref([]), pusto = ref('');
+const blad = e => (window.OESTBledy ? window.OESTBledy.text(e) : e.message);
 
 
 // lista i licznik z modułu raportów – także po zmianie języka i po każdej zmianie archiwum
@@ -45,7 +46,7 @@ function rysuj() { lista(); }
 function szukaj(o) { R.szukaj(o); szuk.value = R.szukanie(); lista(); } // szukanie to nie zmiana ustawień (bez „niezapisanych zmian”)
 async function pokaz(id) {
   let p;
-  try { p = await R.podglad(id); } catch (e) { await window.OESTOkna.pytaj({ tytul: props.T('Nie pobrano raportu', 'Report download failed'), tresc: window.OESTBledy.text(e), tylkoOk: true }); return; }
+  try { p = await R.podglad(id); } catch (e) { await window.OESTOkna.pytaj({ tytul: props.T('Nie pobrano raportu', 'Report download failed'), tresc: blad(e), tylkoOk: true }); return; }
   if (!p) return;
   id = p.id;
   let w;
