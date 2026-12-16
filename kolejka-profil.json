@@ -3,13 +3,17 @@
  "root": "C:\\Users\\Godziu\\oest-podglad\\calosc",
  "tasks_dir": "kolejka/zadania",
  "writable": [
-  "docs/audyt",
+  "docs",
   "app/www",
   "app/tests",
+  "app/scripts",
+  "app/android",
   "moduly",
   "inspekcje",
-  "app/android/app/src/main/java",
-  "tools/bot-vantify"
+  "tools/bot-vantify",
+  "tools/oest-map",
+  "quality",
+  ".github"
  ],
  "check_command": "npm --prefix app test && npm --prefix app run copy-web && node quality/check-architecture.cjs",
  "model_minutes": 120,

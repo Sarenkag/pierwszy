@@ -44,3 +44,9 @@
 - A toast, badge or "sent" state appears only after the operation confirmed, a backdrop tap or Android Back is never a yes, and a failure is never reported as success or the reverse. (proposal item 7)
 - A global module (`root.OESTNarzedzia`, `window.OESTBledy`, a plugin result) is read through a guard that shows a visible error when it is missing, and a document, bitmap or blob URL opened for the work is closed on the failure path too. (proposal item 8)
 - A check whose mandatory list is empty is reported NOT RUN, a comment or doc never claims a test, a count or a gate the code does not produce, a step that adds or removes a test registers it in `quality/required-tests.json` in the same step, and the gate's own files are changed only in a step that names them. (proposal item 9)
+
+## Gate, CI, build and script tasks (Grzegorz 16/12/2026: "Zgadzam się na wszystko")
+- Fix tasks (napNN, odlNN, uiNN) change only the files under 'Change / create'; quality/, .github/, app/scripts and app/android are open to a task that names them.
+- A check, gate or CI step is changed only to make it stricter or more correct: never turn an error into a warning, never remove or skip a test, never empty a list, never add an exception or a consent id, never change an expected value so a check passes.
+- Gradle and GitHub Actions files are not run on this computer: keep their syntax valid; CI on the pull request runs them.
+- Look (uiNN tasks): Ionic only, sizes and colours from moduly/szkielet, no animation or transition, nothing on the screen jumps or shakes.
