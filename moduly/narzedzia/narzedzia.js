@@ -114,7 +114,7 @@
     };
   }
   var DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  function kb(n) { return n < 1024 * 1024 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+  function kb(n) { n = Number(n); return !isFinite(n) ? "—" : n < 1024 * 1024 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; } // brak rozmiaru = jawna nieznana wartość, nigdy „NaN” (zasada 3 z PROPOZYCJA-ZABEZPIECZEN)
   function blobB64(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(",")[1]); }; r.onerror = rej; r.readAsDataURL(blob); }); }
   function kopiuj(t) {
     var c = w.navigator && w.navigator.clipboard;
