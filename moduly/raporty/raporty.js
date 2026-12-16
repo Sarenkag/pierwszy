@@ -36,6 +36,8 @@
   // nazwy bezpieczne dla Androida i Dysku (jak w module zdjęć)
   function safe(s) { return N().nazwaPliku(s, 120); }
   function size(r) { return (r.docx ? r.docx.byteLength || r.docx.length || 0 : 0) + (r.pdf ? r.pdf.byteLength || r.pdf.length || 0 : 0); }
+  // `at` bywa liczbą (ms) albo tekstem ISO: `<` na mieszanych typach daje NaN i cicho przepuszcza starszą wysyłkę
+  function msAt(v) { var n = typeof v === 'number' ? v : Date.parse(v); return isNaN(n) ? NaN : n; }
 
   /* Co zrobić przy limicie: z telefonu znikają najstarsze (wg ostatniej zmiany), tylko z aktualną kopią na Dysku. */
   function plan(recs, lim) {
@@ -75,7 +77,7 @@
       // tożsamość raportu = klucz od apki (np. id zadania Reactive); bez klucza – nazwa „KOD DDMMRRRR” (jedna inspekcja na dzień)
       var key = safe(rep.key) || name, id = me + '|' + key, old = await deps.db.get(id), t = now();
       // spóźniony zapis starszej wysyłki (np. ponowienie po błędzie) nie zastępuje nowszej wersji ani w telefonie, ani na Dysku
-      if (old && rep.at && old.at && rep.at < old.at) return old;
+      if (old && rep.at && old.at && msAt(rep.at) < msAt(old.at)) return old;
       var folder = (rep.folder || []).map(safe).filter(Boolean);
       var rec = {
         id: id, owner: me, name: name, key: key, at: rep.at || (old && old.at) || 0,
