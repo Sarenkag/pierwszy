@@ -28,7 +28,7 @@
       var k = C && C.kroki ? C.kroki(tytul) : { start: function () {}, uwaga: function () {}, ostatniProblem: function () { return ""; }, krok: function (t, fn) { return Promise.resolve().then(fn); }, odhacz: function () {}, gotowe: function () {}, blad: function () {}, zamknij: function () {}, otwarte: function () { return false; }, zakonczone: function () { return false; } };
       // sprawdzenia: internet i aplikacja Vantify tutaj; dostęp do kont (np. „google:gmail”) dopisuje kod apki przez OESTLadowanie.sprawdzenie
       var SPR = {
-        internet: [T("Sprawdzam internet", "Checking the internet"), function () { if (w.OESTNarzedzia && !w.OESTNarzedzia.online()) throw Error(T("Brak internetu – nic nie zostało wysłane. Połącz się z siecią i spróbuj jeszcze raz.", "No internet – nothing was sent. Connect and try again.")); }],
+        internet: [T("Sprawdzam internet", "Checking the internet"), function () { if (!w.OESTNarzedzia) throw Error(T("Brak modułu narzędzi – nie można sprawdzić internetu. Nic nie zostało wysłane.", "No tools module – cannot check the internet. Nothing was sent.")); if (!w.OESTNarzedzia.online()) throw Error(T("Brak internetu – nic nie zostało wysłane. Połącz się z siecią i spróbuj jeszcze raz.", "No internet – nothing was sent. Connect and try again.")); }],
         vantify: [T("Sprawdzam aplikację Vantify", "Checking the Vantify app"), function () { var c = w.Capacitor; if (!(c && c.isNativePlatform && c.isNativePlatform())) throw Error(T("Vantify działa w aplikacji na telefonie.", "Vantify works in the phone app.")); }]
       };
       Object.keys(DOPISANE).forEach(function (n) { SPR[n] = [DOPISANE[n][0](), DOPISANE[n][1]]; });
