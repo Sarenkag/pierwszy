@@ -1,6 +1,6 @@
 <!-- Kopia ustawień. Dane i akcje: OESTSettingsUI.kopia* (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-list-header>{{ T('Kopia ustawień', 'Settings backup') }}</ion-list-header>
       <ion-item lines="none">

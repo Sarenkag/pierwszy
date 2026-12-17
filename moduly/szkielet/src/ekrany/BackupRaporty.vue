@@ -1,6 +1,6 @@
 <!-- Odzyskiwanie raportów z kopii: zakres dat i zaznaczenia. Przebieg i reguły: moduly/raporty/odtworz.js; wywołanie: OESTBackupRaporty.uruchom() (app/www/backup-raporty.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-list-header>{{ T('Zakres raportów', 'Report range') }}</ion-list-header>
       <PoleDaty :T="T" id="od" :label="T('Od', 'From')" :value="zakres.od" @zmiana="zakres.od = $event"></PoleDaty>

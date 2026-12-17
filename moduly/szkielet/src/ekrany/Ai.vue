@@ -1,6 +1,6 @@
 <!-- OCR i modele AI. Pola: OESTSettingsUI.aiDane()/zapiszPola(); panel modelu tekstowego: OESTModel.panel()/akcja()/setKey() (moduly/model/model.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card v-if="M">
       <ion-list-header>{{ T('Model tekstowy na telefonie', 'On-device text model') }}</ion-list-header>
       <ion-item lines="none">
