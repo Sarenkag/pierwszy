@@ -4,8 +4,8 @@
     <Teleport defer to="#oest-pod-paskiem"><LiniaStanu :d="h" :T="T" @okno="okno"></LiniaStanu><PasekDni id="ppmDays" :dni="d.dni" @dzien="P.dzien"></PasekDni></Teleport>
     <Filtr :T="T" :opcje="d.filtry" :wybrane="d.wybrane" :wiele="true" :pusty="T('Wszystkie', 'All')" @zmiana="P.filtry"></Filtr>
     <Klocek v-for="k in d.klocki" :key="(k.fam || '') + '|' + (k.id || '')" :T="T" :k="k" @wybierz="wybierz" @przytrzymaj="przytrzymaj"></Klocek>
-    <ion-item v-if="!d.klocki.length" lines="none"><ion-note>{{ d.pusto }}</ion-note></ion-item>
     <div class="ion-padding">
+      <ion-item v-if="!d.klocki.length" lines="none"><ion-note>{{ d.pusto }}</ion-note></ion-item>
       <ion-button expand="block" fill="outline" @click="P.goInsp('inspekcje/index.html#queue')">{{ T('Kolejka raportów i wysyłka', 'Report queue and sending') }}</ion-button>
     </div>
   </div>
