@@ -1,4 +1,4 @@
-const { wpisz, wybierz, ptaszek, wartosc, zdjecia } = require('./ionic-pomoc.cjs');
+const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno } = require('./ionic-pomoc.cjs');
 // Fałszywy ptaszek formularza (Grzegorz 12/11/2026): w Weekly Fire Alarm Test zdjęcie call pointu zrobione przyciskiem
 // „Zrób zdjęcie” zapalało zielony ✓ przy przycisku „Formularz”, jakby formularz był dodany.
 // Zasada: ✓ formularza (przycisk „Formularz”, napis przy „Zdjęcie formularza”, licznik na klocku listy) = TYLKO zdjęcia
@@ -32,11 +32,13 @@ const check = (ok, msg) => { if (ok) passed++; else fails.push(msg); };
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
     const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
     const state = () => pg.evaluate(id => {
-      const fb = document.getElementById('shCamIn').closest('label').querySelector('.fbadge .oest-rp'), ss = document.querySelector('#sheetState .oest-rp');
+      // ✓ formularza dziś mieszka na samym kafelku „Formularz” (KafelZdjecia.vue): data-ok = zdjęcie dodane, data-alarm = wymagane (i-zdjecia.js)
+      const sh = document.getElementById('shCamIn'), ss = document.querySelector('#sheetState .oest-rp');
       const cls = el => el ? ['ok', 'blad', 'brak'].find(c => el.classList.contains(c)) : '';
+      const badge = sh && sh.dataset.ok !== undefined ? 'ok' : sh && sh.dataset.alarm !== undefined ? 'blad' : '';
       const st = JSON.parse(localStorage.getItem('oest.ppm.stage') || '{}')[id] || {};
-      return { badge: cls(fb), label: cls(ss), photos: document.querySelectorAll('#photos img').length, sheets: document.querySelectorAll('#sheetPhotos img').length,
-        send: document.getElementById('toQueue').textContent.trim(), stSheet: st.sheet, stPhotos: st.photos };
+      return { badge, label: cls(ss), photos: document.querySelectorAll('#photos ion-img').length, sheets: document.querySelectorAll('#sheetPhotos ion-img').length,
+        send: document.getElementById('toQueue').textContent.trim(), sendOn: !document.getElementById('toQueue').disabled, hint: document.getElementById('formHint').textContent.trim(), stSheet: st.sheet, stPhotos: st.photos };
     }, ID);
     await pg.goto(B + '/index.html#home'); await pg.waitForFunction(() => window.OESTSettings);
     await pg.evaluate(() => OESTSettings.update(s => { s.profile.companyEmail = 'work@firma.com'; return s; })); // adresat raportu (bez Gmaila raport czeka w kolejce)
@@ -51,32 +53,32 @@ const check = (ok, msg) => { if (ok) passed++; else fails.push(msg); };
     const PION = await jpeg(900, 1200, '#c33'), KARTKA = await jpeg(1600, 1131, '#36c');
     // 1. „Zrób zdjęcie” – zdjęcie call pointu
     await zdjecia(pg, '#camIn', { name: 'call-point.jpg', mimeType: 'image/jpeg', buffer: PION });
-    await pg.waitForFunction(() => document.querySelectorAll('#photos img').length === 1, null, { timeout: 15000 }); await pg.waitForTimeout(800);
+    await pg.waitForFunction(() => document.querySelectorAll('#photos ion-img').length === 1, null, { timeout: 15000 }); await pg.waitForTimeout(800);
     const s1 = await state(); await shot('1-po-zdjeciu-call-pointu');
     check(s1.photos === 1 && s1.sheets === 0, 'zdjęcie call pointu w zdjęciach, nie w formularzu (' + JSON.stringify(s1) + ')');
     check(s1.badge !== 'ok', 'po zdjęciu call pointu przycisk „Formularz” BEZ zielonego ✓ (' + s1.badge + ')');
     check(s1.label !== 'ok', 'po zdjęciu call pointu napis „Zdjęcie formularza” BEZ ✓ (' + s1.label + ')');
-    check(/formularza|form photo/i.test(s1.send), 'przycisk na dole dalej prosi o zdjęcie formularza („' + s1.send + '”)');
+    check(!s1.sendOn && /kartki|formularza|form photo/i.test(s1.hint), 'przycisk na dole dalej prosi o zdjęcie formularza („' + s1.hint + '”)');
     check(!s1.stSheet, 'klocek na liście: formularz 0 (' + s1.stSheet + ')');
     check(s1.stPhotos === 1, 'klocek na liście: 1 zdjęcie (' + s1.stPhotos + ')');
 
     // 2. „Formularz” → zdjęcie kartki
-    await zdjecia(pg, '#shCamIn', { name: 'formularz.jpg', mimeType: 'image/jpeg', buffer: KARTKA });
-    await pg.waitForFunction(() => document.querySelectorAll('#sheetPhotos img').length === 1, null, { timeout: 15000 }); await pg.waitForTimeout(800);
+    await zdjecia(pg, '#shCamIn', { name: 'formularz.jpg', mimeType: 'image/jpeg', buffer: KARTKA }, 'Zdjęcie formularza');
+    await pg.waitForFunction(() => document.querySelectorAll('#sheetPhotos ion-img').length === 1, null, { timeout: 15000 }); await pg.waitForTimeout(800);
     const s2 = await state(); await shot('2-po-zdjeciu-formularza');
     check(s2.badge === 'ok' && s2.label === 'ok', 'po zdjęciu formularza zielony ✓ (' + JSON.stringify(s2) + ')');
     check(/Wyślij|Send/.test(s2.send), 'po zdjęciu formularza przycisk „Wyślij” („' + s2.send + '”)');
     check(s2.stSheet === 1 && s2.stPhotos === 1, 'klocek na liście: formularz 1, zdjęcia 1 (' + s2.stSheet + '/' + s2.stPhotos + ')');
 
     // 3. usunięcie zdjęcia formularza → ✓ znika, choć zdjęcie call pointu zostaje
-    await pg.locator('#sheetPhotos ion-button[aria-label]').first().click(); await pg.waitForTimeout(800);
+    await pg.locator('#sheetPhotos ion-button[aria-label]').first().click(); await odpowiedzOkno(pg, 'Tak'); await pg.waitForTimeout(800); // × pyta „Czy chcesz usunąć zdjęcie?” – dopiero „Tak” usuwa
     const s3 = await state();
     check(s3.badge !== 'ok' && s3.photos === 1, 'po usunięciu kartki ✓ znika, call point zostaje (' + JSON.stringify(s3) + ')');
 
     // 4. raport: kartka z powrotem + 4 kolejne zdjęcia (razem 5 małych) → Wyślij → PDF i Word z kolejki
-    await zdjecia(pg, '#shGalIn', { name: 'formularz.jpg', mimeType: 'image/jpeg', buffer: KARTKA });
-    await pg.waitForFunction(() => document.querySelectorAll('#sheetPhotos img').length === 1, null, { timeout: 15000 });
-    for (let i = 0; i < 4; i++) { await zdjecia(pg, '#camIn', { name: 'z' + i + '.jpg', mimeType: 'image/jpeg', buffer: PION }); await pg.waitForFunction(n => document.querySelectorAll('#photos img').length === n, i + 2, { timeout: 15000 }); }
+    await zdjecia(pg, '#shCamIn', { name: 'formularz.jpg', mimeType: 'image/jpeg', buffer: KARTKA }, 'Dodaj z galerii');
+    await pg.waitForFunction(() => document.querySelectorAll('#sheetPhotos ion-img').length === 1, null, { timeout: 15000 });
+    for (let i = 0; i < 4; i++) { await zdjecia(pg, '#camIn', { name: 'z' + i + '.jpg', mimeType: 'image/jpeg', buffer: PION }); await pg.waitForFunction(n => document.querySelectorAll('#photos ion-img').length === n, i + 2, { timeout: 15000 }); }
     await pg.waitForTimeout(800); await shot('3-przed-wyslij');
     await pg.click('#toQueue');
     let files = null;

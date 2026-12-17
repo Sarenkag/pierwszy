@@ -74,4 +74,13 @@ async function zdjecia(p, s, v, opcja) {
     await page.waitForFunction(e => e.isConnected && !e.disabled, await l.elementHandle());
   } finally { await page.evaluate(() => window.__ionicZdjecia?.przywroc()); }
 }
-module.exports = { wpisz, wybierz, ptaszek, wartosc, zdjecia };
+// odpowiedź na otwarte okno Ionic (ion-alert: OESTOkna.pytaj/komunikat — np. „Odczyt kartki…”, „Czy chcesz usunąć zdjęcie?”):
+// stukamy w przycisk, który poda apka ('OK', 'Tak'); jeśli w ms nie otworzyło się żadne okno, false (nic nie robimy).
+async function odpowiedzOkno(pg, tekst = 'OK', ms = 3000) {
+  const okno = pg.locator('ion-alert').first();
+  try { await okno.waitFor({ state: 'visible', timeout: ms }); } catch { return false; }
+  await pg.locator('ion-alert button', { hasText: tekst }).first().click();
+  await okno.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
+  return true;
+}
+module.exports = { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno };

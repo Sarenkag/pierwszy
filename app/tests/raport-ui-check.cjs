@@ -1,4 +1,4 @@
-const { wpisz, wybierz, ptaszek, wartosc, zdjecia } = require('./ionic-pomoc.cjs');
+const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno } = require('./ionic-pomoc.cjs');
 // ZASADA (Grzegorz, 04/11/2026; PROD-023): każdy raport idzie w dwóch wersjach, Word i PDF, z tego samego wzoru (basic form / formularz firmy).
 // Ten test otwiera KAŻDĄ inspekcję EFA-INS z faktycznej listy PPM (window.OEST_PPM.tasks z app/www/ppm.js, nie komentarze w kodzie),
 // wypełnia ją jak użytkownik, naciska Wyślij z domyślnymi ustawieniami ⚙ i sprawdza, że w kolejce jest i PDF, i Word, i że pliki da się otworzyć.
@@ -54,6 +54,7 @@ const reading = (kind, i) => kind === 'hot' ? String(51.5 + i) : kind === 'cold'
       else if (await pg.locator('#galIn').count()) { await zdjecia(pg, '#galIn', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPG }); await pg.waitForTimeout(600); }
       if (await pg.locator('#toQueue').evaluate(e => e.disabled)) { const ok = pg.locator('[data-allok], #allOk, button:has-text("Wszystko OK")').first(); if (await ok.count()) await ok.click().catch(() => {}); await pg.waitForTimeout(300); }
       if (await pg.locator('#toQueue').evaluate(e => e.disabled)) /* ion-button: właściwość disabled */ { bad.push(id + ': Wyślij zablokowane – test nie umie wypełnić tej inspekcji (' + (await pg.locator('#formHint').textContent().catch(() => '')) + ')'); await ctx.close(); return; }
+      await odpowiedzOkno(pg); // Water Feature: po zdjęciu kartki otwiera się „Odczyt kartki nie udał się…” (brak Gemma) i zostaje nad „Wyślij” – odpowiadamy „OK”
       const t0 = Date.now(); await pg.click('#toQueue'); let naCzas = false; while (!naCzas && Date.now() - t0 < RAPORT_MS) { naCzas = await pg.evaluate(queued).catch(() => false); if (!naCzas) await pg.waitForTimeout(100); } czasy.push(Date.now() - t0); // czekanie na wynik obietnicy (waitForFunction brał samą obietnicę za „prawdę”)
       if (!naCzas) { bad.push(id + ': Wyślij nie dodało raportu (PDF + Word) do kolejki w ' + RAPORT_MS + ' ms' + (errs.length ? ' (' + errs.join(' | ') + ')' : '')); await ctx.close(); return; } // limit jak dawne stałe czekanie: przekroczenie = FAIL
       await pg.waitForTimeout(200);
