@@ -25,6 +25,8 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -162,10 +164,16 @@ class ModelPlugin : Plugin() {
                     samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = temperature),
                 )
                 val image = image64?.let { jpeg(Base64.decode(it, Base64.DEFAULT)) }
+                // pomiar czasu dyktowania Gemma: samo sendMessage (Grzegorz 17/12/2026)
+                var ms = 0L
                 val text = eng.createConversation(cfg).use { conv ->
-                    withDeadline { if (image != null) conv.sendMessage(Contents.of(Content.ImageBytes(image), Content.Text(prompt))) else conv.sendMessage(prompt) }.toString()
+                    val start = android.os.SystemClock.elapsedRealtime()
+                    val t = withDeadline { if (image != null) conv.sendMessage(Contents.of(Content.ImageBytes(image), Content.Text(prompt))) else conv.sendMessage(prompt) }.toString()
+                    ms = android.os.SystemClock.elapsedRealtime() - start
+                    t
                 }
-                val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
+                android.util.Log.i("OEST-czas", "gemma generate ms=$ms znaki=${text.trim().length}")
+                val out = JSObject(); out.put("text", text.trim()); out.put("ms", ms); call.resolve(out)
             } catch (e: Throwable) {
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
             } finally { if (fgs) ModelService.stop() }
@@ -201,8 +209,12 @@ class ModelPlugin : Plugin() {
                         samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = temperature),
                     )).also { chat = it; chatKey = key }
                 }
+                // pomiar czasu dyktowania Gemma: samo sendMessage (Grzegorz 17/12/2026)
+                val start = android.os.SystemClock.elapsedRealtime()
                 val text = withDeadline { conv.sendMessage(message) }.toString()
-                val out = JSObject(); out.put("text", text.trim()); call.resolve(out)
+                val ms = android.os.SystemClock.elapsedRealtime() - start
+                android.util.Log.i("OEST-czas", "gemma chat ms=$ms znaki=${text.trim().length}")
+                val out = JSObject(); out.put("text", text.trim()); out.put("ms", ms); call.resolve(out)
             } catch (e: Throwable) {
                 closeChat()
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
@@ -233,8 +245,18 @@ class ModelPlugin : Plugin() {
         engine?.let { if (engineFile == file.path) return it }
         closeEngine()
         // visionBackend: Gemma 4 E2B/E4B widzi zdjęcia (opis zdjęcia, Grzegorz 28/11/2026)
-        val e = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path))
-        withDeadline { e.initialize() }
+        // MTP: speculativeDecodingConfig ON; telefon/model bez MTP – silnik zamykamy i ładujemy jak dotąd (Grzegorz 17/12/2026)
+        val e = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path, speculativeDecodingConfig = SpeculativeDecodingConfig(SpeculativeDecodingMode.ON)))
+        try {
+            withDeadline { e.initialize() }
+        } catch (t: Throwable) {
+            try { e.close() } catch (_: Throwable) {}
+            android.util.Log.w("OEST-czas", "MTP off: ${t.message}")
+            val fallback = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path))
+            withDeadline { fallback.initialize() }
+            engine = fallback; engineFile = file.path
+            return fallback
+        }
         engine = e; engineFile = file.path
         return e
     }
