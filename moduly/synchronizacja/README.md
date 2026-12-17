@@ -16,8 +16,9 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
   od ostatniej synchronizacji (znak i treść pamiętane w bazie `oest-synchronizacja`). Bez zmian = tylko lista.
 - Bezpieczniki (Grzegorz 05/12/2026): plik leci raz (przed wysłaniem szukamy pliku z tym znacznikiem na Dysku, id zapisane
   w indeksie magazynu); najmniej 30 s między synchronizacjami (wcześniejsza prośba czeka do końca odstępu); najwyżej 50 MB
-  na dzień – liczą się bajty danych: wysłane i pobrane z Dysku; pliki doklejane urządzeniu przez `uzupelnij` nie liczą się
-  (Grzegorz 17/12/2026); licznik w bazie `oest-synchronizacja`, od zera o północy czasu telefonu – po przekroczeniu stop do jutra.
+  na dzień – liczą się bajty danych: wysłane i pobrane z Dysku, także zdjęcia pobierane przez tablet dla siebie
+  (`uzupelnij`; Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); licznik w bazie `oest-synchronizacja`, od zera
+  o północy czasu telefonu – po przekroczeniu stop do jutra.
 - Konflikty: wygrywa nowsza zmiana rekordu. Ten sam czas (dane sprzed pierwszej synchronizacji) → pełniejsza wersja.
   Notatki, zdjęcia, wpisy i zlecenia to osobne rekordy (po id), więc z dwóch urządzeń się sumują. Usunięcie jedzie jako
   znacznik i nie kasuje cudzej nowszej zmiany. Pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika.

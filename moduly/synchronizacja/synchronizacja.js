@@ -34,8 +34,9 @@
  *  - na Dysku folder apki „OEST – dane” (tworzy go apka; zakres drive.file), w nim jeden plik JSON na magazyn i podfolder „pliki”;
  *    plik magazynu pobierany tylko, gdy zmienił się od ostatniego razu (czas zmiany i suma z listy folderu),
  *  - bezpieczniki: plik leci raz (najpierw szukamy go na Dysku), najmniej 30 s między synchronizacjami, najwyżej 50 MB na dzień
- *    (liczą się bajty danych: wysłane i pobrane z Dysku; pliki doklejane właścicielowi (uzupelnij) nie liczą się,
- *    Grzegorz 17/12/2026; licznik od zera o północy czasu telefonu; po przekroczeniu stop do jutra i czerwona lampka).
+ *    (liczą się bajty danych: wysłane i pobrane z Dysku, także zdjęcia pobierane przez tablet dla siebie,
+ *    Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych; licznik od zera o północy czasu telefonu;
+ *    po przekroczeniu stop do jutra i czerwona lampka).
  * Nie przenosi: konta i tokenów Google, haseł, modeli AI, kolejki raportów do wysłania (raport wysyła urządzenie, które go zleciło)
  * – tego właściciele w ogóle tu nie zgłaszają.
  */
@@ -49,7 +50,7 @@
   var FOLDER = 'OEST – dane', PLIKI = 'pliki', TYP = 'application/vnd.google-apps.folder'; // i18n-ok: nazwy folderów na Dysku (stałe, nie tekst ekranu)
   var CISZA = 2000; // ms po ostatnim zapisie, zanim zmiany pójdą na Dysk (seria zapisów = jedna synchronizacja)
   var ODSTEP = 30000; // ms: najmniejszy odstęp między synchronizacjami (bezpiecznik, Grzegorz 05/12/2026)
-  var LIMIT = 50 * 1024 * 1024; // bajtów danych na dzień: wysłane i pobrane z Dysku (pliki doklejane właścicielowi nie liczą się, Grzegorz 17/12/2026); po przekroczeniu stop do jutra
+  var LIMIT = 50 * 1024 * 1024; // bajtów danych na dzień: wysłane i pobrane z Dysku, także zdjęcia pobierane przez tablet (uzupelnij; Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); po przekroczeniu stop do jutra
 
   // ---------- wartości: JSON z plikami w środku (Blob, bajty, daty) – takie same na każdym urządzeniu ----------
   function stabilny(v) {
@@ -173,7 +174,7 @@
   // ---------- bezpieczniki (Grzegorz 05/12/2026): odstęp między synchronizacjami i dzienny limit ruchu ----------
   // ile ms jeszcze czekać na następną synchronizację (0 = można teraz); ostatni = czas startu poprzedniej (ms)
   function zaIle(ostatni, teraz) { return ostatni ? Math.max(0, ostatni + ODSTEP - teraz) : 0; }
-  // licznik wysłanych bajtów tego dnia (pobrane nie liczą się, Grzegorz 17/12/2026); nowy dzień (północ czasu telefonu) = od zera
+  // licznik bajtów tego dnia: wysłane i pobrane, także zdjęcia pobierane przez tablet (uzupelnij; Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); nowy dzień (północ czasu telefonu) = od zera
   function dolicz(r, dzien, n) { return { d: dzien, b: (r && r.d === dzien ? r.b || 0 : 0) + Math.max(0, n || 0) }; }
   function ponadLimit(r, dzien) { return !!(r && r.d === dzien && r.b >= LIMIT); }
   // znak plików magazynu na Dysku (id, czas zmiany, suma kontrolna): ten sam znak = plik się nie zmienił, nie trzeba go pobierać
@@ -218,8 +219,8 @@
       ogloszone = znak;
       deps.zmienione({ ostatnia: ostatniaCzas, lampka: l, dane: dane || [] });
     }
-    // ruch: do limitu liczą się bajty danych – wysłane i pobrane z Dysku; pliki doklejane właścicielowi (uzupelnij) nie liczą się
-    // (Grzegorz 17/12/2026); po przekroczeniu reszta czeka do jutra
+    // ruch: do limitu liczą się bajty danych – wysłane i pobrane z Dysku, także zdjęcia pobierane przez tablet dla siebie
+    // (uzupelnij; Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); po przekroczeniu reszta czeka do jutra
     async function wczytajRuch() { if (!ruch) ruch = (await czytajStan('ruch').catch(function () { return null; })) || null; return ruch; } // blad-ok: no stored counter means the day starts fresh
     async function policz(n) { ruch = dolicz(await wczytajRuch(), dzis(), n); await zapiszStan('ruch', ruch).catch(function () {}); } // blad-ok: best-effort counter write, the in-memory count still works
     function pilnuj() { if (ponadLimit(ruch, dzis())) throw Error('SYNC_LIMIT'); }
@@ -237,12 +238,12 @@
     async function folderPlikow(G) { if (!foldery.pliki) foldery.pliki = (await G.ensureFolder(PLIKI, await folderDanych(G))).id; return foldery.pliki; }
     // lista folderu to metadane (nazwy i id), nie ruch: licznik dziennego limitu bierze bajty danych, nie listę
     async function listaFolderu(G) { return G.listFiles(await folderDanych(G)); }
-    // pobiera plik na żądanie właściciela (uzupelnij): do dziennego limitu nie liczy się (Grzegorz 17/12/2026);
-    // pobieranie danych magazynu (dokument, plik z „pliki”) liczy się u siebie: w pobierzDokument / pobierzPlik
-    async function pobierz(G, id) { pilnuj(); return G.downloadFile(id); }
+    // pobiera plik (także na żądanie właściciela, uzupelnij): każdy pobrany bajt liczy się do dziennego limitu
+    // (Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); liczone tutaj, więc jeden raz
+    async function pobierz(G, id) { pilnuj(); var b = await G.downloadFile(id); await policz(rozmiar(b)); return b; }
     function tekst(b) { return typeof b === 'string' ? b : new TextDecoder().decode(bajty(b)); }
     async function pobierzDokument(G, id) {
-      try { var b = await pobierz(G, id); await policz(rozmiar(b)); var d = JSON.parse(tekst(b)); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
+      try { var b = await pobierz(G, id); var d = JSON.parse(tekst(b)); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
       catch (e) { if (/404/.test(String(e && e.message))) return null; if (e instanceof SyntaxError) return { v: 1, r: {}, p: {} }; throw e; }
     }
     // jeden plik do folderu „pliki” – raz: najpierw szukamy pliku z tym znacznikiem na Dysku, potem wysyłamy; id zapisane w indeksie p
@@ -254,7 +255,7 @@
       if (!up || !up.id) return false;
       p[id] = { d: up.id, t: blob.type || '' }; return true;
     }
-    async function pobierzPlik(G, p, id) { var b = await pobierz(G, p[id].d); await policz(rozmiar(b)); return new Blob([b], { type: p[id].t || '' }); }
+    async function pobierzPlik(G, p, id) { var b = await pobierz(G, p[id].d); return new Blob([b], { type: p[id].t || '' }); }
 
     async function jeden(nazwa, powod, lista) {
       var a = adaptery[nazwa], kto = konto();
