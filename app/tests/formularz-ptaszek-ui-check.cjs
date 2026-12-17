@@ -73,7 +73,7 @@ const check = (ok, msg) => { if (ok) passed++; else fails.push(msg); };
     // 3. usunięcie zdjęcia formularza → ✓ znika, choć zdjęcie call pointu zostaje
     // × miniatury formularza siedzi w panelu „Zdjęcie formularza” – człowiek otwiera go z kafelka Formularz („Podgląd formularza”), potem × i „Tak”
     await pg.click('#shCamIn'); await pg.locator('ion-action-sheet button', { hasText: 'Podgląd formularza' }).click(); await pg.waitForTimeout(300);
-    await pg.locator('#sheetPhotos ion-button[aria-label]').first().click(); await odpowiedzOkno(pg, 'Tak'); await pg.waitForTimeout(800); // × pyta „Czy chcesz usunąć zdjęcie?” – dopiero „Tak” usuwa
+    await pg.locator('#sheetPhotos').getByRole('button', { name: /Usuń zdjęcie|Delete photo/ }).first().click(); /* Ionic przenosi aria-label z ion-button do wewnętrznego przycisku – szukamy jak człowiek: „Usuń zdjęcie” */ await odpowiedzOkno(pg, 'Tak'); await pg.waitForTimeout(800); // × pyta „Czy chcesz usunąć zdjęcie?” – dopiero „Tak” usuwa
     const s3 = await state();
     check(s3.badge !== 'ok' && s3.photos === 1, 'po usunięciu kartki ✓ znika, call point zostaje (' + JSON.stringify(s3) + ')');
 
