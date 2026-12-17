@@ -21,6 +21,7 @@
       <div id="rptList">
         <Klocek v-for="k in raporty" :key="k.id" :T="T" :k="k" @wybierz="pokaz(k.id)"></Klocek>
         <ion-note v-if="pusto">{{ pusto }}</ion-note>
+        <ion-note v-if="bladListy" role="status" aria-live="polite" color="danger">{{ bladListy }}</ion-note>
       </div>
     </ion-card>
   </div>
@@ -36,12 +37,12 @@ const S = window.OESTSettingsUI;
 const R = window.OESTRaportyUI;
 const szuk = ref(R.szukanie());
 const budynki = computed(() => (props.wersja, R.budynki()));
-const odzyskane = ref([]), raporty = ref([]), pusto = ref('');
+const odzyskane = ref([]), raporty = ref([]), pusto = ref(''), bladListy = ref('');
 const blad = e => (window.OESTBledy ? window.OESTBledy.text(e) : e.message);
 
 
 // lista i licznik z modułu raportów – także po zmianie języka i po każdej zmianie archiwum
-function lista() { R.lista().then(d => { if (d.aktualne === false) return; odzyskane.value = d.odzyskane; raporty.value = d.raporty; pusto.value = d.pusto; }); }
+function lista() { R.lista().then(d => { if (d.aktualne === false) return; odzyskane.value = d.odzyskane; raporty.value = d.raporty; pusto.value = d.pusto; bladListy.value = ''; }).catch(e => { bladListy.value = blad(e); }); }
 function rysuj() { lista(); }
 function szukaj(o) { R.szukaj(o); szuk.value = R.szukanie(); lista(); } // szukanie to nie zmiana ustawień (bez „niezapisanych zmian”)
 async function pokaz(id) {
