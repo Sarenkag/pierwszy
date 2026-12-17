@@ -1,6 +1,6 @@
 <!-- Zespół i kontakty. Dane i reguły: OESTSettingsUI.kontaktyDane()/kontaktDodaj()/kontaktUsun()/kontaktyEtykiety()/kontaktyImport()/zapiszPola() (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-list-header>{{ T('Osoby', 'People') }}</ion-list-header>
       <ion-item v-if="!d.osoby.length" lines="none"><ion-note>{{ T('Brak osób.', 'No people yet.') }}</ion-note></ion-item>
