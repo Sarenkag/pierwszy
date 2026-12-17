@@ -93,7 +93,7 @@ const listaEtykiet = computed(() => zaladowane.value || [d.value.etykieta]);
 function zmien(i, k, v) { if (pola[i][k] === v) return; pola[i][k] = v; S.zmiany(true); } // niezapisane zmiany: pytanie przy Wstecz (straż ekranu settings)
 function przeladuj(w) { if (!w) return; wynik.value = w; if (!w.blad) { wczytaj(); odswiez.value++; } }
 function zapisz() { const z = {}; for (const i of Object.keys(pola)) { z['contacts.' + i + '.position'] = String(pola[i].position || '').trim(); z['contacts.' + i + '.role'] = pola[i].role; } przeladuj(S.zapiszPola(z)); }
-async function usun(id) { przeladuj(await S.kontaktUsun(id)); }
+async function usun(id) { const tak = await window.OESTOkna.pytaj({ tytul: props.T('Usunąć ten kontakt?', 'Delete this contact?'), ok: props.T('Tak', 'Yes'), anuluj: props.T('Nie', 'No'), niebezpieczne: true }); if (!tak) return; przeladuj(await S.kontaktUsun(id)); }
 async function dodaj(rodzaj) { const w = await S.kontaktDodaj(rodzaj, nowy.value); if (w && !w.blad) nowy.value = ''; przeladuj(w); }
 async function etykiety() { const w = await S.kontaktyEtykiety(); odswiez.value++; if (!w) return; wynik.value = w; if (w.etykiety) { zaladowane.value = w.etykiety; etykieta.value = w.etykiety[0] ? w.etykiety[0].id : ''; } }
 async function importuj() { const e = listaEtykiet.value.find(x => x.id === etykieta.value); const w = await S.kontaktyImport(etykieta.value, e ? e.nazwa : ''); odswiez.value++; przeladuj(w); } // operacje Google mogły połączyć albo unieważnić sesję – karta połączenia liczy stan na nowo

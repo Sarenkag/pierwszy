@@ -120,7 +120,7 @@ function zapiszPojecie() {
   const lista = slownik.value.slice(); if (edytowane.value >= 0) lista[edytowane.value] = g; else lista.push(g);
   if (zapiszSlownik(lista)) { Object.assign(nowe, { pl: '', en: '', note: '' }); edytowane.value = -1; }
 }
-function usunPojecie(i) { const lista = slownik.value.slice(); lista.splice(i, 1); if (zapiszSlownik(lista) && edytowane.value === i) { Object.assign(nowe, { pl: '', en: '', note: '' }); edytowane.value = -1; } }
+async function usunPojecie(i) { const tak = await window.OESTOkna.pytaj({ tytul: props.T('Usunąć to pojęcie?', 'Delete this term?'), ok: props.T('Tak', 'Yes'), anuluj: props.T('Nie', 'No'), niebezpieczne: true }); if (!tak) return; const lista = slownik.value.slice(); lista.splice(i, 1); if (zapiszSlownik(lista) && edytowane.value === i) { Object.assign(nowe, { pl: '', en: '', note: '' }); edytowane.value = -1; } }
 let zegar = null, zywy = true;
 // stan modelu czyta moduł; w trakcie pobierania odświeżamy co 3 s (jak dawny panel)
 function odswiez(blad) { if (!M) { wynik.value = { tekst: bladModulu, blad: true }; return; } M.panel(blad).then((d) => { if (!zywy) return; m.value = d; available.value = !!M.available(); clearTimeout(zegar); if (d.trwa) zegar = setTimeout(odswiez, 3000); }); }
