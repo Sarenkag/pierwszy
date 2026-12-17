@@ -1,4 +1,4 @@
-const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno } = require('./ionic-pomoc.cjs');
+const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno, sesjaGoogle } = require('./ionic-pomoc.cjs');
 // Fałszywy ptaszek formularza (Grzegorz 12/11/2026): w Weekly Fire Alarm Test zdjęcie call pointu zrobione przyciskiem
 // „Zrób zdjęcie” zapalało zielony ✓ przy przycisku „Formularz”, jakby formularz był dodany.
 // Zasada: ✓ formularza (przycisk „Formularz”, napis przy „Zdjęcie formularza”, licznik na klocku listy) = TYLKO zdjęcia
@@ -28,7 +28,7 @@ const check = (ok, msg) => { if (ok) passed++; else fails.push(msg); };
   try {
     browser = await chromium.launch({ headless: true, ...(process.env.OEST_BROWSER_PATH ? { executablePath: process.env.OEST_BROWSER_PATH } : {}) });
     const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block' });
-    await ctx.addInitScript(() => { if (!localStorage.getItem('oest.account')) localStorage.setItem('oest.account', JSON.stringify({ provider: 'local', id: 't', email: 'demo@example.com', first: 'Greg', last: 'Sarna' })); });
+    await ctx.addInitScript(s => { if (!localStorage.getItem('oest.account')) localStorage.setItem('oest.account', JSON.stringify({ provider: 'local', id: 't', email: 'demo@example.com', first: 'Greg', last: 'Sarna' })); sessionStorage.setItem('oest.gsess', s); }, sesjaGoogle());
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
     const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
     const state = () => pg.evaluate(id => {
@@ -71,6 +71,8 @@ const check = (ok, msg) => { if (ok) passed++; else fails.push(msg); };
     check(s2.stSheet === 1 && s2.stPhotos === 1, 'klocek na liście: formularz 1, zdjęcia 1 (' + s2.stSheet + '/' + s2.stPhotos + ')');
 
     // 3. usunięcie zdjęcia formularza → ✓ znika, choć zdjęcie call pointu zostaje
+    // × miniatury formularza siedzi w panelu „Zdjęcie formularza” – człowiek otwiera go z kafelka Formularz („Podgląd formularza”), potem × i „Tak”
+    await pg.click('#shCamIn'); await pg.locator('ion-action-sheet button', { hasText: 'Podgląd formularza' }).click(); await pg.waitForTimeout(300);
     await pg.locator('#sheetPhotos ion-button[aria-label]').first().click(); await odpowiedzOkno(pg, 'Tak'); await pg.waitForTimeout(800); // × pyta „Czy chcesz usunąć zdjęcie?” – dopiero „Tak” usuwa
     const s3 = await state();
     check(s3.badge !== 'ok' && s3.photos === 1, 'po usunięciu kartki ✓ znika, call point zostaje (' + JSON.stringify(s3) + ')');

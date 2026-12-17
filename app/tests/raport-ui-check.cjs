@@ -1,4 +1,4 @@
-const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno } = require('./ionic-pomoc.cjs');
+const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno, sesjaGoogle } = require('./ionic-pomoc.cjs');
 // ZASADA (Grzegorz, 04/11/2026; PROD-023): każdy raport idzie w dwóch wersjach, Word i PDF, z tego samego wzoru (basic form / formularz firmy).
 // Ten test otwiera KAŻDĄ inspekcję EFA-INS z faktycznej listy PPM (window.OEST_PPM.tasks z app/www/ppm.js, nie komentarze w kodzie),
 // wypełnia ją jak użytkownik, naciska Wyślij z domyślnymi ustawieniami ⚙ i sprawdza, że w kolejce jest i PDF, i Word, i że pliki da się otworzyć.
@@ -30,7 +30,7 @@ const reading = (kind, i) => kind === 'hot' ? String(51.5 + i) : kind === 'cold'
     const one = async id => {
       const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, serviceWorkers: 'block' }), pg = await ctx.newPage(), errs = [];
       pg.on('pageerror', e => errs.push(e.message));
-      await ctx.addInitScript(() => { localStorage.setItem('oest.account', JSON.stringify({ provider: 'local', id: 't', email: 'demo@example.com', first: 'Greg', last: 'Sarna' })); localStorage.setItem('insp.cfg', JSON.stringify({ insp: 'G. Sarna', email: 'demo@example.com' })); });
+      await ctx.addInitScript(s => { localStorage.setItem('oest.account', JSON.stringify({ provider: 'local', id: 't', email: 'demo@example.com', first: 'Greg', last: 'Sarna' })); localStorage.setItem('insp.cfg', JSON.stringify({ insp: 'G. Sarna', email: 'demo@example.com' })); sessionStorage.setItem('oest.gsess', s); }, sesjaGoogle());
       await pg.goto('http://127.0.0.1:' + server.address().port + '/inspekcje/index.html#ppm=' + id); await pg.waitForLoadState('networkidle'); await pg.locator('#toQueue').waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
       if (!(await pg.locator('#toQueue').isVisible().catch(() => false))) { bad.push(id + ': brak formularza z przyciskiem Wyślij dla inspekcji z listy PPM' + (errs.length ? ' (' + errs.join(' | ') + ')' : '')); await ctx.close(); return; }
       const flush = await pg.locator('[data-flcam]').count(), temps = await pg.locator('#tempList ion-input[data-t]').count();

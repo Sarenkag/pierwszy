@@ -83,4 +83,10 @@ async function odpowiedzOkno(pg, tekst = 'OK', ms = 3000) {
   await okno.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
   return true;
 }
-module.exports = { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno };
+// Sesja Google jak na zalogowanym telefonie (sessionStorage „oest.gsess”, app/www/settings-google.js: connected/ready):
+// bez niej sprawdzenie dostępu do Gmaila/Dysku blokuje Send i raport nie trafia do kolejki.
+function sesjaGoogle(email = 'demo@example.com') {
+  const s = { token: 'test', email, until: Date.now() + 50 * 60 * 1000 };
+  return JSON.stringify({ gmail: { ...s }, drive: { ...s } });
+}
+module.exports = { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno, sesjaGoogle };
