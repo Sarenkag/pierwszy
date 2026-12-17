@@ -13,12 +13,18 @@
     var C = root.Capacitor;
     return !!(C && C.isPluginAvailable && C.isPluginAvailable("LibreOffice") && C.Plugins && C.Plugins.LibreOffice);
   }
-  function b64(bytes) { return root.OESTNarzedzia.bytesToB64(bytes); } // base64: moduly/narzedzia
-  function zB64(t) { return root.OESTNarzedzia.b64ToBytes(t); }
+  function narzedzia() { // base64: moduly/narzedzia – guard: bez modułu narzędzi nie ma PDF-a
+    var N = root.OESTNarzedzia;
+    if (N && N.bytesToB64 && N.b64ToBytes) return N;
+    if (root.console) root.console.warn("Word → PDF: brak modułu narzędzi, PDF nie powstał, Word idzie sam / No tools module, no PDF, the Word is sent on its own"); // i18n-ok: komunikat w konsoli (PL / EN w jednym napisie), nie tekst ekranu
+    return null;
+  }
   function zWorda(docxBytes) {
     if (!dostepny() || !docxBytes || !docxBytes.length) return Promise.resolve(null);
-    return root.Capacitor.Plugins.LibreOffice.toPdf({ docx: b64(docxBytes) }).then(function (r) {
-      var pdfBytes = r && r.pdf ? zB64(r.pdf) : null;
+    var N = narzedzia();
+    if (!N) return Promise.resolve(null);
+    return root.Capacitor.Plugins.LibreOffice.toPdf({ docx: N.bytesToB64(docxBytes) }).then(function (r) {
+      var pdfBytes = r && r.pdf ? N.b64ToBytes(r.pdf) : null;
       return pdfBytes && pdfBytes.length ? pdfBytes : null;
     }, function (e) { if (root.console) root.console.warn("LibreOffice PDF: " + (e && e.message || e)); return null; });
   }
