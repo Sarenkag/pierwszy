@@ -1,6 +1,6 @@
 <!-- Google Drive. Dane i reguły: OESTSettingsUI (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <component :is="Polaczenie" :T="T" :wersja="wersja" rodzaj="drive" :licznik="odswiez" @wynik="wynik = $event"></component>
     <ion-card>
       <ion-list-header>{{ T('Co trafia na Dysk', 'What is stored on Drive') }}</ion-list-header>

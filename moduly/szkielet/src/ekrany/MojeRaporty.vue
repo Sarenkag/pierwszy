@@ -1,7 +1,7 @@
 <!-- Raporty i zdjęcia. Licznik: OESTSettingsUI.raportyLicznik() (app/www/settings-ui.js).
      „Moje raporty”: dane i akcje OESTRaportyUI (moduly/raporty/przegladarka.js) – lista z klocków (czesci/Klocek.vue), podgląd w OESTOkna.okno (RaportPodglad.vue). -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-list-header>{{ T('Moje raporty', 'My reports') }}</ion-list-header>
       <div v-if="odzyskane.length" id="rptRec">

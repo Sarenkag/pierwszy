@@ -1,6 +1,6 @@
 <!-- Konto: zalogowane konto, rozłączenie usług Google, wylogowanie, aktualizacja apki. Dane: OESTSettingsUI.kontoDane()/kontoRozlacz()/kontoWyloguj() (app/www/settings-ui.js) i OESTUpdate.dane()/check()/install() (app/www/update.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-item lines="none">
         <ion-label>
