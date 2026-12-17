@@ -55,12 +55,16 @@
       <ion-note v-if="d.pusto" class="oest-opis oest-rezerwa"><span>{{ d.pusto }}</span><span aria-hidden="true">{{ d.pustoRezerwa }}</span></ion-note>
     </ion-card>
   </div>
+  <div class="ion-padding" v-else>
+    <Ladowanie :tekst="T('Wczytywanie…', 'Loading…')" />
+  </div>
 </template>
 
 <script setup>
 import { ref, reactive, watch, onMounted, onUnmounted } from 'vue';
 import { IonCard, IonItem, IonNote, IonProgressBar, IonListHeader, IonSelect, IonSelectOption, IonInput, IonCheckbox, IonButton, IonImg } from '@ionic/vue';
 import ZdjeciePodglad from './ZdjeciePodglad.vue';
+import Ladowanie from '../czesci/Ladowanie.vue';
 const props = defineProps({ T: Function, wersja: Number });
 const Z = window.OESTZdjeciaUI;
 const d = ref(null), u = reactive({}), mini = reactive({});
