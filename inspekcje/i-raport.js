@@ -127,40 +127,30 @@
     var j = day ? PPM.jobFor(t, day) : null; return j && j.no ? String(j.no) : "";
   }
 
-  // ---------- szablon (z Google Drive, kopia w telefonie na offline) ----------
+  // ---------- szablon (wbudowany w apkę) ----------
   function templateBytes() {
     if (cur.type && cur.type.wzor) return OESTWzory.bajty(cur.type.wzor); // wzór wskazany w opisie inspekcji (moduly/wzory)
-    // w apce bez skryptu Google zawsze wbudowany wzór (stara kopia z Drive w telefonie nie może go podmieniać):
-    // ramka basic + środek „grupy” (Grzegorz 27/11/2026: wszystkie inspekcje w stylu Flushing/Generator)
-    if (APP && !cfg.api) return OESTWzory.bajty("grupy-basic");
-    return serverTpl ? serverTpl.bytes : OESTWzory.bajty("grupy-basic");
+    // zawsze wbudowany wzór: ramka basic + środek „grupy” (Grzegorz 27/11/2026: wszystkie inspekcje w stylu Flushing/Generator)
+    return OESTWzory.bajty("grupy-basic");
   }
-  function tplState(err) {
-    var n = $("tplNotice");
-    if (serverTpl) {
-      n.hidden = !err; if (err) widokInspekcji(n, "fragment", { rodzaj: "komunikat", tytul: window.OESTT("Bez połączenia z Google:", "No Google connection:"), tekst: " " + err + window.OESTT(". Działam na zapisanym szablonie.", ". Working with the saved template.") });
-      $("tplName").textContent = window.OESTT("Używany: ", "In use: ") + serverTpl.name + window.OESTT(" (kopia z Google Drive)", " (copy from Google Drive)");
-      return;
-    }
-    if (err) { n.hidden = false; widokInspekcji(n, "fragment", { rodzaj: "komunikat", tytul: window.OESTT("Szablon:", "Template:"), tekst: " " + err }); $("tplName").textContent = window.OESTT("Brak — używany przykładowy wzór.", "None — the sample template is used."); }
-  }
+  // urządzenia i pytania zapisane wcześniej w telefonie (klucz "setup"): nadal obowiązują
   function applySetup(r) {
     if (!cfg.email) cfg.email = r.email || "";
     if (!cfg.folder) cfg.folder = r.folder || "";
     if (!cfg.site) cfg.site = r.site || "";
     if (!cfg.insp) cfg.insp = r.engineer || "";
     var dv = r.devices;
-    if (Array.isArray(dv)) dv = { db: dv }; // stary Code.gs: tylko rozdzielnice
+    if (Array.isArray(dv)) dv = { db: dv }; // stary zapis: tylko rozdzielnice
     TYPES.forEach(function (t) { if (dv && Array.isArray(dv[t.id])) t.devices = dv[t.id]; }); // pusta lista też obowiązuje
-    // pytania z Code.gs (CFG.questions[typ] = [{ q, en, note? }]) zastępują wbudowane
+    // pytania zapisane w telefonie (questions[typ] = [{ q, en, note? }]) zastępują wbudowane
     var qs = r.questions || {};
     TYPES.forEach(function (t) {
       if (!t.ask || !Array.isArray(qs[t.id])) return;
       if (!t.baseChecks) t.baseChecks = t.checks;
       var old = t.checks;
-      // pusta lista w Code.gs = wracamy do pytań wbudowanych (także gdy telefon pamiętał wcześniejsze własne)
+      // pusta lista = wracamy do pytań wbudowanych (także gdy telefon pamiętał wcześniejsze własne)
       t.checks = !qs[t.id].length ? t.baseChecks : qs[t.id].map(function (x, i) {
-        // klucze z treści (nie z kolejności), żeby przestawienie pytań w CFG nie zmieniło znaczenia zapisanych odpowiedzi
+        // klucze z treści (nie z kolejności), żeby przestawienie pytań nie zmieniło znaczenia zapisanych odpowiedzi
         var k = x.key || x.q;
         return { key: k, q: x.q, qen: x.qen, en: x.en, note: !!x.note, def: "ok", reasons: (x.reasons || []).map(function (r) { return { id: r.id || k + "|" + r.pl, pl: r.pl, en: r.en, note: !!r.note }; }) };
       });
@@ -178,19 +168,4 @@
       }
     });
   }
-  function loadSetup() {
-    $("tplName").textContent = window.OESTT("Ładuję z Google Drive…", "Loading from Google Drive…");
-    return api("getSetup", cfg.folder || "").then(function (r) {
-      applySetup(r);
-      save("cfg", cfg); fillSettings();
-      save("setup", { email: r.email, folder: r.folder, site: r.site, engineer: r.engineer, devices: r.devices, questions: r.questions });
-      if (r.error) tplState(r.error);
-      else {
-        serverTpl = { name: r.templateName, bytes: NZ.b64ToBytes(r.template) }; tplState();
-        kvSet("tpl", serverTpl).catch(function () {}); // blad-ok: offline template copy is best-effort, the memory copy is set
-      }
-      renderHome(); updateFormHint();
-    }).catch(function (e) { tplState(gErr(e)); });
-  }
-  $("tplReload").addEventListener("click", loadSetup);
 

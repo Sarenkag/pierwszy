@@ -6,7 +6,7 @@ const path = require("path");
 
 const src = path.join(__dirname, "..", "..", "inspekcje");
 const dst = path.join(__dirname, "..", "www", "inspekcje");
-const skip = new Set(["Code.gs.txt", "README.md"]); // skrypt Google i instrukcja nie są częścią apki
+const skip = new Set(["README.md"]); // instrukcja nie jest częścią apki
 const libs = {
   "https://cdn.jsdelivr.net/npm/pizzip@3.3.0/dist/pizzip.min.js": "pizzip/dist/pizzip.min.js",
   "https://cdn.jsdelivr.net/npm/docxtemplater@3.71.0/build/docxtemplater.min.js": "docxtemplater/build/docxtemplater.min.js",
@@ -17,19 +17,17 @@ fs.rmSync(dst, { recursive: true, force: true });
 fs.mkdirSync(path.join(dst, "lib"), { recursive: true });
 for (const f of fs.readdirSync(src)) {
   if (skip.has(f)) continue;
-  fs.copyFileSync(path.join(src, f), path.join(dst, f));
+  fs.cpSync(path.join(src, f), path.join(dst, f), { recursive: true });
 }
 for (const file of Object.values(libs)) fs.copyFileSync(require.resolve(file), path.join(dst, "lib", path.basename(file)));
 // strona wskazuje na kopie lokalne
-for (const f of ["index.html"]) {
-  const p = path.join(dst, f);
-  let txt = fs.readFileSync(p, "utf8");
-  for (const [url, file] of Object.entries(libs)) {
-    if (f === "index.html" && !txt.includes(url)) throw new Error("Brak " + url + " w inspekcje/index.html – zaktualizuj listę w copy-web.js");
-    txt = txt.split(url).join("lib/" + path.basename(file));
-  }
-  fs.writeFileSync(p, txt);
+const strona = path.join(dst, "index.html");
+let stronaTekst = fs.readFileSync(strona, "utf8");
+for (const [url, file] of Object.entries(libs)) {
+  if (!stronaTekst.includes(url)) throw new Error("Brak " + url + " w inspekcje/index.html – zaktualizuj listę w copy-web.js");
+  stronaTekst = stronaTekst.split(url).join("lib/" + path.basename(file));
 }
+fs.writeFileSync(strona, stronaTekst);
 // moduły wielokrotnego użytku (../../moduly) → www/moduly; inspekcje sięgają do nich przez ../moduly/
 const modSrc = path.join(__dirname, "..", "..", "moduly"), modDst = path.join(__dirname, "..", "www", "moduly");
 fs.rmSync(modDst, { recursive: true, force: true });

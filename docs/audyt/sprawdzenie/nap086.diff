@@ -1,0 +1,18 @@
+Task nap086 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/szkielet/src/ekrany/reactive/Zdjecia.vue b/moduly/szkielet/src/ekrany/reactive/Zdjecia.vue
+index 5b59383..e3c2963 100644
+--- a/moduly/szkielet/src/ekrany/reactive/Zdjecia.vue
++++ b/moduly/szkielet/src/ekrany/reactive/Zdjecia.vue
+@@ -24,9 +24,9 @@ import { IonButton, IonGrid, IonRow, IonCol, IonNote } from '@ionic/vue';
+ import DodajZdjecie from '../../czesci/DodajZdjecie.vue';
+ import Zdjecie from './Zdjecie.vue';
+ const props = defineProps({ T: Function, z: Object, faza: String, etykieta: String });
+ const A = window.OESTReactiveUI;
+ const lista = computed(() => (props.faza === 'after' ? props.z.po : props.z.przed) || []);
+-function kontekst(e) { A.wyborZdjec(true); e.detail.opcje = { max: window.OESTZdjecia?.maxPx?.('ogolne') || 0, prepare: b => window.OESTZdjecia.prepare(b, 'ogolne') }; }
+-function blad(e) { window.OESTOkna.toast(window.OESTBledy?.text(e) || e.message); }
++function kontekst(e) { A.wyborZdjec(true); e.detail.opcje = { max: window.OESTZdjecia?.maxPx?.('ogolne') || 0, prepare: b => window.OESTZdjecia?.prepare?.(b, 'ogolne') }; }
++function blad(e) { window.OESTOkna?.toast?.(window.OESTBledy?.text(e) || e.message); }
+ function powieksz(p) { window.OESTOkna.okno({ tytul: p.alt, komponent: Zdjecie, wlasciwosci: { url: p.url, alt: p.alt }, ok: props.T('Zamknij', 'Close'), anuluj: false, wyglad: 'zdjecie' }).catch(() => {}); /* blad-ok: opening the preview is best-effort, the photo stays on the screen */ }
+ </script>

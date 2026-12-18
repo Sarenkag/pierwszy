@@ -160,11 +160,11 @@
       return request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body,parallel:true});
     }
     /* Moduł raportów: ten sam raport = ten sam plik (Grzegorz 08/11/2026: na Dysku tylko ostatnia wersja). */
-    /* props (opcjonalnie): szukanie po appProperties; wtedy nazwa może być pusta (zdjęcia: tylko po id zdjęcia, nazwa bywa > 200 znaków) */
+    /* props (opcjonalnie): szukanie po appProperties; nazwa może być pusta; pusty parentId z props szuka we wszystkich plikach, które widzi apka */
     async function findFile(parentId,name,props){
-      var ap=cleanProps(props);
-      if(!/^[\w-]+$/.test(parentId||''))throw Error('FOLDER_ID');if(ap?name&&name.length>255:!name||name.length>200)throw Error('FILE_NAME');
-      var q="mimeType!='application/vnd.google-apps.folder' and trashed=false and '"+parentId+"' in parents";
+      var ap=cleanProps(props),szukajWszystkie=!parentId&&!!ap;
+      if(!szukajWszystkie&&!/^[\w-]+$/.test(parentId||''))throw Error('FOLDER_ID');if(ap?name&&name.length>255:!name||name.length>200)throw Error('FILE_NAME');
+      var q="mimeType!='application/vnd.google-apps.folder' and trashed=false"+(szukajWszystkie?"":" and '"+parentId+"' in parents");
       if(name)q+=" and name='"+name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";
       if(ap)Object.keys(ap).forEach(function(k){q+=" and appProperties has { key='"+k+"' and value='"+ap[k]+"' }";});
       var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:q,fields:'files(id,name)',pageSize:'1'}));

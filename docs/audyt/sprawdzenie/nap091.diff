@@ -1,0 +1,68 @@
+Task nap091 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap091.test.cjs b/app/tests/nap091.test.cjs
+new file mode 100644
+index 0000000..b4df6e8
+--- /dev/null
++++ b/app/tests/nap091.test.cjs
+@@ -0,0 +1,29 @@
++// nap091: tools/bot-vantify/zbuduj.cjs – awaria gita nie jest połykana (widoczny komunikat PL+EN, build bez znaczka commitu),
++// a brakujący plik wejściowy daje czytelny błąd PL+EN zamiast surowego stack trace ENOENT.
++const { test } = require("node:test"), assert = require("node:assert/strict");
++const fs = require("node:fs"), path = require("node:path");
++const { zbuduj } = require("../../tools/bot-vantify/zbuduj.cjs");
++const AKCJE = path.resolve(__dirname, "..", "..", "app", "www", "vantify-akcje.js");
++
++test("git niedostępny: build trwa, widoczny komunikat PL+EN, plik bez znaczka commitu", () => {
++  const sciezka0 = process.env.PATH, err0 = console.error, bledy = [];
++  console.error = s => bledy.push(String(s));
++  let wynik;
++  try { process.env.PATH = ""; wynik = zbuduj(); }
++  finally { process.env.PATH = sciezka0; console.error = err0; }
++  assert.equal(bledy.length, 1, "komunikat o awarii gita jest widoczny");
++  assert.match(bledy[0], /Nie udało się odczytać commitu z gita/);
++  assert.match(bledy[0], /Could not read the commit from git/);
++  const naglowek = wynik.split("\n")[0];
++  assert.ok(naglowek.includes("plik zbudowany (tools/bot-vantify/zbuduj.cjs)"));
++  assert.ok(!naglowek.includes("commit"), "bez znaczka commitu, gdy git zawiodł");
++  assert.ok(wynik.includes("===== app/www/vantify-akcje.js =====") && wynik.includes("===== tools/bot-vantify/bot.js ====="));
++});
++
++test("brakujący plik wejściowy: czytelny błąd PL+EN, nie surowy ENOENT", () => {
++  const exists0 = fs.existsSync;
++  fs.existsSync = p => (path.resolve(String(p)) === AKCJE ? false : exists0(p));
++  try {
++    assert.throws(() => zbuduj(), e => e instanceof Error && /Brak pliku wejściowego app\/www\/vantify-akcje\.js/.test(e.message) && /Missing input file/.test(e.message) && !/ENOENT/.test(e.message));
++  } finally { fs.existsSync = exists0; }
++});
+\ No newline at end of file
+diff --git a/tools/bot-vantify/zbuduj.cjs b/tools/bot-vantify/zbuduj.cjs
+index 8244091..285f0ba 100644
+--- a/tools/bot-vantify/zbuduj.cjs
++++ b/tools/bot-vantify/zbuduj.cjs
+@@ -2,12 +2,21 @@
+ // Buduje jeden plik bota do wklejenia w Apps Script (projekt „OEST bot Vantify”): app/www/vantify-akcje.js (te same funkcje
+ // zapytań co apka) + tools/bot-vantify/bot.js. Użycie: node tools/bot-vantify/zbuduj.cjs [plik-wynikowy] (domyślnie OEST-bot-Vantify.gs).
+ const fs = require("node:fs"), path = require("node:path"), { execSync } = require("node:child_process");
+ const ROOT = path.resolve(__dirname, "..", "..");
+ function zbuduj() {
+-  let wersja = ""; try { wersja = execSync("git rev-parse --short HEAD", { cwd: ROOT, encoding: "utf8" }).trim(); } catch (e) {}
++  const wejscia = [["app/www/vantify-akcje.js", path.join(ROOT, "app/www/vantify-akcje.js")], ["tools/bot-vantify/bot.js", path.join(__dirname, "bot.js")]];
++  for (const [nazwa, sciezka] of wejscia) {
++    if (!fs.existsSync(sciezka)) throw new Error("Brak pliku wejściowego " + nazwa + ": " + sciezka + ". (Missing input file " + nazwa + ": " + sciezka + ".)");
++  }
++  let wersja = "";
++  try { wersja = execSync("git rev-parse --short HEAD", { cwd: ROOT, encoding: "utf8", timeout: 10000 }).trim(); }
++  catch (e) { console.error("Nie udało się odczytać commitu z gita – buduję bez oznaczenia wersji. (Could not read the commit from git – building without a version stamp.)"); }
+   return "// OEST bot Vantify – plik zbudowany (tools/bot-vantify/zbuduj.cjs" + (wersja ? ", commit " + wersja : "") + "). Nie edytować tutaj: zmiany w repo.\n" +
+-    "// ===== app/www/vantify-akcje.js =====\n" + fs.readFileSync(path.join(ROOT, "app/www/vantify-akcje.js"), "utf8") + "\n" +
+-    "// ===== tools/bot-vantify/bot.js =====\n" + fs.readFileSync(path.join(__dirname, "bot.js"), "utf8");
++    "// ===== app/www/vantify-akcje.js =====\n" + fs.readFileSync(wejscia[0][1], "utf8") + "\n" +
++    "// ===== tools/bot-vantify/bot.js =====\n" + fs.readFileSync(wejscia[1][1], "utf8");
++}
++if (require.main === module) {
++  try { const out = path.resolve(process.argv[2] || "OEST-bot-Vantify.gs"); fs.writeFileSync(out, zbuduj()); console.log("Zapisano " + out); }
++  catch (e) { console.error(e.message || String(e)); process.exitCode = 1; }
+ }
+-if (require.main === module) { const out = path.resolve(process.argv[2] || "OEST-bot-Vantify.gs"); fs.writeFileSync(out, zbuduj()); console.log("Zapisano " + out); }
+ module.exports = { zbuduj };

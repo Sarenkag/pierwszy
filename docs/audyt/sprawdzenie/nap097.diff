@@ -1,0 +1,67 @@
+Task nap097 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap097.test.cjs b/app/tests/nap097.test.cjs
+new file mode 100644
+index 0000000..ebe4353
+--- /dev/null
++++ b/app/tests/nap097.test.cjs
+@@ -0,0 +1,29 @@
++// nap097: moduly/raporty/raporty.js – spóźniona wysyłka ze starszym `at` podanym innym typem (ISO vs liczba) nie zastępuje nowszej wersji
++'use strict';
++const { test } = require('node:test'), assert = require('node:assert/strict');
++const R = require('../../moduly/raporty/raporty.js');
++
++function setup() {
++  const db = new Map();
++  return R.createStore({
++    db: { get: async id => db.get(id), put: async r => { db.set(r.id, r); }, del: async id => { db.delete(id); }, all: async () => [...db.values()] },
++    owner: () => 'greg@example.com', now: () => Date.parse('2026-11-08T10:00:00Z')
++  });
++}
++const docx = n => new Uint8Array([n]);
++
++test('spóźniona wysyłka ze starszym at jako ISO nie zastępuje nowszej wersji (at jako liczba)', async () => {
++  const store = setup();
++  const nowsza = await store.save({ name: 'ATS TB 08112026', docx: docx(2), at: 2000 });
++  const starsza = await store.save({ name: 'ATS TB 08112026', docx: docx(1), at: '1970-01-01T00:00:01.000Z' }); // 1000 ms
++  assert.strictEqual(starsza.id, nowsza.id);
++  assert.strictEqual(starsza.docx[0], 2, 'zostaje nowsza wersja');
++  assert.strictEqual(starsza.at, 2000);
++});
++
++test('nowsza wysyłka zapisuje się bez zmian także przy innych typach at', async () => {
++  const store = setup();
++  await store.save({ name: 'ATS TB 08112026', docx: docx(1), at: '1970-01-01T00:00:01.000Z' });
++  const rec = await store.save({ name: 'ATS TB 08112026', docx: docx(2), at: 2000 });
++  assert.strictEqual(rec.docx[0], 2);
++});
+diff --git a/moduly/raporty/raporty.js b/moduly/raporty/raporty.js
+index 977f7bb..72cfbf2 100644
+--- a/moduly/raporty/raporty.js
++++ b/moduly/raporty/raporty.js
+@@ -34,10 +34,12 @@
+   function complete(r) { return !!(r.driveId && r.drivePdfId && r.driveSnapId && !r.dirty); }
+ 
+   // nazwy bezpieczne dla Androida i Dysku (jak w module zdjęć)
+   function safe(s) { return N().nazwaPliku(s, 120); }
+   function size(r) { return (r.docx ? r.docx.byteLength || r.docx.length || 0 : 0) + (r.pdf ? r.pdf.byteLength || r.pdf.length || 0 : 0); }
++  // `at` bywa liczbą (ms) albo tekstem ISO: `<` na mieszanych typach daje NaN i cicho przepuszcza starszą wysyłkę
++  function msAt(v) { var n = typeof v === 'number' ? v : Date.parse(v); return isNaN(n) ? NaN : n; }
+ 
+   /* Co zrobić przy limicie: z telefonu znikają najstarsze (wg ostatniej zmiany), tylko z aktualną kopią na Dysku. */
+   function plan(recs, lim) {
+     lim = Object.assign({}, LIMITS, lim || {});
+     var limit = lim.phoneLimitMB * MB, p = N().ponadLimit(recs, { wg: 'updated', limit: limit, rozmiar: function (r) { return r.bytes; }, zostaw: function (r) { return r.keep || !complete(r); } }); // moduly/narzedzia
+@@ -73,11 +75,11 @@
+       if (!name) throw Error('REPORT_NAME');
+       if (!rep.docx || !(rep.docx.byteLength || rep.docx.length)) throw Error('REPORT_DOCX');
+       // tożsamość raportu = klucz od apki (np. id zadania Reactive); bez klucza – nazwa „KOD DDMMRRRR” (jedna inspekcja na dzień)
+       var key = safe(rep.key) || name, id = me + '|' + key, old = await deps.db.get(id), t = now();
+       // spóźniony zapis starszej wysyłki (np. ponowienie po błędzie) nie zastępuje nowszej wersji ani w telefonie, ani na Dysku
+-      if (old && rep.at && old.at && rep.at < old.at) return old;
++      if (old && rep.at && old.at && msAt(rep.at) < msAt(old.at)) return old;
+       var folder = (rep.folder || []).map(safe).filter(Boolean);
+       var rec = {
+         id: id, owner: me, name: name, key: key, at: rep.at || (old && old.at) || 0,
+         file: old && old.file && old.name === name && (old.folder || []).join('/') === folder.join('/') ? old.file : await freeFile(me, id, name, folder),
+         folder: folder,

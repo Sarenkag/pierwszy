@@ -179,6 +179,7 @@
   var ENFORCE_MS = 1500, UPLOAD_AT_ONCE = 2;
   function createStore(deps) {
     var syncing = null, enforcing = Promise.resolve(), listeners = [], savedListeners = [], timer = null;
+    var orphanRetry = []; // osierocone pliki, których kasowania nie dokończono (błąd Dysku): następna synchronizacja kasuje je ponownie
     var later = deps.later || function (fn, ms) { var t = setTimeout(fn, ms); if (t && t.unref) t.unref(); return function () { clearTimeout(t); }; };
     function laterEnforce() {
       if (timer) timer(); // kolejne zdjęcie w serii przesuwa przegląd
@@ -264,7 +265,12 @@
         var s = settings(), who = owner();
         function allowed() { return !(s.wifiOnly && !force && deps.wifi() !== true); }
         if (!allowed()) return { skipped: 'wifi', sent: 0 };
-        var sent = 0;
+        var sent = 0, orphanError = null;
+        // osierocone pliki z poprzedniej synchronizacji (kasowanie nie dotarło na Dysk): ponowne kasowanie przed wysyłkami
+        for (var o = 0; o < orphanRetry.length; o++) {
+          try { await drive.remove(orphanRetry[o]); orphanRetry.splice(o--, 1); }
+          catch (e) { if (/404/.test(String(e && e.message))) orphanRetry.splice(o--, 1); else orphanError = orphanError || e; }
+        }
         await enforce(drive); // najpierw zaległe sprzątanie Dysku, żeby pełny Dysk nie blokował wysyłki
         // foldery na Dysku: moduly/narzedzia (folderyDysku – to samo dla raportów); folder główny zapamiętany w ustawieniach
         var folderId = NZ.folderyDysku(drive, {
@@ -302,10 +308,14 @@
             found.push(batch[j].upTry && drive.find ? await drive.find(parents[j], '', { oestPhoto: batch[j].id }) : null); // tylko po id zdjęcia (nazwa nie musi być unikalna i bywa długa)
           }
           orphans = []; var res = await Promise.allSettled(batch.map(function (r, k) { return one(r, parents[k], found[k]); }));
-          for (var o = 0; o < orphans.length; o++) { try { await drive.remove(orphans[o]); } catch (e) {} } // blad-ok: cleanup of a file the phone already dropped; the upload pair continues
+          for (var o = 0; o < orphans.length; o++) {
+            try { await drive.remove(orphans[o]); }
+            catch (e) { if (!/404/.test(String(e && e.message))) { orphanRetry.push(orphans[o]); orphanError = orphanError || e; } } // nie 404: ponowne kasowanie w następnej synchronizacji, błąd widoczny po parze
+          }
           await enforce(drive);
           for (var e = 0; e < res.length; e++) if (res[e].status === 'rejected') throw res[e].reason;
         }
+        if (orphanError) throw orphanError; // kasowanie osieroconego pliku nieudane: błąd widoczny po wysyłkach, plik czeka na ponowną próbę
         setSettings({ lastSync: new Date(deps.now()).toISOString() });
         return { sent: sent };
       })().finally(function () { syncing = null; emit(); });
@@ -456,12 +466,20 @@
         }
         return ok;
       },
-      // tylko zdjęcia z innego urządzenia, których pliku tu jeszcze nie było (zdjęcie usunięte z telefonu przez limit nie wraca)
-      uzupelnij: async function (pobierz) {
-        var all = (await moje()).filter(function (r) { return r.zInnego && !r.blob && r.driveId && !r.driveDeleted; });
+      // tylko zdjęcia z innego urządzenia, których pliku tu jeszcze nie było (zdjęcie usunięte z telefonu przez limit nie wraca); bez driveId plik szukamy po oestPhoto
+      uzupelnij: async function (pobierz, szukaj) {
+        var all = (await moje()).filter(function (r) { return r.zInnego && !r.blob && !r.driveDeleted; });
         for (var i = 0; i < all.length; i++) {
-          var b; try { b = await pobierz(all[i].driveId); } catch (e) { continue; } // blad-ok: that photo stays on the other device, the next sync retries it
-          var x = await baza.get(all[i].id); if (!x || x.blob) continue;
+          var r = all[i], fileId = r.driveId;
+          if (!fileId) {
+            if (!szukaj) continue;
+            var zn; try { zn = await szukaj({ oestPhoto: r.id }); } catch (e) { continue; } // blad-ok: the photo has not arrived on Drive, the next sync tries again
+            if (!zn || !zn.id) continue; // blad-ok: no file with this id on Drive yet, the next sync tries again
+            fileId = zn.id;
+          }
+          var b; try { b = await pobierz(fileId); } catch (e) { continue; } // blad-ok: that photo stays on the other device, the next sync retries it
+          var x = await baza.get(r.id); if (!x || x.blob) continue;
+          if (!r.driveId) x.driveId = fileId; // to plik tego samego rekordu: bez zapisanego id to urządzenie wysłałoby zdjęcie drugi raz
           x.blob = new Blob([b], { type: 'image/jpeg' }); delete x.zInnego; await baza.put(x);
         }
       }

@@ -16,9 +16,9 @@
     var V = w.OESTVantifyImport; if (!V || !native()) return;
     var st = V.state(), now = Date.now();
     if (st.at && now - st.at < EVERY && now >= st.at) return;
-    st.at = now; V.state(st);
     return V.sync().then(function (r) {
-      if (r.status === "ok") { try { V.zapiszPlan(V.apiPreview(r)); } catch (e) {}/* blad-ok: silent by design, the next check retries in 4 h */ return; }
+      // znacznik dopiero po potwierdzonej synchronizacji: nieudany start nie spala okna 4 h
+      if (r.status === "ok") { st.at = now; V.state(st); try { V.zapiszPlan(V.apiPreview(r)); } catch (e) {}/* blad-ok: silent by design, the next check retries in 4 h */ return; }
       if (r.status === "login") {
         var s2 = V.state(); if (s2.askedLogin && now - s2.askedLogin < ASK_LOGIN && now >= s2.askedLogin) return;
         s2.askedLogin = now; V.state(s2);

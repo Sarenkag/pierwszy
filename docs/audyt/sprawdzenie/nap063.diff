@@ -1,0 +1,62 @@
+Task nap063 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap063.test.cjs b/app/tests/nap063.test.cjs
+new file mode 100644
+index 0000000..b0a06f9
+--- /dev/null
++++ b/app/tests/nap063.test.cjs
+@@ -0,0 +1,36 @@
++// nap063: test poprawki z audytu w app/www/vantify-import.js – fallback przeglądarkowy „Udostępnij zapis Zbadaj" zwalnia adres blob po pobraniu
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const PLIK=require.resolve('../www/vantify-import.js');
++
++/* telefon bez pluginu ReportShare: udostępnienie idzie pobieraniem w przeglądarce (adres blob tworzony i zwalniany) */
++function zaladuj(){
++  const ADRESY={utworzone:[],zwolnione:[]},ANCHOR={href:'',download:'',clicked:false};
++  ANCHOR.click=function(){this.clicked=true;};
++  global.document={addEventListener:()=>{},createElement:()=>ANCHOR};
++  global.URL=class{static createObjectURL(){const u='blob:oest-'+ADRESY.utworzone.length;ADRESY.utworzone.push(u);return u;}static revokeObjectURL(u){ADRESY.zwolnione.push(u);}};
++  const w={OESTT:(pl,en)=>pl+'|'+en,OESTNarzedzia:{pad:n=>String(n).padStart(2,'0')},
++    localStorage:{getItem:k=>k==='oest.vantify.zapis'?JSON.stringify({at:'2026-12-15T10:00:00.000Z',entries:[{id:'1'}]}):null,setItem:()=>{},removeItem:()=>{}}};
++  w.document=global.document;
++  global.window=w;
++  delete require.cache[PLIK];
++  require(PLIK);
++  return {S:w.OESTVantifyImport,ANCHOR,ADRESY};
++}
++
++test('udostepnij bez pluginu: pobieranie w przeglądarce działa jak dotąd (kotwica z nazwą pliku, klik)',()=>{
++  const {S,ANCHOR,ADRESY}=zaladuj();
++  S.udostepnij();
++  assert.equal(ADRESY.utworzone.length,1);
++  assert.equal(ANCHOR.href,ADRESY.utworzone[0]);
++  assert.match(ANCHOR.download,/^vantify-zbadaj-\d{8}\.json$/);
++  assert.equal(ANCHOR.clicked,true);
++});
++
++test('udostepnij bez pluginu: adres blob zwolniony po kliknięciu, nie wycieka',t=>{
++  t.mock.timers.enable({apis:['setTimeout']});
++  const {S,ADRESY}=zaladuj();
++  S.udostepnij();
++  t.mock.timers.tick(10000);
++  assert.deepEqual(ADRESY.zwolnione,ADRESY.utworzone);
++});
+\ No newline at end of file
+diff --git a/app/www/vantify-import.js b/app/www/vantify-import.js
+index 205cb35..a2a6117 100644
+--- a/app/www/vantify-import.js
++++ b/app/www/vantify-import.js
+@@ -192,11 +192,11 @@
+   }
+   function udostepnij() {
+     var z = zapis().z, S = plugin("ReportShare");
+     if (!z) return;
+     var json = JSON.stringify(z, null, 1), d = new Date(), name = "vantify-zbadaj-" + w.OESTNarzedzia.pad(d.getDate()) + w.OESTNarzedzia.pad(d.getMonth() + 1) + d.getFullYear() + ".json";
+-    if (!S) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name; a.click(); return; }
++    if (!S) { var u = URL.createObjectURL(new Blob([json], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); return; }
+     var b64 = w.OESTNarzedzia.bytesToB64(new TextEncoder().encode(json)); // base64: moduly/narzedzia
+     S.share({ subject: "Vantify – zapis Zbadaj", body: L("Zapis bez haseł, tokenów i danych osób.", "Log without passwords, tokens or personal data."), files: [{ name: name, data: b64 }] })
+       .then(function () { ui.vantify = L("Przekazano do udostępnienia.", "Handed over for sharing."); zmiana(); })
+       .catch(function () { ui.vantify = L("Nie udało się udostępnić zapisu.", "Could not share the log."); zmiana(); });
+   }

@@ -1,0 +1,113 @@
+Task nap025 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap025.test.cjs b/app/tests/nap025.test.cjs
+new file mode 100644
+index 0000000..94c159d
+--- /dev/null
++++ b/app/tests/nap025.test.cjs
+@@ -0,0 +1,46 @@
++// nap025: test poprawek z audytu w app/www/reactive-vantify.js – nazwa bez pola nie rwie zamykania, brak listy id zdjęć to „nie wiadomo”, moduł narzędzi czytany przy użyciu
++'use strict';
++const { test } = require('node:test'), assert = require('node:assert/strict');
++const PLIK = require.resolve('../www/reactive-vantify.js');
++const zaladuj = w => { delete require.cache[PLIK]; global.window = w; require(PLIK); return w.OESTReactiveVantify; };
++const ekran = () => ({ addEventListener: () => {}, dispatchEvent: () => {} });
++/* telefon Vantify: wzory i jedna kolejka zapytań; akcje dobiera się po op */
++function srodkowisko(akcje) {
++  return Object.assign(ekran(), { OESTNarzedzia: { esc: t => String(t) }, Capacitor: { isNativePlatform: () => true, registerPlugin: () => ({ wzory: async () => ({}) }) },
++    OESTVantifyAkcje: { run: async o => akcje(o) }, OESTPrzycisk: { ask: async () => true }, OESTVoice: { base64: async () => 'AAA' } });
++}
++const karta = (w, draft, napisy) => ({ draft, L: pl => pl, message: t => napisy.push(t), persist: async () => {}, render: () => {} });
++
++test('moduł wczytuje się bez modułu narzędzi: przyciski i stan zostają', () => {
++  const w = ekran();
++  const V = zaladuj(w);
++  assert.ok(V && typeof V.przyciski === 'function');
++  assert.equal(V.state({}), 'none');
++});
++
++test('zlecenie bez nazwy w Vantify nie rwie zamykania: karta mówi o innej nazwie, jak fresh()', async () => {
++  const w = srodkowisko(() => ({ status: 'ok', jobs: [{ id: 5, status: 'commenced' }] })), V = zaladuj(w), napisy = [];
++  await V.close(karta(w, { vantify: { id: 5, status: 'commenced', summary: 'Kitchen leak' }, afterMediaIds: ['m1'], endNote: 'gotowe' }, napisy));
++  assert.match(napisy.join(' | '), /zlecenie ma inną nazwę/);
++});
++
++test('ta sama nazwa w Vantify: zamykanie idzie dalej po Job Sheet', async () => {
++  const w = srodkowisko(() => ({ status: 'ok', jobs: [{ id: 5, status: 'commenced', summary: 'Kitchen leak' }] })), V = zaladuj(w), napisy = [];
++  await V.close(Object.assign(karta(w, { vantify: { id: 5, status: 'commenced', summary: 'Kitchen leak' }, afterMediaIds: ['m1'], endNote: 'gotowe' }, napisy),
++    { jobSheet: async () => ({ date: new Date('2026-12-15'), start: new Date('2026-12-14'), pdf: new Uint8Array(), name: 'job-sheet.pdf', title: 'Job Sheet' }) }));
++  assert.doesNotMatch(napisy.join(' | '), /zlecenie ma inną nazwę/);
++  assert.match(napisy.join(' | '), /Job Sheet/);
++});
++
++test('brak listy id zdjęć na karcie to nie wiadomo, nie „zdjęcia już ich nie ma”', async () => {
++  const w = srodkowisko(() => ({ status: 'ok', jobs: [{ id: 7, status: 'commenced', seenHrefs: [] }] })), V = zaladuj(w), napisy = [];
++  await V.check(Object.assign(karta(w, { vantify: { id: 7, photos: { hrefs: ['h1', 'h2'], seen: [] } } }, napisy), { photos: async () => [{ id: 'p1' }] }));
++  assert.match(napisy.join(' | '), /nie mam listy zdjęć/i);
++  assert.doesNotMatch(napisy.join(' | '), /nie ma już na karcie/);
++});
++
++test('lista id zdjęć jest: dosyłanie idzie bez zmian', async () => {
++  const w = srodkowisko(o => o.op === 'attach' ? { status: 'ok', sent: ['h1', 'h2'], seenHrefs: ['h1', 'h2'] } : { status: 'ok', jobs: [{ id: 7, status: 'commenced', seenHrefs: [] }] }), V = zaladuj(w), napisy = [];
++  await V.check(Object.assign(karta(w, { vantify: { id: 7, photos: { hrefs: ['h1', 'h2'], seen: [], ids: ['p1', 'p2'] } } }, napisy), { photos: async () => [{ id: 'p1' }, { id: 'p2' }] }));
++  assert.match(napisy.join(' | '), /Wszystkie zdjęcia przed i po są przy zleceniu/);
++});
+\ No newline at end of file
+diff --git a/app/www/reactive-vantify.js b/app/www/reactive-vantify.js
+index 99ae272..9a9ee62 100644
+--- a/app/www/reactive-vantify.js
++++ b/app/www/reactive-vantify.js
+@@ -10,11 +10,11 @@
+    Ekran z zakładkami (Grzegorz 26/11/2026, wariant B): Zlecenie → „Załóż w Vantify” (open), Zdjęcia → Update (zdjecia), Notatki → Update
+    (notatki: Co zrobione, Rekomendacja, na końcu prośba o zatwierdzenie – osobne wiadomości), Zamknięcie → „Zamknij w Vantify” (close).
+    Co poszło do Vantify, zostaje zablokowane (wyslane(d)): zlecenie, zdjęcia po id, notatki po rodzaju – z godziną. */
+ (function (w) {
+   'use strict';
+-  const SITE = 6324, esc = w.OESTNarzedzia.esc; // esc: moduly/narzedzia (audyt nr 53)
++  const SITE = 6324, esc = w.OESTNarzedzia?.esc; // esc: moduly/narzedzia (audyt nr 53) – czytane ze strażnikiem (moduł może nie być), przy braku open() pokazuje komunikat
+   /* adres zlecenia w oknie Vantify: tylko przez Site (krótki #/user/jobs/<nr>/… daje biały ekran z kółkiem – Grzegorz 26/11/2026) */
+   const jobHash = (id, tail) => '#/user/sites/list/details/' + encodeURIComponent(w.btoa('/sites/' + SITE)) + '/jobs/' + encodeURIComponent(w.btoa('/sites/' + SITE + '/jobs/' + id)) + '/' + tail;
+   const plugin = () => { const C = w.Capacitor; if (!C?.isNativePlatform?.()) return null; return C.registerPlugin ? C.registerPlugin('Vantify') : C.Plugins?.Vantify || null; };
+   const ask = o => w.OESTPrzycisk?.ask ? w.OESTPrzycisk.ask(o) : Promise.resolve(false);
+   /* wynik „udało się” osobno od zwykłego komunikatu: w liście kroków (OESTCzesci.kroki, Grzegorz 29/11/2026) = zielone „Gotowe”, reszta = czerwony powód */
+@@ -113,10 +113,11 @@
+     /* Job Group z szablonu (Templates: Firmware update → Electrical, Generator → Generator; Grzegorz 27/11/2026) przed ostatnio użytą */
+     const pickG = jg && jg.list.length ? ((x.grupa && jg.list.find(g => g.name.toLowerCase() === x.grupa.toLowerCase())) || jg.list.find(g => g.href === lastG) || jg.list.find(g => g.href === jg.current) || jg.list[0]).href : '';
+     const pick = pr && pr.list.length ? (pr.list.find(p => p.href === last) || pr.list.find(p => p.href === pr.current) || pr.list[0]).href : '';
+     /* zdjęcia przed zebrane przed oknem i przed zapisem „zakładam”: brak zdjęcia = błąd, karta zostaje bez zmian (przegląd Codex #166) */
+     const files = x.photos ? await x.photos('before') : [];
++    if (!w.OESTNarzedzia?.esc) return x.message(L('Moduł narzędzi apki jest niedostępny – nie mogę pokazać okna Vantify.', 'The app tools module is unavailable – I cannot show the Vantify window.'));
+     const node = document.createElement('div');
+     /* zdjęcia przed idą razem z opisem (Grzegorz 20/11/2026: „przy zakładaniu zdjęcie i opis, Job Sheet po wykonaniu”) */
+     const nBefore = files.length;
+     node.innerHTML = '<label class="field"><span>Summary</span><input class="rx-vt-sum" maxlength="250" value="' + esc(sum) + '"></label><label class="field"><span>Description</span><textarea class="rx-vt-desc rx-info-t" rows="6">' + esc(desc) + '</textarea></label>' + (pick ? '<label class="field"><span>' + esc(L('Priorytet', 'Priority')) + '</span><select class="rx-vt-prio">' + pr.list.map(p => '<option value="' + esc(p.href) + '"' + (p.href === pick ? ' selected' : '') + '>' + esc(p.name + (p.label ? ' – ' + p.label : p.days ? ' – ' + p.days + L(' dni', ' days') : '')) + '</option>').join('') + '</select></label>' : '') + (pickG ? '<label class="field"><span>Job Group</span><select class="rx-vt-group">' + jg.list.map(g => '<option value="' + esc(g.href) + '"' + (g.href === pickG ? ' selected' : '') + '>' + esc(g.parent ? g.parent + ' › ' + g.name : g.name) + '</option>').join('') + '</select></label>' : '') + '<p class="rx-sub rx-vt-photos">' + esc(nBefore ? L('Zdjęcia przed: ', 'Before photos: ') + nBefore : L('Brak zdjęć', 'No photos')) + '</p>';
+     x.message('');
+@@ -327,11 +328,13 @@
+     if (!await ask({ title: 'Vantify #' + v.id, text: L('Przy zleceniu widzę ', 'On the job I see ') + (p.seen || []).length + L(' z ', ' of ') + p.hrefs.length + L(' zdjęć przed i po. Dosłać brakujące (', ' before and after photos. Send the missing ones (') + left + L(')?', ')?'), ok: L('Dołącz zdjęcia', 'Attach photos'), cancel: L('Wróć', 'Back') })) return x.message(head);
+     const all = x.photos ? [...await x.photos('before'), ...await x.photos('after')] : [];
+     /* brakujące zdjęcie = to samo zdjęcie z karty (po identyfikatorze), adres zastępowany na swojej pozycji (przegląd Codex #167);
+        zdjęcie usunięte z karty nie jest zastępowane innym – karta mówi, że go nie ma */
+     const seen0 = p.seen || [], ids = Array.isArray(p.ids) && p.ids.length === p.hrefs.length ? p.ids : null;
+-    const want = p.hrefs.map((h, i) => i).filter(i => !seen0.includes(p.hrefs[i])).map(i => ({ i, f: ids ? all.find(f => f.id === ids[i]) : null }));
++    /* bez listy id nie wiadomo, które zdjęcie z karty jest które: to „nie umiem dopasować”, nie „zdjęcie zniknęło z karty” */
++    if (!ids) return x.message(L('Nie mam listy zdjęć tego zlecenia – nie wiem, których zdjęć brakuje. Sprawdź zdjęcia przy zleceniu w Vantify.', 'I do not have the list of photos for this job – I cannot tell which photos are missing. Check the photos on the job in Vantify.'));
++    const want = p.hrefs.map((h, i) => i).filter(i => !seen0.includes(p.hrefs[i])).map(i => ({ i, f: all.find(f => f.id === ids[i]) }));
+     const use = want.filter(w => w.f), idx = use.map(w => w.i), files = use.map(w => w.f), hrefs = p.hrefs.slice(), lost = want.length - use.length;
+     if (!files.length) return x.message(L('Brakujących zdjęć przed i po nie ma już na karcie – nie mam czego dosłać.', 'The missing before and after photos are no longer on the card – nothing to send.'));
+     if (lost) x.message(L('Brakujących zdjęć nie ma już na karcie: ', 'Missing photos no longer on the card: ') + lost + L('. Dosyłam pozostałe.', '. Sending the rest.'));
+     /* zapis na karcie: nowe adresy na pozycjach wysłanych zdjęć, widoczne = to, co Vantify pokazał w odczycie */
+     const keep = async (sent, seen) => { sent.forEach((h, k) => { if (h) hrefs[idx[k]] = h; }); x.draft.vantify = { ...x.draft.vantify, photos: { ...p, hrefs, seen } }; await x.persist(); x.render(); };
+@@ -507,11 +510,12 @@
+     x.message(L('Sprawdzam zlecenie w Vantify…', 'Checking the job in Vantify…'));
+     const st = await act(P, { op: 'status', ids: [d.vantify.id] }), j = st.status === 'ok' ? (st.jobs || [])[0] : null;
+     if (!j || j.error) return x.message(why(j?.error ? { code: j.error } : st, L));
+     await update(x, j);
+     if (j.final || j.status === 'approval_pending') return x.message('Vantify #' + d.vantify.id + ': ' + label(j, L));
+-    if (d.vantify.summary && j.summary.trim() !== d.vantify.summary.trim()) return x.message(L('W Vantify zlecenie ma inną nazwę: „', 'In Vantify the job has a different name: “') + j.summary + L('”. Nic nie wysłałem.', '”. Nothing was sent.'));
++    const suma = String(j.summary || '');
++    if (d.vantify.summary && suma.trim() !== d.vantify.summary.trim()) return x.message(L('W Vantify zlecenie ma inną nazwę: „', 'In Vantify the job has a different name: “') + suma + L('”. Nic nie wysłałem.', '”. Nothing was sent.'));
+     x.message(L('Biorę Job Sheet (PDF) z podglądu…', 'Taking the Job Sheet (PDF) from the preview…'));
+     const sheet = await x.jobSheet(), day = sheet.date.toLocaleDateString('en-GB');
+     const jest = d.vantify.sheet?.href ? d.vantify.sheet : null; // Job Sheet już w Files zlecenia (przycisk „Wyślij Job Sheet do Vantify”) – bez drugiego pliku
+     if (!await ask({ title: 'Close Vantify #' + d.vantify.id, text: L('Wyślę do Vantify: Commence (jeśli trzeba) i Complete z datą ', 'I will send to Vantify: Commence (if needed) and Complete dated ') + day + (jest ? L('. Job Sheet ', '. The Job Sheet ') + jest.title + L(' jest już przy zleceniu – bez drugiego pliku.', ' is already on the job – no second file.') : L(' oraz plik ', ' with the file ') + sheet.name + '.'), ok: L('Tak, zamknij', 'Yes, close'), cancel: L('Wróć', 'Back') })) return x.message('');
+     const b64 = await w.OESTVoice.base64(new Blob([sheet.pdf], { type: 'application/pdf' }));

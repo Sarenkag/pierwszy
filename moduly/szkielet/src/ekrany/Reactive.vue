@@ -23,7 +23,7 @@
         <div>
           <Klocek v-for="k in d.klocki" :key="k.id" :T="T" :k="k" :data-rx="k.rx" @wybierz="x => A.akcja(x.rx, { id: x.id })" @przytrzymaj="info"></Klocek>
         </div>
-        <p v-if="!d.klocki.length">{{ d.pusto }}</p>
+        <p v-if="!d.klocki.length" class="ion-padding">{{ d.pusto }}</p>
       </template>
 
       <template v-else-if="d.ekran === 'drzewo'">
@@ -32,7 +32,7 @@
           <Kafelki :lista="kafle(d.gotowce.kafelki)" @wybierz="kafel"></Kafelki>
           <h2>{{ d.gotowce.wszystkie }}</h2>
         </template>
-        <p>{{ d.sciezka }}</p>
+        <p class="ion-padding">{{ d.sciezka }}</p>
         <Kafelki :lista="kafle(d.kafelki)" @wybierz="kafel"></Kafelki>
       </template>
 
@@ -52,9 +52,9 @@
       </ion-card>
 
       <template v-else-if="d.ekran === 'podglad'">
-        <p v-if="d.podpowiedz">{{ d.podpowiedz }}</p>
+        <p v-if="d.podpowiedz" class="ion-padding">{{ d.podpowiedz }}</p>
         <ion-button v-if="d.pdf" expand="block" :data-rx="d.pdf.rx" @click="A.akcja(d.pdf.rx)">{{ d.pdf.tekst }}</ion-button>
-        <p>{{ d.plik }}</p>
+        <p class="ion-padding">{{ d.plik }}</p>
       </template>
 
       <!-- zlecenie, wariant B (Grzegorz 26/11/2026): zakładki i klocek zlecenia stoją pod paskiem, w zakładce jej pola -->
@@ -71,7 +71,7 @@
       </template>
 
       <template v-else-if="d.ekran === 'zamkniete'">
-        <p>{{ d.podpis }}</p>
+        <p class="ion-padding">{{ d.podpis }}</p>
         <ion-card><p>{{ d.tekst }}</p></ion-card>
         <ion-card>
           <Zdjecia :T="T" :z="d.zdjecia" faza="before" :etykieta="d.zdjecia.etPrzed"></Zdjecia>

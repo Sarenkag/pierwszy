@@ -1,0 +1,19 @@
+Task nap059 by Qwen (shared queue, checks green)
+
+diff --git a/app/www/settings.css b/app/www/settings.css
+index 608a537..64f5c8b 100644
+--- a/app/www/settings.css
++++ b/app/www/settings.css
+@@ -25,11 +25,11 @@
+ .settings-page .btn.small{min-height:44px;padding:0 12px;font-size:.85rem}.settings-language{border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);min-height:44px;padding:0 13px;font:inherit;font-weight:650}
+ .settings-preview{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.settings-preview img{max-width:180px;max-height:120px;object-fit:contain;border-radius:8px}.signature-preview{background:repeating-conic-gradient(#e1e5e9 0% 25%,#fff 0% 50%) 50% /16px 16px;padding:10px;border-radius:10px;max-width:100%}
+ .settings-person,.settings-schedule{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.settings-person b,.settings-schedule b{overflow-wrap:anywhere}.settings-person small{color:var(--muted);overflow-wrap:anywhere}.settings-person select{min-height:44px}.settings-selected{border:1px solid var(--accent);padding:10px 12px;border-radius:9px;background:var(--field);overflow-wrap:anywhere}
+ .settings-queue{display:grid;grid-template-columns:1fr 1fr;gap:12px}.settings-queue>div{background:var(--field);border-radius:10px;padding:12px}.settings-queue strong{display:block;font-size:1.3rem}.settings-queue small{color:var(--muted)}
+ .settings-swatch{width:22px;height:22px;border-radius:50%;display:inline-block;background:var(--accent);vertical-align:middle;margin-right:8px}.settings-page [role=status]:empty{display:none}.settings-page .save-bar{position:sticky;bottom:8px;z-index:2;background:var(--bg);padding:8px 0;display:flex;gap:8px;flex-direction:column}.settings-page .save-bar .btn{width:100%}
+-:root[data-settings-density="compact"] .settings-card{min-height:106px;padding:12px;gap:6px}:root[data-settings-density="compact"] .settings-page{gap:12px}
++:root[data-settings-density="compact"] .settings-card{min-height:106px!important;padding:12px;gap:6px}:root[data-settings-density="compact"] .settings-page{gap:12px}
+ :root[data-settings-motion="reduce"] *, :root[data-settings-motion="reduce"] *::before,:root[data-settings-motion="reduce"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ @media(max-width:380px){.settings-page .row2{grid-template-columns:1fr}.settings-card{padding:12px}.settings-card b{font-size:.92rem}}
+ @media(prefers-reduced-motion:reduce){.settings-page *{animation:none!important;transition:none!important}}
+ .vt-list{margin:4px 0 10px;padding-left:18px;font-size:.9rem;overflow-wrap:anywhere}
+ #vtPreview .settings-actions{margin-top:14px}

@@ -29,7 +29,7 @@
       if (tok === formSeq) scheduleDraft();
       $("photoInfo").textContent = photos.length ? window.OESTT("Zdjęć: ", "Photos: ") + photos.length + window.OESTT(" · zapisane raz w folderze OEST.", " · saved once in the OEST folder.") : window.OESTT("Zdjęcia są zmniejszane od razu po dodaniu.", "Photos are reduced straight after adding.");
     }).catch(function () { $("photoInfo").textContent = window.OESTT("Nie udało się wczytać zdjęcia.", "Could not load the photo."); })
-      .then(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } });
+      .finally(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } }) /* finally: licznik schodzi także po błędzie, inaczej pendingPh > 0 blokuje Wyślij */;
   }
   // Jeden wybór zdjęć (czesci/wyborZdjec.js: kafelki DodajZdjecie.vue i aparat przy pytaniu Pytanie.vue z data-punkt); tu wyłącznie kontekst i zapis istniejącą ścieżką.
   document.addEventListener("oest:wybor-zdjec", function (e) {
@@ -62,7 +62,7 @@
           if (tok !== formSeq || at < 0) { URL.revokeObjectURL(np.url); return; } // formularz się zmienił: nie podmieniamy cudzego zdjęcia
           URL.revokeObjectURL(p.url); np.code = p.code; np.where = p.where; if (p.tap != null) np.tap = p.tap; if (p.room != null) np.room = p.room; np.sugs = p.sugs; np.exif = p.exif; photos[at] = np; renderPhotos(); ppmTrack(false, true); // poprawione zdjęcie = zmiana
         });
-      }).catch(function (e) { say(e.message); }).then(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } });
+      }).catch(function (e) { say(e.message); }).finally(function () { if (tok === formSeq) { pendingPh--; updateFormHint(); } }) /* finally: licznik schodzi także po błędzie, inaczej pendingPh > 0 blokuje Wyślij */;
     }
   }
   function renderPhotos() {

@@ -14,7 +14,6 @@
   renderTranslate();
   OESTWzory.wczytaj().catch(function () {}); /* blad-ok: templates load in background, buildAll waits before the report */ // wzory Word (moduly/wzory) wczytywane w tle – start ekranu na nie nie czeka; buildAll() czeka przed raportem
   Promise.all([
-    kvGet("tpl").then(function (t) { if (t && t.bytes && !serverTpl) { serverTpl = t; tplState(); } }).catch(function () {}), // blad-ok: the cached template is optional, loadSetup covers the read
     qAll().then(function (all) {
       var old = Date.now() - 3 * 864e5; // wysłane starsze niż 3 dni sprzątam
       queue = (all || []).filter(function (q) { if (q.status === "sent" && q.sentAt < old && q.arch !== "todo") { qDel(q.id); return false; } /* Word jeszcze nie w archiwum raportów: zostaje do ponowienia */ return true; });
@@ -34,8 +33,6 @@
       onQueue: function () { show("queue"); },
       onIdle: refresh
     });
-    if (APP && !cfg.api) return; // apka: wzór wbudowany, raporty przez Gmaila, skrypt Google niepotrzebny
-    return online() ? loadSetup() : tplState(window.OESTT("brak sieci", "no network"));
   }).then(function () { if (cfg.auto) sendQueue(); });
 
   // ---------- wejście z listy PPM w apce (#ppm=id) ----------

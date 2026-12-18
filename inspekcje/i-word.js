@@ -7,7 +7,6 @@
   function lang() { if (window.OESTBledy) OESTBledy.applyDom(document); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lang); else lang();
   if (window.OESTBledy) OESTBledy.naZmianeJezyka(lang); // oest:lang i zmiana w innej stronie (moduly/bledy)
-  window.addEventListener("storage", function (e) { if (e && e.key === "oest.settings") lang(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) lang(); });
 })();
 // Silnik Worda (wypełnianie, strony ze zdjęciami, czytanie wzoru): moduly/word/word.js (OESTWord) – jedno miejsce dla całej apki.

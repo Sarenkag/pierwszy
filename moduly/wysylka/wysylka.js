@@ -13,7 +13,7 @@
   // magazyny: queue (kolejka raportów, klucz id) i kv (szablon, szkice, ustawienia strony inspekcji). Strona inspekcji
   // nie otwiera bazy sama – używa OESTSender.baza. Bez magazynu: odczyt = pusto, zapis = jawny błąd STORAGE_WRITE
   // (przegląd ChatGPT 09/11/2026 pkt 4, D11 – zapis NIE może udawać sukcesu).
-  var dbP = root.OESTNarzedzia.baza(root.indexedDB, "inspekcje", function (db) { db.createObjectStore("queue", { keyPath: "id" }); db.createObjectStore("kv"); })() // moduly/narzedzia
+  var dbP = (root.OESTNarzedzia && root.OESTNarzedzia.baza ? root.OESTNarzedzia.baza(root.indexedDB, "inspekcje", function (db) { db.createObjectStore("queue", { keyPath: "id" }); db.createObjectStore("kv"); })() : Promise.resolve(null)) // moduly/narzedzia: guard – bez modułu narzędzi nie ma bazy
     .catch(function () { return null; }); // blad-ok: no database; every read returns empty and every write throws STORAGE_WRITE
   function sklep(store, mode, fn) {
     return dbP.then(function (db) {

@@ -24,8 +24,6 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { IonCard, IonListHeader, IonItem, IonLabel, IonNote, IonButton } from '@ionic/vue';
-import Klocek from '../czesci/Klocek.vue';
-import RaportPodglad from './RaportPodglad.vue';
 const props = defineProps({ T: Function, wersja: Number });
 const S = window.OESTSettingsUI;
 const R = window.OESTRaportyUI;

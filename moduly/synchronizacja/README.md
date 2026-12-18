@@ -15,18 +15,27 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
 - Oszczędnie: najpierw lista folderu z czasem zmiany i sumą kontrolną plików; plik magazynu pobierany tylko, gdy się zmienił
   od ostatniej synchronizacji (znak i treść pamiętane w bazie `oest-synchronizacja`). Bez zmian = tylko lista.
 - Bezpieczniki (Grzegorz 05/12/2026): plik leci raz (przed wysłaniem szukamy pliku z tym znacznikiem na Dysku, id zapisane
-  w indeksie magazynu); najmniej 30 s między synchronizacjami (wcześniejsza prośba czeka do końca odstępu); najwyżej 50 MB
-  ruchu na dzień (wysłane + pobrane, licznik w bazie `oest-synchronizacja`, od zera o północy czasu telefonu) – po
-  przekroczeniu stop do jutra.
+  w indeksie magazynu); najmniej 30 s między synchronizacjami (wcześniejsza prośba czeka do końca odstępu); dzienny limit
+  200 MB ruchu **tylko na sieci taryfowej** – dane komórkowe i Wi-Fi oznaczone przez Androida jako taryfowa, na zwykłym
+  Wi-Fi bez limitu (Grzegorz 18/12/2026: „Chcę je zwiększyć do 200"); bajty danych liczą się na każdej sieci: wysłane
+  i pobrane z Dysku, także zdjęcia pobierane przez tablet dla siebie (`uzupelnij`; Grzegorz 17/12/2026: tablet na Wi-Fi
+  z limitem danych); licznik w bazie `oest-synchronizacja`, od zera o północy czasu telefonu – po przekroczeniu stop do
+  jutra (czerwona lampka tylko na sieci taryfowej). Pauza przy 5% wolnego miejsca na urządzeniu: gdy wolne miejsce
+  spadnie do 5% całości (albo pobranie je tam sprowadzi), synchronizacja czeka z powodem „miejsce" i sama wraca, gdy
+  miejsca jest znowu więcej – każdy przebieg czyta stan urządzenia na świeżo (`OESTUrzadzenie.stan()`; deps `urzadzenie`;
+  brak pluginu = limit bez kontroli miejsca). Przed synchronizacją szacunek: `szacunek()` zwraca `{ pobrac, wyslac }`
+  w bajtach – ile Dysk ma do ściągnięcia (pliki magazynów zmienione od ostatniego razu) i wysłać (ostatnie wysłane
+  dokumenty magazynów ze zmianą niewysłaną); gdy listy Dysku nie da się odczytać, zostaje poprzedni szacunek.
 - Konflikty: wygrywa nowsza zmiana rekordu. Ten sam czas (dane sprzed pierwszej synchronizacji) → pełniejsza wersja.
   Notatki, zdjęcia, wpisy i zlecenia to osobne rekordy (po id), więc z dwóch urządzeń się sumują. Usunięcie jedzie jako
   znacznik i nie kasuje cudzej nowszej zmiany. Pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika.
 - Ustawienia → Konto: „Synchronizacja: dd/mm/rrrr gg:mm” (czas ostatniej udanej synchronizacji).
 - Dolny pasek (`moduly/szkielet/src/czesci/PasekWysylki.vue`): kropka „● Dysk” jak „● Dane” – zielona / żółta / czerwona + „Limit synchronizacji na dziś”.
-- Zdarzenie `oest:synchronizacja` `{ ostatnia, lampka, dane }`: `lampka` = `ok` (wszystko na Dysku) / `czeka` (zmiany
-  niewysłane, też bez sieci) / `limit` (dzienny limit); `dane` = magazyny zmienione z innego urządzenia – ekrany Vue liczą
-  dane od nowa (szkielet podnosi `wersja`), Reactive (lista), Hand over, Klucze i Power trace wczytują się od nowa, gdy nie
-  mają niezapisanych zmian; otwarta karta/formularz zostaje nietknięta.
+- Zdarzenie `oest:synchronizacja` `{ ostatnia, lampka, szacunek, dane }`: `lampka` = `ok` (wszystko na Dysku) / `czeka`
+  (zmiany niewysłane, też bez sieci) / `limit` (dzienny limit, sieć taryfowa) / `miejsce` (pauza przy 5% wolnego miejsca);
+  `szacunek` = `{ pobrac, wyslac }` w bajtach (zmiana szacunku też jest ogłaszana); `dane` = magazyny zmienione z innego
+  urządzenia – ekrany Vue liczą dane od nowa (szkielet podnosi `wersja`), Reactive (lista), Hand over, Klucze i Power trace
+  wczytują się od nowa, gdy nie mają niezapisanych zmian; otwarta karta/formularz zostaje nietknięta.
 
 ## Co jedzie, a co zostaje w telefonie
 
@@ -56,12 +65,13 @@ kolejka wysyłki raportów, rzeczy jednego urządzenia (język sesji, pamięć p
 OESTSynchronizacja.configure({ google: () => OESTGoogle })   // app/www/module-adapters.js
 OESTSynchronizacja.zarejestruj(nazwa, { odczyt, zapis, pliki?, uzupelnij? })
 //   odczyt() → { id: wartość }   zapis({ id: wartość|null }) → przyjęte id (opcjonalnie)
-//   pliki: { lista(), potrzebne(), czytaj(id), zapisz(id, blob) }   uzupelnij(pobierz(idNaDysku))
+//   pliki: { lista(), potrzebne(), czytaj(id), zapisz(id, blob) }   uzupelnij(pobierz(idNaDysku), szukaj(props)) // szukaj: plik po appProperties, gdy rekord nie ma jeszcze id na Dysku
 OESTSynchronizacja.dokument(nazwa, { czytaj, zmien, tablice, mapy, pomin, pominPola, plikiOsobno }) // „jeden dokument na konto”
 OESTSynchronizacja.zmiana(nazwa)   // właściciel: zapis zatwierdzony
 OESTSynchronizacja.teraz()         // wszystkie magazyny teraz
 OESTSynchronizacja.ostatnia()      // ISO czasu ostatniej udanej synchronizacji ('' = jeszcze nie)
-OESTSynchronizacja.lampka()        // 'ok' | 'czeka' | 'limit'
+OESTSynchronizacja.lampka()        // 'ok' | 'czeka' | 'limit' | 'miejsce'
+OESTSynchronizacja.szacunek()      // { pobrac, wyslac } – bajty do pobrania i wysłania w następnej synchronizacji
 OESTSynchronizacja.wypchnij()      // zgłoszone zmiany od razu (wyjście z apki)
 OESTSynchronizacja.blad(), wczytaj(), magazyny()
 ```
@@ -72,14 +82,18 @@ strona bez modułu działa jak dotąd.
 ## Zależności
 
 `moduly/narzedzia` (baza, base64, skrót, sieć, kolejka), `moduly/konto` (adres konta), Dysk przez `OESTGoogle`
-(`app/www/settings-google.js`, wstrzyknięty w `module-adapters.js`). Strona: `<script src="moduly/synchronizacja/synchronizacja.js">`
-po `moduly/narzedzia` i `moduly/konto`, przed magazynami (inspekcje: `../moduly/…`).
+(`app/www/settings-google.js`, wstrzyknięty w `module-adapters.js`), stan urządzenia (wolne miejsce, sieć taryfowa) przez
+`OESTUrzadzenie.stan()` na Androidzie albo `navigator.connection` w przeglądarce (deps `urzadzenie`; brak = limit bez
+kontroli miejsca). Strona: `<script src="moduly/synchronizacja/synchronizacja.js">` po `moduly/narzedzia` i `moduly/konto`,
+przed magazynami (inspekcje: `../moduly/…`).
 
 ## Testy i ograniczenia
 
-- `app/tests/synchronizacja.test.cjs`: bezpieczniki – odstęp 30 s (`zaIle`) i limit 50 MB na dzień (`dolicz`, `ponadLimit`).
-- Pozostałe czyste funkcje (`scal`, `roznice`, `rozloz`, `zloz`, `wygrywa`, `koduj`, `dekoduj`, `znakPlikow`) są eksportowane;
-  testu automatycznego scalania jeszcze nie ma.
+- `app/tests/synchronizacja.test.cjs`: bezpieczniki – odstęp 30 s (`zaIle`) i limit 200 MB na dzień (`dolicz`, `ponadLimit`),
+  limit tylko na sieci taryfowej, pauza przy 5% wolnego miejsca i szacunek (`szacunek`).
+- `app/tests/scal-wygrywa.test.cjs`: serce scalania – kto wygrywa konflikt (`wygrywa`) i co wraca do urządzenia (`scal`).
+- Pozostałe czyste funkcje (`roznice`, `rozloz`, `zloz`, `koduj`, `dekoduj`, `znakPlikow`) są eksportowane;
+  testu automatycznego dla nich nie ma.
 - Niesprawdzone na urządzeniach: Pixel 8 Pro + tablet (to sprawdza Grzegorz). Założenie do sprawdzenia: zakres `drive.file`
   pozwala drugiemu urządzeniu tej samej apki widzieć pliki utworzone przez pierwsze.
 - Strona inspekcji (stary kod formularza) widzi dane z drugiego urządzenia po ponownym wejściu.

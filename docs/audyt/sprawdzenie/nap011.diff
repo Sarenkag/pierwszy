@@ -1,0 +1,77 @@
+Task nap011 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap011.test.cjs b/app/tests/nap011.test.cjs
+new file mode 100644
+index 0000000..baddbf2
+--- /dev/null
++++ b/app/tests/nap011.test.cjs
+@@ -0,0 +1,23 @@
++// nap011: test poprawki z audytu w app/www/reactive-vantify.js – dzwonek liczy ten sam zbiór, co kolejka sprawdzania w tle
++'use strict';
++const { test } = require('node:test'), assert = require('node:assert/strict');
++const PLIK = require.resolve('../www/reactive-vantify.js');
++const zaladuj = w => { delete require.cache[PLIK]; global.window = w; require(PLIK); return w.OESTReactiveVantify; };
++/* telefon: zapis zlecenia i odczyt plików z Vantify; kolejka w tle zapisuje wynik przez setReactiveVantify */
++function srodkowisko(stan, odczyt) {
++  const rekord = id => [(stan.jobs || []).map(j => j.reactive?.vantify), ...Object.values(stan.reactiveDrafts || {}).map(d => d?.vantify)].flat().find(v => v && Number(v.id) === Number(id));
++  return Object.assign({ addEventListener: () => {}, dispatchEvent: () => {}, OESTT: pl => pl,
++    OESTVantifyAkcje: { run: async () => odczyt },
++    OESTHandover: { repository: { get: async () => stan, setReactiveVantify: async lista => { (lista || []).forEach(z => Object.assign(rekord(z.id) || {}, z.patch || {})); return (lista || []).length; } } },
++    Capacitor: { isNativePlatform: () => true, registerPlugin: () => ({ wzory: async () => ({}) }) } });
++}
++const czas = ms => new Date(Date.now() + ms).toISOString();
++const poczekaj = async fn => { for (let i = 0; i < 100; i++) { if (fn()) return true; await new Promise(r => setTimeout(r, 10)); } return false; };
++
++test('szkic zlecenia z jobId: po terminie wpis w dzwonku, tak jak kolejka sprawdzała to zlecenie', async () => {
++  const stan = { jobs: [], reactiveDrafts: { '12': { draftId: '12', jobId: '12', vantify: { id: 12, status: 'approval_pending', photos: { hrefs: ['h1'], seen: [] }, czekaDo: czas(-60000) } } } };
++  const V = zaladuj(srodkowisko(stan, { status: 'ok', jobs: [{ id: 12, status: 'approval_pending', seenHrefs: [] }] }));
++  V.pilnujTeraz();
++  assert.ok(await poczekaj(() => V.dzwonek().length), 'dzwonek pokazuje wpis po sprawdzeniu w tle');
++  assert.deepEqual(V.dzwonek(), [{ ikona: 'rx', cel: 'reactive/job/12', tytul: '⚠ Vantify #12', opis: 'Nie dotarło – stuknij, żeby wysłać jeszcze raz' }]);
++});
+diff --git a/app/www/reactive-vantify.js b/app/www/reactive-vantify.js
+index 9a9ee62..46c7b46 100644
+--- a/app/www/reactive-vantify.js
++++ b/app/www/reactive-vantify.js
+@@ -33,10 +33,12 @@
+   const SPR_CO = 30000, SPR_ILE = 600000;
+   function brakPlikow(v) { const p = v?.photos, h = p && Array.isArray(p.hrefs) ? p.hrefs.filter(x => !(p.seen || []).includes(x)) : []; if (v?.sheet?.href && v.sheet.seen === false) h.push(v.sheet.href); return h; }
+   const sprawdza = v => !!(v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length);
+   const nieDotarlo = v => !!(v?.id && v.nieDotarlo && brakPlikow(v).length);
+   const czekaj = () => ({ czekaDo: new Date(Date.now() + SPR_ILE).toISOString(), nieDotarlo: false });
++  /* jeden zbiór zleceń do sprawdzenia w zapisie: zlecenia z listy i wszystkie szkice (także te z jobId), bez duplikatów po numerze zlecenia */
++  const zebranie = (s, pred) => { const lista = new Map(), add = (v, cel) => { if (pred(v)) lista.set(Number(v.id), { v, cel }); }; (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => add(d?.vantify, d?.jobId ? 'reactive/job/' + d.jobId : 'reactive/draft/' + d?.draftId)); return lista; };
+   /* co już jest w Vantify (Grzegorz 26/11/2026: wysłane = zablokowane, szare, „✓ w Vantify, godzina”): godziny wysłania
+      { zlecenie, zdjecia: { idZdjęcia: czas }, notatki: { done, rec, info, final: czas } } – czas ISO albo brak */
+   function wyslane(d) {
+     const v = d?.vantify || {}, p = v.photos || {}, zd = {}, n = {};
+     if (!v.id) return { zlecenie: '', zdjecia: zd, notatki: n };
+@@ -383,12 +385,11 @@
+   async function runda() {
+     const P = plugin(), H = w.OESTHandover?.repository;
+     if (pilnujTrwa || !P || !H) return;
+     pilnujTrwa = true; let dalej = false;
+     try {
+-      const s = await H.get(), lista = new Map(), add = (v, cel) => { if (v?.id && v.czekaDo && !v.nieDotarlo && brakPlikow(v).length) lista.set(Number(v.id), { v, cel }); };
+-      (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => add(d?.vantify, d?.jobId ? 'reactive/job/' + d.jobId : 'reactive/draft/' + d?.draftId));
++      const s = await H.get(), lista = zebranie(s, sprawdza);
+       const zmiany = [];
+       for (const { v } of lista.values()) {
+         const koniec = Date.parse(v.czekaDo) <= Date.now(), hrefs = [...(v.photos?.hrefs || []), ...(v.sheet?.href ? [v.sheet.href] : [])];
+         const r = await act(P, { op: 'status', ids: [v.id], fileHrefs: hrefs }, true), j = r.status === 'ok' ? (r.jobs || [])[0] : null;
+         /* odczyt nieudany = nie wiadomo: sprawdzam dalej do terminu, po terminie ⚠ (nic nie udaje, że dotarło) */
+@@ -412,12 +413,12 @@
+   }
+   /* stan dzwonka z zapisu (bez Vantify): ile sprawdzam, które nie dotarły (z trasą zlecenia) */
+   async function licz(H) {
+     H = H || w.OESTHandover?.repository; if (!H) return;
+     const s = await H.get().catch(() => null)/* blad-ok: the bell keeps the last count */; if (!s) return;
+-    const st = { czeka: 0, nie: [] }, add = (v, cel) => { if (sprawdza(v)) st.czeka++; else if (nieDotarlo(v)) st.nie.push({ id: v.id, cel }); };
+-    (s.jobs || []).forEach(j => add(j.reactive?.vantify, 'reactive/job/' + j.id)); Object.values(s.reactiveDrafts || {}).forEach(d => { if (!d?.jobId) add(d?.vantify, 'reactive/draft/' + d?.draftId); });
++    const st = { czeka: zebranie(s, sprawdza).size, nie: [] };
++    for (const { v, cel } of zebranie(s, nieDotarlo).values()) st.nie.push({ id: v.id, cel });
+     dzwonekStan = st;
+     try { w.dispatchEvent(new CustomEvent('oest:vantify-czeka', { detail: { ...st, wpisy: dzwonek } })); } catch (e) {} // blad-ok: best-effort event dispatch
+   }
+   /* wpisy dzwonka na ekranie głównym (home.js): { ikona, cel, tytul, opis } */
+   function dzwonek() {

@@ -13,7 +13,7 @@
   var TYPES = [{
     id: "db", name: "Distribution Boards", title: "Distribution Board - Visual Inspection",
     scope: "Scope: visual inspection only – no covers removed and no electrical testing carried out.",
-    devices: [], // lista z Code.gs (getSetup)
+    devices: [], // lista zapisana w telefonie (klucz "setup"), domyślnie pusta
     checks: [
       { key: "enclosure", short: "Enclosure free from damage or corrosion", cp: "Enclosure undamaged", ok: "Enclosure inspected – no physical damage, distortion or corrosion.", fail: "Enclosure shows physical damage, distortion or corrosion – remedial action required.", def: "ok" },
       { key: "door", short: "Door closes fully, hinges OK", cp: "Door closes properly", ok: "Door/cover closes fully and sits secure; hinges operating correctly.", fail: "Door/cover does not close fully or hinge defective.", def: "ok" },
@@ -57,7 +57,6 @@
     // ask: dwa poziomy. Ogólne pytanie (TAK = w porządku, domyślnie), pod nim konkretne powody z gotowym tekstem EN —
     // kliknięcie powodu od razu daje NIE.
     // Do raportu: „Isolator KOD: <powody albo en pytania>.” Pytania robocze — docelowo z SFG20;
-    // można je podmienić bez zmiany apki: CFG.questions.iso w Code.gs (ten sam układ).
     ask: true,
     checks: [
       { key: "access", q: "Dostępny?", qen: "Accessible?", en: "access obstructed", def: "ok", reasons: [

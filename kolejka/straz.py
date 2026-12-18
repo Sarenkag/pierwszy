@@ -1,12 +1,13 @@
 """OEST gate (Grzegorz 15/12/2026): a queue task may not change the queue profile, the queue folder,
-the quality gate, the language check or the 6 process tests. Run by the queue as gate_command with the task id.
+app/package.json or the 6 process tests. Since 16/12/2026 (Grzegorz: "Zgadzam się na wszystko") the quality gate,
+CI and the language check are open to tasks that name them; PROJECT-RULES.md says they may only get stricter. Run by the queue as gate_command with the task id.
 Exit 1 = the task is rejected before the model starts. Changing this list needs Grzegorz's OK."""
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CHRONIONE_FOLDERY = ["kolejka/", "quality/", ".github/"]
+CHRONIONE_FOLDERY = ["kolejka/"]
 CHRONIONE_PLIKI = {
-    "kolejka-profil.json", "app/package.json", "app/scripts/check-lang.js",
+    "kolejka-profil.json", "app/package.json",
     "app/tests/report-template.test.cjs", "app/tests/raporty-wysylka.test.cjs", "app/tests/raporty.test.cjs",
     "app/tests/wysylka-kolejka.test.cjs", "app/tests/flush.test.cjs", "app/tests/zdjecia.test.cjs",
 }

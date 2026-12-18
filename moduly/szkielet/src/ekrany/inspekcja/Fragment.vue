@@ -33,7 +33,7 @@
   <template v-else-if="d.rodzaj === 'termin'"><PoleDaty :T="T" :id="terminId" label="Update" :value="d.data" :disabled="d.blokada" @zmiana="kontroler.akcja($event)" /><ion-text data-termin :data-alt="d.alt">{{ d.tekst }}</ion-text><ion-text>{{ d.czestosc }}</ion-text></template>
   <template v-else-if="d.rodzaj === 'etap'"><StatusInspekcji :T="T" :stan="d.stan" :opcje="d.opcje" @zmien="kontroler.akcja($event)" /></template>
   <template v-else-if="d.rodzaj === 'komunikat'"><ion-text>{{ d.tytul }}</ion-text>{{ d.tekst }}</template>
-  <template v-else-if="d.rodzaj === 'znacznik'"><ion-text v-html="d.html"></ion-text></template>
+  <template v-else-if="d.rodzaj === 'znacznik'"><ion-text v-html="znacznikHtml(d.html)"></ion-text></template>
   <template v-else-if="d.rodzaj === 'pigulka'"><Pigulka :T="T" :tryb="d.tryb" /></template>
   <template v-else-if="d.rodzaj === 'klocek'"><Klocek :T="T" :k="d.k" @wybierz="k => kontroler.akcja('wybierz', k)" /></template><!-- klocek inspekcji nad kartą: ten sam co na liście; stuknięcie przy zleceniu Vantify = Chrome albo okno OEST (PROD-060) -->
 </template>
@@ -42,6 +42,18 @@ import MiniaturaInspekcji from '../../czesci/MiniaturaInspekcji.vue';
 import { useId } from 'vue';
 const terminId = useId();
 import { czyUsunacZdjecie } from '../../czesci/wyborZdjec.js';
+// html znacznika buduje moduly/znacznik (swoje wartości esc), a ten filtr pilnuje, żeby do WebView
+// nie weszło nic poza znacznikami i atrybutami tego modułu – nawet gdyby kontroler podał cudzy tekst
+const ZNACZNIK_TAGI = { span: ['class', 'role', 'aria-label', 'title'], svg: ['viewbox'], path: ['d'], circle: ['cx', 'cy', 'r'] };
+function znacznikHtml(html) {
+  return String(html == null ? '' : html).replace(/<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g, (caly, domkniecie, nazwa, atrybuty) => {
+    const dozwolone = ZNACZNIK_TAGI[nazwa.toLowerCase()];
+    if (!dozwolone) return '';
+    if (domkniecie) return '</' + nazwa.toLowerCase() + '>';
+    return '<' + nazwa.toLowerCase() + atrybuty.replace(/\s+([\w:-]+)(\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/g, (para, klucz, rownanik, wartosc) =>
+      dozwolone.includes(klucz.toLowerCase()) ? ' ' + klucz + rownanik + wartosc : '') + '>';
+  });
+}
 // po „Tak” to samo zdjęcie szukamy po adresie – numer mógł się zmienić, gdy okno było otwarte
 async function usunZdjecie(z) {
   if (!(await czyUsunacZdjecie(props.T))) return;

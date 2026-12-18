@@ -10,8 +10,9 @@
 const Module = require('node:module');
 const bledy = [];
 const MAX = 50;
+let nadmiar = 0; // błędy ponad MAX: liczone osobno, żeby lista nie miała dziur
 const LOKALNY = /^(?:https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/|data:|blob:|about:|file:)/;
-function note(kind, text, url) { if (bledy.length < MAX) bledy.push({ kind, text: String(text).slice(0, 400), url: url || '' }); else bledy.length++; }
+function note(kind, text, url) { if (bledy.length < MAX) bledy.push({ kind, text: String(text).slice(0, 400), url: url || '' }); else nadmiar++; }
 function attach(page) {
   if (!page || page.__oestKonsola) return page;
   page.__oestKonsola = 1;
@@ -59,10 +60,10 @@ Module._load = function (request, ...rest) {
   return want.has(request) ? patch(m) : m;
 };
 process.on('exit', code => {
-  if (!bledy.length) return;
-  const lista = bledy.filter(Boolean);
-  console.error('\nKONSOLA FAIL: ' + bledy.length + ' błędów w konsoli strony (P0-2: każdy błąd w konsoli wywala test, bez listy wyjątków):');
-  for (const b of lista) console.error('  [' + b.kind + '] ' + b.text.split('\n')[0] + (b.url ? '  @ ' + b.url : ''));
-  if (bledy.length > lista.length) console.error('  … i ' + (bledy.length - lista.length) + ' więcej');
+  const razem = bledy.length + nadmiar;
+  if (!razem) return;
+  console.error('\nKONSOLA FAIL: ' + razem + ' błędów w konsoli strony (P0-2: każdy błąd w konsoli wywala test, bez listy wyjątków):');
+  for (const b of bledy) console.error('  [' + b.kind + '] ' + b.text.split('\n')[0] + (b.url ? '  @ ' + b.url : ''));
+  if (nadmiar) console.error('  … i ' + nadmiar + ' więcej');
   if (!code) process.exitCode = 1;
 });

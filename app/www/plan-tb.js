@@ -166,7 +166,7 @@
   var punktyPam = null, czeka = false;
   function zmiana() {
     if (czeka) return; czeka = true;
-    (w.requestAnimationFrame || setTimeout)(function () { czeka = false; w.dispatchEvent(new CustomEvent(ZDARZENIE)); });
+    (w.requestAnimationFrame || w.setTimeout).call(w, function () { czeka = false; w.dispatchEvent(new CustomEvent(ZDARZENIE)); });
   }
 
   // ---------- kropki: zapis w telefonie + synchronizacja przez Dysk ----------

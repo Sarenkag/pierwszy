@@ -21,9 +21,13 @@ const browser = browserParts.length ? (() => {
   return { results };
 })() : null;
 const node = read('node.json'), g1 = read('architecture.json'), ratchet = read('ratchet.json'), lang = read('lang.json');
+// Brak wyników części: wiersz na każdy test z listy obowiązkowej; pusta lista nie dałaby żadnego wiersza,
+// więc cała część dostaje jeden jawny NOT RUN – run-gate.cjs dla pustej listy zgłasza FAIL, podsumowanie nie może przejść na PASS bez śladu.
 const part = (data, kind) => {
-  if (data) for (const r of data.results) rows.push({ gate: kind === 'node' ? 'G0' : 'G2', id: r.id, status: r.status, detail: r.detail || '', seconds: r.seconds, counts: r.counts });
-  else for (const t of manifest[kind]) rows.push({ gate: kind === 'node' ? 'G0' : 'G2', id: t.file, status: 'NOT RUN', detail: 'Brak wyników tej części (job nie doszedł do testów).' });
+  const gate = kind === 'node' ? 'G0' : 'G2';
+  if (data) for (const r of data.results) rows.push({ gate, id: r.id, status: r.status, detail: r.detail || '', seconds: r.seconds, counts: r.counts });
+  else if (manifest[kind].length) for (const t of manifest[kind]) rows.push({ gate, id: t.file, status: 'NOT RUN', detail: 'Brak wyników tej części (job nie doszedł do testów).' });
+  else rows.push({ gate, id: 'Część ' + kind + ' – brak wyników', status: 'NOT RUN', detail: 'Brak pliku wyników tej części i pusta lista obowiązkowa (job nie doszedł do testów); run-gate.cjs dla pustej listy zgłasza FAIL.' });
 };
 rows.push({ gate: 'G0', id: 'PL/EN (scripts/check-lang.js)', status: lang ? lang.status : 'NOT RUN', detail: lang ? lang.detail : 'Brak wyniku kontroli języka.' });
 part(node, 'node');

@@ -99,7 +99,10 @@
   function zloz(ramkaB, srodekB) {
     var W = g.OESTWord; if (!W) throw Error("REPORT_TEMPLATE_MISSING"); // pliki Word tylko przez moduly/word
     var rz = W.otworz(ramkaB), x = rz.file("word/document.xml").asText(), sx = W.otworz(srodekB).file("word/document.xml").asText();
-    var body = sx.slice(sx.indexOf(">", sx.indexOf("<w:body")) + 1, sx.lastIndexOf("<w:sectPr"));
+    // znaki środka z indeksem: brak znacznika = czytelny błąd, ucięty fragment XML zamiast tego nie idzie do raportu (nap090)
+    var iB = sx.indexOf("<w:body"), iK = sx.indexOf(">", iB), iS = sx.lastIndexOf("<w:sectPr");
+    if (iB < 0 || iK < 0 || iS < 0) throw Error("REPORT_TEMPLATE_MISSING");
+    var body = sx.slice(iK + 1, iS);
     if (/r:(embed|id)=/.test(body)) throw Error("REPORT_TEMPLATE_MIDDLE"); // środek bez zdjęć i odnośników (nie przenosimy relacji)
     var rs = wiersze(x, x.indexOf("<w:tbl")), ti = -1, wi = -1;
     rs.forEach(function (r, i) { if (ti < 0 && r.tekst.indexOf("{title}") >= 0) ti = i; if (wi < 0 && r.tekst.indexOf("Works Complete") >= 0) wi = i; });
@@ -112,7 +115,10 @@
     // DÓŁ (Grzegorz 27/11/2026 21:45: szara ramka „zawsze na dole tej ramki”): akapit DOL_RAMKI w pliku środka dzieli go na dwa wiersze ramki –
     // górny (grupy, sekcje) i dolny wyrównany do dołu, tuż nad „Works Complete”; dolny trzyma DOL_MIN twipów z wysokości, reszta dla górnego
     var m = body.indexOf(DOL_RAMKI), gora = body, dol = null;
-    if (m >= 0) { var pa = Math.max(body.lastIndexOf("<w:p>", m), body.lastIndexOf("<w:p ", m)), pb = body.indexOf("</w:p>", m) + 6; gora = body.slice(0, pa); dol = body.slice(pb); }
+    if (m >= 0) {
+      var pb = body.indexOf("</w:p>", m); if (pb < 0) throw Error("REPORT_TEMPLATE_MISSING"); // nap090: brak zamykającego </w:p> po DOL_RAMKI = czytelny błąd
+      var pa = Math.max(body.lastIndexOf("<w:p>", m), body.lastIndexOf("<w:p ", m)); gora = body.slice(0, pa); dol = body.slice(pb + 6);
+    }
     function wiersz(tresc, h, wyrownaj) {
       if (!/<\/w:p>\s*$/.test(tresc) && !/<w:p\/>\s*$/.test(tresc)) tresc += "<w:p/>"; // komórka Worda musi kończyć się akapitem
       var t = tr.replace(/<w:trHeight[^>]*\/>/g, h > 0 ? '<w:trHeight w:val="' + h + '"/>' : "");

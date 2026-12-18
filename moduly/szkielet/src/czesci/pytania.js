@@ -9,5 +9,5 @@ export const IKONA_ODPOWIEDZI = { ok: checkmark, fail: close, na: remove };
 export function licznikGrupy(pytania, T) {
   const k = pytania.map(klasaOdpowiedzi), zle = k.filter(x => x === 'fail').length;
   if (zle) return { tekst: T(zle + ' nie OK', zle + ' not OK'), zle: true };
-  return { tekst: k.filter(x => x === 'ok').length + '/' + k.filter(x => x && x !== 'na').length + ' OK', zle: false };
+  return { tekst: k.filter(x => x === 'ok').length + '/' + k.filter(x => x !== 'na').length + ' OK', zle: false };
 }

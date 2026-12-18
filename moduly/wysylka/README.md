@@ -4,7 +4,7 @@ Samodzielny moduł do każdej apki OEST. Wysyła raporty z kolejki prosto z Gmai
 
 ## Jak podpiąć w nowej apce
 1. Skopiuj folder `moduly/wysylka/` (i `app/www/settings-google.js`, który daje logowanie Google z zakresem `gmail.send`).
-2. Na stronie: `<script src="moduly/wysylka/wysylka.js"></script>`, potem `OESTSender.init({ onChange, onIdle, onQueue, onShare })` (wszystkie opcjonalne).
+2. Na stronie: `<script src="moduly/wysylka/wysylka.js"></script>`, potem `OESTSender.init({ onChange, onIdle, onQueue })` (wszystkie opcjonalne).
 3. Raport do wysłania = rekord w IndexedDB `inspekcje`, magazyn `queue`:
    `{ id, created, acct, code, name, to, subject, body, pdf: Uint8Array, docx: Uint8Array, status: "wait" }`.
    Po zapisaniu wywołaj `OESTSender.run({ login: true })`.
@@ -24,5 +24,5 @@ Testy zasad: `app/tests/moduly-zasady.test.cjs` (W1–W5: najpierw `OESTGoogle.r
 - Okno logowania Google tylko po kliknięciu; w tle wysyła, gdy sesja już jest.
 - Czekanie na Wi‑Fi domyślnie włączone; nieznana sieć = jak dane komórkowe.
 
-Adaptery aplikacji s? wstrzykiwane przez `app/www/module-adapters.js` na obu stronach.
-`OESTSender.configure({ google(), clientConfigured(), markSent(ppm, id) })`: bie??cy klient Google, dost?pno?? konfiguracji OAuth i aktualizacja karty PPM. Bez adapter?w wysy?ka pozostaje nieaktywna.
+Adaptery aplikacji są wstrzykiwane przez `app/www/module-adapters.js` na obu stronach.
+`OESTSender.configure({ google(), clientConfigured(), markSent(ppm, id) })`: bieżący klient Google, dostępność konfiguracji OAuth i aktualizacja karty PPM. Bez adapterów wysyłka pozostaje nieaktywna.

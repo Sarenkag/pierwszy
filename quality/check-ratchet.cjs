@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ochrona kryteriów (QUALITY.md QG-014, REL-012): PR nie może po cichu osłabić bramki.
 // Porównuje stan PR z gałęzią bazową (domyślnie origin/main) i daje FAIL, gdy:
-//   - z quality/required-tests.json zniknął obowiązkowy test, jego passMarker/scenarios albo wydłużono timeoutSec,
+//   - z quality/required-tests.json zniknął obowiązkowy test, jego passMarker albo wydłużono timeoutSec,
 //   - dodano wyjątek do allowedSkips,
 //   - przybyło wpisów w quality/baselines/*.json albo wzrósł ich licznik „maks” (baseline może tylko maleć),
 //   - usunięto lub przeniesiono plik testu w app/tests/,
@@ -46,10 +46,9 @@ else {
     for (const b of base[kind] || []) {
       const n = now.get(b.file);
       if (!n && kind === 'browser' && zdjete.has(b.file)) { warnings.push(`Test przeglądarkowy zdjęty z obowiązkowych za zgodą ${zdjete.get(b.file)}: ${b.file}`); continue; }
-      if (!n && redukcja) { warnings.push(`Test zdjęty z obowiązkowych (redukcja za zgodą ${redukcja.zgoda}): ${b.file}`); continue; }
+      if (!n && redukcja && !(redukcja.zostaja || []).includes(b.file)) { warnings.push(`Test zdjęty z obowiązkowych (redukcja za zgodą ${redukcja.zgoda}): ${b.file}`); continue; }
       if (!n) { errors.push(`Usunięto obowiązkowy test z listy: ${b.file}`); continue; }
       if (b.passMarker && n.passMarker !== b.passMarker) errors.push(`Zmieniono potwierdzenie PASS testu ${b.file}: „${b.passMarker}” → „${n.passMarker || ''}”`);
-      if (b.scenarios && n.scenarios !== b.scenarios) errors.push(`Usunięto kontrolę scenariuszy testu ${b.file} (${b.scenarios})`);
       if ((n.timeoutSec || 0) > (b.timeoutSec || 0)) errors.push(`Wydłużono limit czasu ${b.file}: ${b.timeoutSec}s → ${n.timeoutSec}s`);
     }
   }

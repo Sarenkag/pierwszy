@@ -40,8 +40,11 @@ jobs:
         run: python3 scripts/libreoffice-silnik.py android/app
       - name: Symbole JNI silnika
         run: |
+          set -euo pipefail
           NM=$(ls "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm | tail -1)
-          "$NM" -D --defined-only android/app/lok-jni/arm64-v8a/liblo-native-code.so | grep -E "Java_|JNI_OnLoad" | head -60 || true
+          SYMBOLS=$("$NM" -D --defined-only android/app/lok-jni/arm64-v8a/liblo-native-code.so | grep -E "Java_|JNI_OnLoad")
+          printf '%s\n' "$SYMBOLS" | head -60
+          printf '%s\n' "$SYMBOLS" | grep -q "JNI_OnLoad"
       - name: Budowa debug
         working-directory: app/android
         run: |
@@ -66,6 +69,9 @@ jobs:
           disable-animations: true
           working-directory: app
           script: bash scripts/pdf-z-worda-emulator.sh
+      - name: Test instrumentowany na emulatorze
+        working-directory: app/android
+        run: ./gradlew --no-daemon connectedAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:

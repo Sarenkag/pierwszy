@@ -12,6 +12,7 @@
 
 <script setup>
 import { IonItem, IonTextarea, IonNote, IonGrid, IonRow, IonCol, IonImg } from '@ionic/vue';
+import { uzyjKontrolera } from './kontroler.js';
 const props = defineProps({ T: Function, kontroler: Object });
-const d = props.kontroler.dane();
+const d = uzyjKontrolera(props.kontroler);
 </script>

@@ -1,5 +1,5 @@
 <!-- Rząd pigułek wyboru na karcie Reactive (budynek, typ, stan, „Co”, powierzchnia…): ten sam wygląd co filtr listy (.oest-chipy), zawijany.
-     opcje: [{ id, nazwa, on }]; stuknięcie: OESTReactiveUI.akcja(rx, { [klucz]: id }) – klucz: 'id' | 'value' | 'status'. -->
+     opcje: [{ id, nazwa, on, rx }]; stuknięcie: OESTReactiveUI.akcja(o.rx || rx, { [klucz]: id }) – klucz: 'id' | 'value' | 'status'. -->
 <template>
   <ion-item><ion-select interface="popover" :aria-label="window.OESTT('Wybór', 'Choice')" :placeholder="window.OESTT('Wybierz', 'Choose')" :data-rx-select="rx" :value="opcje.find(o => o.on)?.id" @ionChange="wybierz"><ion-select-option v-for="o in opcje" :key="o.id" :value="o.id">{{ o.nazwa }}</ion-select-option></ion-select></ion-item>
 </template>

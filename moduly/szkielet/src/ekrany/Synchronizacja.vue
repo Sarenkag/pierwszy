@@ -1,6 +1,6 @@
 <!-- Synchronizacja (kolejka wysyłki i dane mobilne). Dane i reguły: OESTSettingsUI.syncDane()/syncZapisz()/syncWyslij() (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-grid>
         <ion-row>

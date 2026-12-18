@@ -1,0 +1,126 @@
+Task nap015 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap015.test.cjs b/app/tests/nap015.test.cjs
+new file mode 100644
+index 0000000..b20e76f
+--- /dev/null
++++ b/app/tests/nap015.test.cjs
+@@ -0,0 +1,80 @@
++// nap015: testy dla poprawek z audytu w app/www/questions-ui.js
++'use strict';
++const test=require('node:test'),assert=require('node:assert');
++function setup(){
++  const w={};
++  global.window=w;
++  if(!global.crypto)global.crypto={randomUUID:()=>Math.random().toString(16).slice(2)};
++  w.OESTT=(pl,en)=>pl;
++  w.OESTSettings={get:()=>({owner:'Anna'})};
++  w.OESTOkna={pytaj:async()=>true};
++  w.dispatchEvent=()=>{};
++  w.addEventListener=()=>{};
++  w.OESTQuestionsCore={orderedSections:s=>s.sections};
++  const dane={sections:[{id:'s1',name:'Dział',order:0}],questions:[],selections:{},scaleLabels:{A:'a',B:'b',C:'c',D:'d'},ppmTasks:[{id:'t1',name:'Zadanie 1',form:'x'}]};
++  w.OESTQuestions={reload:async()=>dane,change:async fn=>{fn(dane);},get:()=>dane};
++  w.OEST_PPM={tasks:dane.ppmTasks,forms:{}};
++  delete require.cache[require.resolve('../www/questions-ui.js')];
++  require('../www/questions-ui.js');
++  return {ui:w.OESTQuestionsUI,dane,w};
++}
++
++test('ruch pytanie poza wyborem nic nie zmienia',async()=>{
++  const {ui}=setup();
++  await ui.open();
++  const before=JSON.stringify(ui.inspekcje().profil.items);
++  ui.ruch('brak',true);
++  assert.strictEqual(JSON.stringify(ui.inspekcje().profil.items),before);
++});
++
++test('ruch pytanie wybrane przesuwa w liście',async()=>{
++  const {ui,dane}=setup();
++  await ui.open();
++  ui.inspekcje();
++  dane.questions.push({id:'q1',section:'s1',text:'A',type:'pass',status:'approved',source:'Anna',tags:[],reasons:[]},{id:'q2',section:'s1',text:'B',type:'pass',status:'approved',source:'Anna',tags:[],reasons:[]});
++  ui.wybierz('q1',true);ui.wybierz('q2',true);
++  ui.ruch('q1',false);
++  assert.deepStrictEqual(ui.inspekcje().profil.items.map(i=>i.questionId),['q2','q1']);
++});
++
++test('nowe pytanie bierze źródło z ustawień konta, nie ze sztywnego nazwiska',async()=>{
++  const {ui}=setup();
++  await ui.open();
++  await ui.nowe();
++  assert.strictEqual(ui.edytor().d.source,'Anna');
++});
++
++test('dzialZapisz edycja istniejącego działu zachowuje jego kolejność',async()=>{
++  const {ui,dane}=setup();
++  await ui.open();
++  dane.sections.push({id:'s2',name:'Nowy',order:1});
++  ui.dzialEdytuj('s1');
++  ui.formDzial('nazwa','Zmieniony');
++  ui.dzialZapisz();
++  assert.strictEqual(dane.sections.find(x=>x.id==='s1').order,0);
++});
++
++test('dzialZapisz nowy dział dostaje kolejność na końcu listy',async()=>{
++  const {ui,dane}=setup();
++  await ui.open();
++  dane.sections.push({id:'s2',name:'Nowy',order:1});
++  ui.dzialEdytuj('s2');
++  ui.formDzial('id','');
++  ui.formDzial('nazwa','Trzeci');
++  ui.dzialZapisz();
++  assert.strictEqual(dane.sections[dane.sections.length-1].order,2);
++});
++
++test('dzialZapisz nowy dział nie koliduje z istniejącą kolejnością po usunięciu działu',async()=>{
++  const {ui,dane}=setup();
++  await ui.open();
++  dane.sections.length=0;
++  dane.sections.push({id:'a',name:'A',order:0},{id:'b',name:'B',order:2});
++  ui.dzialEdytuj('a');
++  ui.formDzial('id','');
++  ui.formDzial('nazwa','C');
++  ui.dzialZapisz();
++  const orders=dane.sections.map(x=>x.order);
++  assert.strictEqual(new Set(orders).size,orders.length);
++  assert.strictEqual(dane.sections[dane.sections.length-1].order,3);
++});
+\ No newline at end of file
+diff --git a/app/www/questions-ui.js b/app/www/questions-ui.js
+index 2edc18c..7cd8f7f 100644
+--- a/app/www/questions-ui.js
++++ b/app/www/questions-ui.js
+@@ -39,17 +39,17 @@
+   function powodUsun(i){draft.reasons.splice(i,1);dirty=true;notify();}
+   function zapiszPytanie(){const d=structuredClone(draft);if(d.type==='measure')for(const k of ['min','max'])d[k]=d[k]===''||d[k]==null?null:Number(d[k]);return run(async()=>{await change(state=>{if(state.questions.some(q=>q.id===d.id))Q.editQuestion(state,d.id,d);else state.questions.push(Q.question(d));});draft=null;message=L('Zapisano pytanie.','Question saved.');});}
+   // ---------- zakładki i lista ----------
+   async function zakladka(name){if(!await allowed())return;tab=name;draft=null;dirty=false;profile=null;report=null;notify();}
+   async function wroc(){if(!await allowed())return;draft=null;dirty=false;notify();}
+-  async function nowe(){if(!await allowed())return;if(!s.sections.length){msg(L('Najpierw dodaj dział.','Add a section first.'));return;}draft={id:uid(),section:filter||s.sections[0].id,text:'',type:'pass',status:'proposal',source:'Grzegorz',tags:[],reasons:[],ok:'',fail:''};dirty=false;notify();}
++  async function nowe(){if(!await allowed())return;if(!s.sections.length){msg(L('Najpierw dodaj dział.','Add a section first.'));return;}draft={id:uid(),section:filter||s.sections[0].id,text:'',type:'pass',status:'proposal',source:(w.OESTSettings&&w.OESTSettings.get().owner)||'',tags:[],reasons:[],ok:'',fail:''};dirty=false;notify();}
+   async function edytuj(id,kopia){if(!await allowed())return;draft=structuredClone(s.questions.find(q=>q.id===id));if(kopia){draft.id=uid();draft.status='proposal';delete draft.legacyKey;delete draft.builtinForm;}if(draft.type==='measure')for(const k of ['min','max'])draft[k]=draft[k]??'';dirty=false;notify();}
+   function zatwierdz(id){return run(async()=>{await change(state=>Q.editQuestion(state,id,{status:'approved'}));message=L('Zatwierdzono. Wybierz pytanie w zakładce Inspekcje — nie przypisano go automatycznie.','Approved. Choose the question in the Inspections tab — it was not assigned automatically.');});}
+   async function usun(id){const uses=Object.values(s.selections).filter(c=>c.items.some(i=>i.questionId===id)).length;if(await ask(L('Usunąć pytanie? Użyte w '+uses+' inspekcjach. Usuniemy je z tych wyborów.','Delete question? Used in '+uses+' inspections. It will be removed from those selections.'),{ok:L('Usuń','Delete'),niebezpieczne:true}))return run(async()=>{await change(state=>{state.questions=state.questions.filter(q=>q.id!==id);for(const c of Object.values(state.selections))c.items=c.items.filter(i=>i.questionId!==id);});});}
+   // ---------- działy i skala ----------
+   function dzialEdytuj(id){const sec=s.sections.find(x=>x.id===id);sectionEdit={id:sec.id,name:sec.name,parentId:sec.parentId||''};notify();}
+-  function dzialZapisz(){const section={id:sectionEdit.id||uid(),name:sectionEdit.name,parentId:sectionEdit.parentId===X0?'':sectionEdit.parentId,order:s.sections.length};return run(async()=>{await change(state=>{const old=state.sections.find(x=>x.id===section.id);if(old)Object.assign(old,{name:section.name,parentId:section.parentId});else state.sections.push(section);});sectionEdit={id:'',name:'',parentId:''};});}
++  function dzialZapisz(){const section={id:sectionEdit.id||uid(),name:sectionEdit.name,parentId:sectionEdit.parentId===X0?'':sectionEdit.parentId,order:s.sections.reduce((m,x)=>Math.max(m,x.order),-1)+1};return run(async()=>{await change(state=>{const old=state.sections.find(x=>x.id===section.id);if(old)Object.assign(old,{name:section.name,parentId:section.parentId});else state.sections.push(section);});sectionEdit={id:'',name:'',parentId:''};});}
+   function dzialRuch(id,gora){return run(async()=>{await change(state=>{const current=state.sections.find(x=>x.id===id),list=state.sections.filter(x=>x.parentId===current.parentId).sort((a,b)=>a.order-b.order),i=list.indexOf(current),j=i+(gora?-1:1);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];list.forEach((x,n)=>x.order=n);});});}
+   async function dzialUsun(id){if(s.questions.some(q=>q.section===id)||s.sections.some(sec=>sec.parentId===id)){msg(L('Najpierw przenieś pytania i poddziały.','Move the questions and subsections first.'));return;}if(await ask(L('Usunąć pusty dział?','Delete the empty section?'),{ok:L('Usuń','Delete'),niebezpieczne:true}))return run(async()=>{await change(state=>state.sections=state.sections.filter(x=>x.id!==id));});}
+   function skalaZapisz(){const labels=Object.assign({},scaleDraft||s.scaleLabels);return run(async()=>{await change(state=>state.scaleLabels=labels);scaleDraft=null;});}
+   // ---------- kopia i propozycje ----------
+   function podgladImportu(){try{showImport(JSON.parse(json));}catch(e){msg(e.message);}}
+@@ -81,11 +81,11 @@
+   async function zadanie(id){if(id===taskId)return taskId;if(dirty&&!await ask(L('Odrzucić niezapisany wybór?','Discard the unsaved selection?'),{ok:L('Odrzuć','Discard'),niebezpieczne:true})){notify();return taskId;}taskId=id;profile=null;dirty=false;report=null;notify();return taskId;}
+   function profilPole(k,v){profile[k]=v;dirty=true;notify();}
+   function wybierz(id,on){const q=s.questions.find(q=>q.id===id);if(on&&q.status==='approved'&&!entryFor(q))profile.items.push(q.type==='measure'?{questionId:q.id,pinned:false,unit:q.unit}:{questionId:q.id,pinned:false,default:null});else if(!on)profile.items=profile.items.filter(i=>i.questionId!==q.id);dirty=true;notify();}
+   function wpis(id,k,v){const e=profile.items.find(i=>i.questionId===id);if(k==='pinned')e.pinned=!!v;else if(k==='unit')e.unit=v;else if(k==='default')e.default=v===X0?null:v;else if(k==='min'||k==='max'){if(v===''||v==null)delete e[k];else e[k]=Number(v);}dirty=true;notify();}
+   function nadpisanie(id,on){const q=s.questions.find(q=>q.id===id),e=profile.items.find(i=>i.questionId===id);if(!on)delete e.reportOverride;else e.reportOverride=q.type==='pass'?{ok:q.ok||'',fail:q.fail||''}:q.type==='scale'?{levels:Object.assign({A:'',B:'',C:'',D:''},q.levels)}:{template:q.template||'',threshold:q.threshold||'',reportLabel:q.reportLabel||''};dirty=true;notify();}
+-  function ruch(id,gora){const entry=profile.items.find(i=>i.questionId===id),sec=s.questions.find(q=>q.id===id).section,list=profile.items.filter(i=>s.questions.find(q=>q.id===i.questionId)?.section===sec),n=list.indexOf(entry),other=list[n+(gora?-1:1)];if(other){const i=profile.items.indexOf(entry),j=profile.items.indexOf(other);[profile.items[i],profile.items[j]]=[profile.items[j],profile.items[i]];}dirty=true;notify();}
++  function ruch(id,gora){const entry=profile.items.find(i=>i.questionId===id);if(!entry)return;const sec=s.questions.find(q=>q.id===id).section,list=profile.items.filter(i=>s.questions.find(q=>q.id===i.questionId)?.section===sec),n=list.indexOf(entry),other=list[n+(gora?-1:1)];if(other){const i=profile.items.indexOf(entry),j=profile.items.indexOf(other);[profile.items[i],profile.items[j]]=[profile.items[j],profile.items[i]];}dirty=true;notify();}
+   async function kopiuj(id){if(dirty&&!await ask(L('Zastąpić niezapisany wybór?','Replace the unsaved selection?'),{ok:L('Zastąp','Replace'),niebezpieczne:true}))return;const source=s.selections[id];if(!source){msg(L('Wybrana inspekcja nie ma własnego zestawu.','The chosen inspection has no own set.'));return;}profile.items=structuredClone(source.items);dirty=true;message=L('Skopiowano pytania i ich ustawienia. Tytuł/nazwa pliku pozostają dla bieżącej inspekcji. Zapisz wybór.','Questions and their settings copied. Title/file name stay for the current inspection. Save the selection.');notify();}
+   async function przywroc(){if(await ask(L('Przywrócić wybór i metadane wbudowane? Wspólne edycje treści pytań pozostaną.','Restore the built-in selection and metadata? Shared edits of question text stay.'),{ok:L('Przywróć','Restore'),niebezpieczne:true}))return run(async()=>{await change(state=>Q.restore(state,P,taskId));profile=structuredClone(s.selections[taskId]);});}
+   function raport(){const copy=structuredClone(s);copy.selections[taskId]=profile;try{Q.validate(copy,P);report=Q.preview(copy,P,taskId);notify();}catch(e){msg(e.message);}}
+   function zapiszWybor(){const config=structuredClone(profile),id=taskId;return run(async()=>{await change(state=>state.selections[id]=config);profile=structuredClone(s.selections[id]);message=L('Zapisano wybór. Formularze nie zostały zmienione.','Selection saved. Forms were not changed.');});}
+   w.OESTQuestionsUI={open,close,canLeave,dane,baza,edytor,inspekcje,brudne,typ,tag,powodDodaj,powodUsun,zapiszPytanie,zakladka,wroc,nowe,edytuj,zatwierdz,usun,dzialEdytuj,dzialZapisz,dzialRuch,dzialUsun,skalaZapisz,podgladImportu,importWybierz,importZastap,importAnuluj,importPropozycje,importKopia,plikWybierz,eksport,zadanie,profilPole,wybierz,wpis,nadpisanie,ruch,kopiuj,przywroc,raport,zapiszWybor,ustawSzukaj,ustawFiltr,ustawJson,formDzial,skala,X0,sekcjaPole:pole};

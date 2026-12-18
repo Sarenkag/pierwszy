@@ -1,0 +1,46 @@
+Task nap057 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap057.test.cjs b/app/tests/nap057.test.cjs
+new file mode 100644
+index 0000000..4676725
+--- /dev/null
++++ b/app/tests/nap057.test.cjs
+@@ -0,0 +1,18 @@
++// nap057: test poprawki z audytu w app/www/reactive-tree.js – gotowce wskazują liść ścieżką etykiet, a nie pozycją na liście wariantów
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const T=require('../www/reactive-tree.js');
++
++const wTree=(n,rodzic,out=new Map())=>{out.set(n.id,{node:n,rodzic});(n.children||[]).forEach(k=>wTree(k,n,out));return out;};
++const DRZEWKO=wTree(T.tree,null);
++/* cel każdej gotowcy: etykieta rodzica i etykieta liścia (tożsamość, nie numer na liście) */
++const CEL={'Zepsuta klamka':['Klamka','Zepsuta'],'Zepsuty zamek':['Zamek','Zepsuty'],'Drzwi auto nie działają':['Automatyczne','Nie działają'],'Drzwi auto działają źle':['Automatyczne','Działają niesprawnie'],'Zatkana toaleta':['Toaleta','Zatkana'],'Zmywarka nie działa':['Zmywarka','Nie działa'],'Brama się nie domyka':['Bramy','Brama się nie domyka'],'Inny problem z bramą':['Bramy','Inny problem z bramą'],'Uszkodzony panel ogrodzenia':['Ogrodzenie','Elementy połamane'],'Bateria w fobie':['Na fob','Bateria'],'Otwarcie drzwi':['Na fob','Otwarcie na prośbę'],'Wymiana żarówki':['Pojedyncze','Nie działa']};
++
++test('gotowce: każda prowadzi do istniejącego liścia w drzewku',()=>{
++  assert.deepEqual(T.presets.map(p=>p.label).sort(),Object.keys(CEL).sort());
++  for(const p of T.presets){const cel=DRZEWKO.get(p.id);assert.ok(cel&&cel.rodzic&&!cel.node.children,'gotowca bez liścia: '+p.label+' -> '+p.id);}
++});
++
++test('gotowce: cel odpowiada nazwie gotowca etykietami, więc zmiana kolejności wariantów go nie przepina',()=>{
++  for(const p of T.presets){const [rodzic,lisc]=CEL[p.label],cel=DRZEWKO.get(p.id);assert.equal(cel.rodzic.label,rodzic,p.label);assert.equal(cel.node.label,lisc,p.label);}
++});
+\ No newline at end of file
+diff --git a/app/www/reactive-tree.js b/app/www/reactive-tree.js
+index b5094a6..d3b0bab 100644
+--- a/app/www/reactive-tree.js
++++ b/app/www/reactive-tree.js
+@@ -14,11 +14,13 @@
+     node('appliances','Urządzenia',[...['Zmywarka','Mikrofalówka','Bojler','Ogrzewanie wody','Komputer','Drukarka'].map((label,i)=>node('appliance-'+i,label,[leaf('appliance-'+i+'-fault','Nie działa',['Dishwasher','Microwave','Boiler','Water heating','Computer','Printer'][i]+' not working'),...(i===0?variants('dishwasher',[['Zatkana','Dishwasher blocked'],['Nie odpompowuje','Dishwasher not draining']]):[]),...(i===5?[leaf('printer-ink','Tusz','Printer ink depleted',{actionSentences:{replaced:'Printer ink replaced.'}}),leaf('printer-toner','Toner','Printer toner depleted',{actionSentences:{replaced:'Printer toner replaced.'}})]:[])]))]),
+     node('gates','Bramy',[...['Delivery gate','Bin gate','Side gate'].map((label,i)=>node('gate-'+i,label,gateProblems('gate-'+i).map(x=>({...x,context:label})))),leaf('gate-closing','Brama się nie domyka','Gate not closing'),leaf('gate-other','Inny problem z bramą','Gate problem reported')]),
+     node('fence','Ogrodzenie',variants('fence',[['Panel przewrócony','Fence panel down after high winds'],['Elementy połamane','Fence damaged after high winds']])),
+     node('general','Ogólne',variants('general',[['Luźny','Item loose'],['Odstaje od ściany','Item coming away from wall'],['Potrącony','Item damaged by impact'],['Skrzywiony','Item bent by impact'],['Przeniesienie rzeczy','Moving as requested'],['Transport rzeczy','Porterage as requested']])),leaf('other','Inne zlecenie','',{freeText:true})
+   ]);
+-  const presets=[['Zepsuta klamka','handle-0'],['Zepsuty zamek','lock-1'],['Drzwi auto nie działają','automatic-0'],['Drzwi auto działają źle','automatic-4'],['Zatkana toaleta','wc-0'],['Zmywarka nie działa','appliance-0-fault'],['Brama się nie domyka','gate-closing'],['Inny problem z bramą','gate-other'],['Uszkodzony panel ogrodzenia','fence-1'],['Bateria w fobie','fob-battery'],['Otwarcie drzwi','door-request'],['Wymiana żarówki','lighting-0']].map(([label,id])=>({label,id}));
++  /* gotowce wskazują cel ścieżką etykiet od korzenia: id z `variants` powstaje z pozycji na liście, więc zapisany na sztywno przepinałby się po zmianie kolejności (audyt nap057) */
++  const cel=sciezka=>{let n=tree;for(const k of sciezka){const d=(n.children||[]).find(x=>x.label===k);if(!d)throw Error('REACTIVE_PRESET: '+sciezka.join(' › '));n=d;}return n.id;};
++  const presets=[['Zepsuta klamka',['Drzwi','Zwykłe','Klamka','Zepsuta']],['Zepsuty zamek',['Drzwi','Zwykłe','Zamek','Zepsuty']],['Drzwi auto nie działają',['Drzwi','Automatyczne','Nie działają']],['Drzwi auto działają źle',['Drzwi','Automatyczne','Działają niesprawnie']],['Zatkana toaleta',['Hydraulika','Toaleta','Zatkana']],['Zmywarka nie działa',['Urządzenia','Zmywarka','Nie działa']],['Brama się nie domyka',['Bramy','Brama się nie domyka']],['Inny problem z bramą',['Bramy','Inny problem z bramą']],['Uszkodzony panel ogrodzenia',['Ogrodzenie','Elementy połamane']],['Bateria w fobie',['Drzwi','Na fob','Bateria']],['Otwarcie drzwi',['Drzwi','Na fob','Otwarcie na prośbę']],['Wymiana żarówki',['Elektryka','Oświetlenie','Pojedyncze','Nie działa']]].map(([label,sciezka])=>({label,id:cel(sciezka)}));
+   /* EN na ekranie (Grzegorz 03/11: cała apka PL/EN). Liście bez wpisu pokazują po angielsku swoje zdanie do raportu. */
+   const EN={'Reactive':'Reactive','Elektryka':'Electrical','Oświetlenie':'Lighting','Pojedyncze':'Single','Pomieszczenie':'Room','Całe piętro':'Whole floor','Gniazdka':'Sockets','Wentylacja':'Ventilation','Drzwi':'Doors','Zwykłe':'Standard','Zamek':'Lock','Klamka':'Handle','Framuga':'Frame','Skrzydło':'Door leaf','Zawiasy':'Hinges','Przeszklenie':'Glazing','Automatyczne':'Automatic','Na fob':'Fob access','Hydraulika':'Plumbing','Kran':'Tap','Umywalka':'Basin','Zlew':'Sink','Toaleta':'Toilet','Urządzenia':'Appliances','Zmywarka':'Dishwasher','Mikrofalówka':'Microwave','Bojler':'Boiler','Ogrzewanie wody':'Water heating','Komputer':'Computer','Drukarka':'Printer','Bramy':'Gates','Delivery gate':'Delivery gate','Bin gate':'Bin gate','Side gate':'Side gate','Ogrodzenie':'Fence','Ogólne':'General','Inne zlecenie':'Other job',
+     'Naprawione':'Repaired','Wymienione':'Replaced','Dokręcone':'Re-secured','Wyregulowane':'Adjusted','Odetkane':'Unblocked','Uszczelnione silikonem':'Sealed with silicone','Zabezpieczone tymczasowo':'Made safe temporarily','Potrzebna firma':'Contractor needed','Sprawdzone – usterka potwierdzona':'Inspected – fault confirmed','Przeniesione':'Moved','Zamocowane':'Mounted','Odstawione':'Put aside','Otwarte (drzwi)':'Opened (door)',
+     'Zepsuta klamka':'Broken handle','Zepsuty zamek':'Broken lock','Drzwi auto nie działają':'Auto door not working','Drzwi auto działają źle':'Auto door faulty','Zatkana toaleta':'Blocked toilet','Zmywarka nie działa':'Dishwasher not working','Brama się nie domyka':'Gate not closing','Inny problem z bramą':'Other gate problem','Uszkodzony panel ogrodzenia':'Damaged fence panel','Bateria w fobie':'Fob battery','Otwarcie drzwi':'Door opening','Wymiana żarówki':'Lamp replacement'};
+   const label=(item,lang)=>lang==='en'?(EN[item.label]||item.sentence||item.label):item.label;

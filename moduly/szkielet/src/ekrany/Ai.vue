@@ -1,6 +1,6 @@
 <!-- OCR i modele AI. Pola: OESTSettingsUI.aiDane()/zapiszPola(); panel modelu tekstowego: OESTModel.panel()/akcja()/setKey() (moduly/model/model.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card v-if="M">
       <ion-list-header>{{ T('Model tekstowy na telefonie', 'On-device text model') }}</ion-list-header>
       <ion-item lines="none">
@@ -103,15 +103,16 @@ import { IonCard, IonListHeader, IonItem, IonLabel, IonNote, IonInput, IonSelect
 const props = defineProps({ T: Function, wersja: Number });
 const S = window.OESTSettingsUI;
 const M = window.OESTModel;
-const f = reactive(S.aiDane());
+const bladModulu = props.T('Moduł ustawień lub modelu AI nie jest dostępny.', 'The settings module or the AI model module is not available.');
+const f = reactive(S ? S.aiDane() : {});
 const m = ref({ opcje: [] });
 const wynik = ref(null);
 // słownik pojęć: każda zmiana od razu zapisana w ustawieniach (OESTSettingsUI); stuknięty wiersz trafia do pól do poprawy
-const slownik = ref(S.slownikDane ? S.slownikDane() : []);
+const slownik = ref(S && S.slownikDane ? S.slownikDane() : []);
 const nowe = reactive({ pl: '', en: '', note: '' });
 const edytowane = ref(-1);
 const slownikWynik = ref(null);
-function zapiszSlownik(lista) { const r = S.zapiszPola({ 'ai.glossary': lista }); slownikWynik.value = r; if (!r.blad) slownik.value = S.slownikDane(); return !r.blad; }
+function zapiszSlownik(lista) { const r = S ? S.zapiszPola({ 'ai.glossary': lista }) : { tekst: bladModulu, blad: true }; slownikWynik.value = r; if (!r.blad) slownik.value = S.slownikDane(); return !r.blad; }
 function wybierzPojecie(i) { const g = slownik.value[i]; Object.assign(nowe, { pl: g.pl, en: g.en, note: g.note }); edytowane.value = i; }
 function zapiszPojecie() {
   const g = { pl: String(nowe.pl || '').trim(), en: String(nowe.en || '').trim(), note: String(nowe.note || '').trim() };
@@ -119,20 +120,20 @@ function zapiszPojecie() {
   const lista = slownik.value.slice(); if (edytowane.value >= 0) lista[edytowane.value] = g; else lista.push(g);
   if (zapiszSlownik(lista)) { Object.assign(nowe, { pl: '', en: '', note: '' }); edytowane.value = -1; }
 }
-function usunPojecie(i) { const lista = slownik.value.slice(); lista.splice(i, 1); if (zapiszSlownik(lista) && edytowane.value === i) { Object.assign(nowe, { pl: '', en: '', note: '' }); edytowane.value = -1; } }
+async function usunPojecie(i) { const tak = await window.OESTOkna.pytaj({ tytul: props.T('Usunąć to pojęcie?', 'Delete this term?'), ok: props.T('Tak', 'Yes'), anuluj: props.T('Nie', 'No'), niebezpieczne: true }); if (!tak) return; const lista = slownik.value.slice(); lista.splice(i, 1); if (zapiszSlownik(lista) && edytowane.value === i) { Object.assign(nowe, { pl: '', en: '', note: '' }); edytowane.value = -1; } }
 let zegar = null, zywy = true;
 // stan modelu czyta moduł; w trakcie pobierania odświeżamy co 3 s (jak dawny panel)
-function odswiez(blad) { if (!M) return; M.panel(blad).then((d) => { if (!zywy) return; m.value = d; clearTimeout(zegar); if (d.trwa) zegar = setTimeout(odswiez, 3000); }); }
+function odswiez(blad) { if (!M) { wynik.value = { tekst: bladModulu, blad: true }; return; } M.panel(blad).then((d) => { if (!zywy) return; m.value = d; available.value = !!M.available(); clearTimeout(zegar); if (d.trwa) zegar = setTimeout(odswiez, 3000); }); }
 function wybierzModel(k) { if (k === m.value.klucz) return; M.setKey(k); odswiez(); }
-const available = !!(M && M.available());
+const available = ref(!!(M && M.available()));
 function czat() { window.OESTEkrany.go('settings/ai/czat'); }
 function zdjecie() { window.OESTEkrany.go('settings/ai/zdjecie'); }
 async function akcja(a) { odswiez(await M.akcja(a)); }
-function zmien(k, v) { if (f[k] === v) return; f[k] = v; S.zmiany(true); } // niezapisane zmiany: pytanie przy Wstecz (straż ekranu settings)
-function zapisz() { wynik.value = S.zapiszPola({ 'ai.visionModel': String(f.visionModel || '').trim(), 'ai.provider': f.provider, 'ai.cloudModel': String(f.cloudModel || '').trim() }); }
+function zmien(k, v) { if (f[k] === v) return; f[k] = v; if (S) S.zmiany(true); } // niezapisane zmiany: pytanie przy Wstecz (straż ekranu settings)
+function zapisz() { if (!S) { wynik.value = { tekst: bladModulu, blad: true }; return; } wynik.value = S.zapiszPola({ 'ai.visionModel': String(f.visionModel || '').trim(), 'ai.provider': f.provider, 'ai.cloudModel': String(f.cloudModel || '').trim() }); }
 watch(() => props.wersja, () => odswiez()); // PL/EN: teksty z modułu w nowym języku
 // po powrocie z ustawień Androida („Dostęp do wszystkich plików”) stan modelu czytamy od nowa
 function widoczna() { if (document.visibilityState === 'visible') odswiez(); }
-onMounted(() => { S.zmiany(false); odswiez(); document.addEventListener('visibilitychange', widoczna); });
+onMounted(() => { if (S) S.zmiany(false); odswiez(); document.addEventListener('visibilitychange', widoczna); });
 onUnmounted(() => { zywy = false; clearTimeout(zegar); document.removeEventListener('visibilitychange', widoczna); });
 </script>

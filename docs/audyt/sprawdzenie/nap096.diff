@@ -1,0 +1,108 @@
+Task nap096 by Qwen (shared queue, checks green)
+
+diff --git a/inspekcje/form-ui.css b/inspekcje/form-ui.css
+index e567276..05c0dbd 100644
+--- a/inspekcje/form-ui.css
++++ b/inspekcje/form-ui.css
+@@ -1,36 +1,36 @@
+ /* Ekran inspekcji – styl „Szkło i poświata” (zmienne z ../theme.css) */
+ #v-form .top{position:relative}
+ #v-form #allOk,#v-form #toPreview,#v-form #photoInfo,.gone{display:none!important}
+-.kebab{width:38px;height:38px;border:0;background:transparent;color:var(--ink);font-size:1.5rem;cursor:pointer}
+-.kmenu{position:absolute;right:0;top:44px;z-index:20;min-width:240px;display:flex;flex-direction:column;padding:6px;border-radius:16px;
++#v-form .kebab{width:38px;height:38px;border:0;background:transparent;color:var(--ink);font-size:1.5rem;cursor:pointer}
++#v-form .kmenu{position:absolute;right:0;top:44px;z-index:20;min-width:240px;display:flex;flex-direction:column;padding:6px;border-radius:16px;
+   background:rgba(22,26,52,.96);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+-.kmenu button{background:none;border:0;color:var(--ink);font:inherit;text-align:left;padding:12px;border-radius:10px;cursor:pointer}
+-.kmenu button:active{background:rgba(255,255,255,.08)}
+-.kmenu .ppmbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
+-.kmenu .ppmbar[hidden]{display:none}
++#v-form .kmenu button{background:none;border:0;color:var(--ink);font:inherit;text-align:left;padding:12px;border-radius:10px;cursor:pointer}
++#v-form .kmenu button:active{background:rgba(255,255,255,.08)}
++#v-form .kmenu .ppmbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
++#v-form .kmenu .ppmbar[hidden]{display:none}
+ /* nagłówek: stałe miejsca (Grzegorz 04/11) – lewa kolumna i prawa (etap + termin) nigdy na siebie nie zachodzą */
+-.ihead{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:.92rem;margin:-4px 0 2px}
+-.ileft{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto}
+-.icb{display:flex;align-items:center;gap:8px}
+-.icb input[type=checkbox]{width:18px;height:18px;accent-color:#7c84ff;margin:0}
+-.icb{min-width:0}.icb input[type=date]{min-height:30px!important;padding:0 8px!important;width:auto!important;min-width:0!important;max-width:100%!important;flex:0 1 auto;font-size:.9rem}
+-.icb input[type=date]:disabled{opacity:.35}
+-.iright{order:-1;text-align:right;color:var(--muted);min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:10px}
+-.iright .ppmpill{flex:0 1 9.5em;width:9.5em!important;margin:0!important;overflow:hidden;white-space:nowrap;max-width:100%!important;font-size:.78rem!important;padding:3px 8px!important;min-height:30px!important;text-overflow:ellipsis}
+-.iright b{color:#b9a8ff;font-weight:700}
+-.iphotos{padding:10px!important;gap:10px!important}.iphotos .label{display:none}
+-.iphotos .photo-btns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}
+-.isheet{padding:10px!important;gap:8px!important}.isheet .photo-btns,.isheet .hint{display:none}
+-.isheet .label{display:flex;align-items:center;gap:6px}
+-.isheet:has(#sheetPhotos:empty){display:none}
+-.iphotos .pbtn{position:relative}.pbtn .fbadge{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;border-radius:50%;background:var(--bg,#0b1022)}.pbtn .fbadge:empty{display:none}
+-.pbtn.req{border-color:rgba(239,59,54,.65)!important}
+-html body .iphotos .pbtn{min-height:58px!important;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px!important;font-size:12.5px!important;line-height:1.15;text-align:center}
+-.iphotos .pbtn svg{width:22px;height:22px;flex:none}
+-.iphotos .pbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%;align-self:stretch}
+-.fold:not(.open){display:none!important}
++#v-form .ihead{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:.92rem;margin:-4px 0 2px}
++#v-form .ileft{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto}
++#v-form .icb{display:flex;align-items:center;gap:8px}
++#v-form .icb input[type=checkbox]{width:18px;height:18px;accent-color:#7c84ff;margin:0}
++#v-form .icb{min-width:0}#v-form .icb input[type=date]{min-height:30px!important;padding:0 8px!important;width:auto!important;min-width:0!important;max-width:100%!important;flex:0 1 auto;font-size:.9rem}
++#v-form .icb input[type=date]:disabled{opacity:.35}
++#v-form .iright{order:-1;text-align:right;color:var(--muted);min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:10px}
++#v-form .iright .ppmpill{flex:0 1 9.5em;width:9.5em!important;margin:0!important;overflow:hidden;white-space:nowrap;max-width:100%!important;font-size:.78rem!important;padding:3px 8px!important;min-height:30px!important;text-overflow:ellipsis}
++#v-form .iright b{color:#b9a8ff;font-weight:700}
++#v-form .iphotos{padding:10px!important;gap:10px!important}#v-form .iphotos .label{display:none}
++#v-form .iphotos .photo-btns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}
++#v-form .isheet{padding:10px!important;gap:8px!important}#v-form .isheet .photo-btns,#v-form .isheet .hint{display:none}
++#v-form .isheet .label{display:flex;align-items:center;gap:6px}
++#v-form .isheet:has(#sheetPhotos:empty){display:none}
++#v-form .iphotos .pbtn{position:relative}#v-form .pbtn .fbadge{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;border-radius:50%;background:var(--bg,#0b1022)}#v-form .pbtn .fbadge:empty{display:none}
++#v-form .pbtn.req{border-color:rgba(239,59,54,.65)!important}
++#v-form .iphotos .pbtn{min-height:58px!important;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px!important;font-size:12.5px!important;line-height:1.15;text-align:center}
++#v-form .iphotos .pbtn svg{width:22px;height:22px;flex:none}
++#v-form .iphotos .pbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%;align-self:stretch}
++#v-form .fold:not(.open){display:none!important}
+ .isec #ckTitle{cursor:pointer;display:flex;justify-content:space-between;text-transform:none;font-size:.9rem;letter-spacing:0;color:var(--ink);font-family:inherit}
+ .isec #ckTitle::after{content:"⌃"}.isec.shut #ckTitle::after{content:"⌄"}.isec.shut #ck{display:none}
+ 
+ /* 03/11 test w terenie */
+ #v-form .top{align-items:center}
+@@ -49,23 +49,23 @@ html body .iphotos .pbtn{min-height:58px!important;min-width:0;display:flex;flex
+   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+   animation:oestSpin .9s linear infinite}
+ @keyframes oestSpin{to{transform:rotate(360deg)}}
+ 
+ /* W tej inspekcji: pytania / zdjęcia / zdjęcie formularza (04/11) */
+-.needs{display:flex;flex-wrap:wrap;gap:8px 16px}
+-.need{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px}
+-.need:has(input:disabled){opacity:.5}
++#v-form .needs{display:flex;flex-wrap:wrap;gap:8px 16px}
++#v-form .need{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px}
++#v-form .need:has(input:disabled){opacity:.5}
+ /* Wyślij + ⚙ ustawienia wysyłki (Grzegorz 04/11 11:37): zębatka obok, bez tick boxów na ekranie */
+-.sendrow{display:flex;gap:8px;align-items:stretch}
+-.sendrow #toQueue,.sendrow #recUpdate{flex:1 1 0;min-width:0}
++#v-form .sendrow{display:flex;gap:8px;align-items:stretch}
++#v-form .sendrow #toQueue,#v-form .sendrow #recUpdate{flex:1 1 0;min-width:0}
+ /* odzyskana inspekcja (etap 2c): Wyślij i Update tej samej wielkości obok siebie; bez Zakończ i bez terminu (data/termin bez zmian) */
+ .recmode #finishIns,.recmode .ppmbar,.recmode #ppmStage{display:none!important}
+-.sendrow .sendcfg{flex:0 0 52px;width:52px;padding:0;display:grid;place-items:center}
+-.sendrow .sendcfg svg{width:24px;height:24px}
+-#sendHint{margin-top:6px}
+-.sendcfg-box{text-align:left}
+-.sendcfg-box .sct{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin:12px 0 4px}
+-.sendcfg-box .sct:first-child{margin-top:0}
+-.sendcfg-box .need{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+-.sendcfg-box .need input{width:20px;height:20px;flex:0 0 auto;min-height:0}
+-.sendcfg-box .need.dis{opacity:.45}
+-.sendcfg-box small{display:block;opacity:.7;font-size:12px}
++#v-form .sendrow .sendcfg{flex:0 0 52px;width:52px;padding:0;display:grid;place-items:center}
++#v-form .sendrow .sendcfg svg{width:24px;height:24px}
++#v-form #sendHint{margin-top:6px}
++#v-form .sendcfg-box{text-align:left}
++#v-form .sendcfg-box .sct{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin:12px 0 4px}
++#v-form .sendcfg-box .sct:first-child{margin-top:0}
++#v-form .sendcfg-box .need{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
++#v-form .sendcfg-box .need input{width:20px;height:20px;flex:0 0 auto;min-height:0}
++#v-form .sendcfg-box .need.dis{opacity:.45}
++#v-form .sendcfg-box small{display:block;opacity:.7;font-size:12px}

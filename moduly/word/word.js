@@ -25,7 +25,9 @@
   else root.OESTWord = api;
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
-  var MIME = (root.OESTNarzedzia || require("../narzedzia/narzedzia.js")).DOCX; // typ pliku Word: moduly/narzedzia (jedno miejsce)
+  var narzedziaModul = root.OESTNarzedzia || (typeof require === "function" ? require("../narzedzia/narzedzia.js") : null);
+  if (!narzedziaModul) throw Error("NARZEDZIA_MISSING"); // strażnik: brak moduly/narzedzia = czytelny błąd zamiast ReferenceError przy wczytaniu
+  var MIME = narzedziaModul.DOCX; // typ pliku Word: moduly/narzedzia (jedno miejsce)
   var libs = null;
   function biblioteki(l) { libs = l || null; }
   function Zip() { var Z = (libs && libs.PizZip) || root.PizZip; if (!Z) throw Error("REPORT_TEMPLATE_MISSING"); return Z; }
@@ -273,16 +275,24 @@
       }).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean).join("\n");
     }
     var docRels = zip.file("word/_rels/document.xml.rels"), rels = docRels ? docRels.asText() : "";
-    var h = /Type="[^"]*\/header" Target="([^"]+)"/.exec(rels), ft = /Type="[^"]*\/footer" Target="([^"]+)"/.exec(rels);
+    function cel(xml, typ) { // Type i Target czytane osobno: relacja ma je w dowolnej kolejności
+      var el = /<Relationship\b[^>]*>/g, m;
+      while ((m = el.exec(xml))) {
+        var t = /Type="([^"]+)"/.exec(m[0]), c = /Target="([^"]+)"/.exec(m[0]);
+        if (t && c && typ.test(t[1])) return c[1];
+      }
+      return null;
+    }
+    var h = cel(rels, /\/header$/), ft = cel(rels, /\/footer$/);
     if (h) {
-      out.headerText = text("word/" + h[1]);
-      var hr = zip.file("word/_rels/" + h[1] + ".rels"), img = hr && /Type="[^"]*\/image" Target="([^"]+)"/.exec(hr.asText());
+      out.headerText = text("word/" + h);
+      var hr = zip.file("word/_rels/" + h + ".rels"), img = hr && cel(hr.asText(), /\/image$/);
       if (img) {
-        var p = "word/" + img[1].replace(/^\.\//, ""), f = zip.file(p);
+        var p = "word/" + img.replace(/^\.\//, ""), f = zip.file(p);
         if (f && /\.(png|jpe?g)$/i.test(p)) { out.logo = f.asUint8Array(); out.logoType = /\.png$/i.test(p) ? "PNG" : "JPEG"; }
       }
     }
-    if (ft) out.footerText = text("word/" + ft[1]);
+    if (ft) out.footerText = text("word/" + ft);
     return out;
   }
   function tekst(docx) { var f = otworz(docx).file("word/document.xml"); return f ? f.asText().replace(/<[^>]+>/g, "") : ""; }

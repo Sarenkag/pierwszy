@@ -175,13 +175,15 @@ public class VantifyPlugin extends Plugin {
 
         public final class Bridge {
             // tylko strona Vantify może oddać wynik
-            // duży wynik przychodzi częściami (part), potem result("__parts__"); limit całości 32 MB (przegląd Codex #135)
+            // duży wynik przychodzi częściami (part), potem result("__parts__"); jedna granica RESULT_LIMIT dla całości wyniku (przegląd Codex #135)
+            static final int RESULT_LIMIT = 4000000;
             private final StringBuilder parts = new StringBuilder(); private boolean partsBad;
-            @JavascriptInterface public synchronized void part(String c) { if (!VantifyActivity.vantify(host) || c == null || parts.length() + c.length() > 32000000) partsBad = true; else parts.append(c); }
+            @JavascriptInterface public synchronized void part(String c) { if (!VantifyActivity.vantify(host) || c == null || parts.length() + c.length() > RESULT_LIMIT) partsBad = true; else parts.append(c); }
             @JavascriptInterface public synchronized void result(String json) {
                 if (!VantifyActivity.vantify(host) || json == null) return;
                 if ("__parts__".equals(json)) { String all = partsBad ? "{\"status\":\"error\",\"code\":\"too-big\"}" : parts.toString(); parts.setLength(0); h.post(() -> finish(all)); return; }
-                if (json.length() < 4000000) h.post(() -> finish(json));
+                if (json.length() < RESULT_LIMIT) h.post(() -> finish(json));
+                else h.post(() -> finish("{\"status\":\"error\",\"code\":\"too-big\"}")); // za duża reszta: widoczny błąd, nie zgubione wywołanie
             }
             // czy jest zapisany login, którym okno może się zalogować (bez hasła)
             @JavascriptInterface public boolean hasLogin() { return VantifyLogin.load(a) != null && !VantifyLogin.bad(a); }

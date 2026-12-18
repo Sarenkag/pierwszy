@@ -1,6 +1,6 @@
 <!-- O aplikacji (Grzegorz 09/11/2026: twórca, numer apki, historia wszystkich zmian). Dane: OESTSettingsUI.aboutDane() (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-item lines="none">
         <ion-label>

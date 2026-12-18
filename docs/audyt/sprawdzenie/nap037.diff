@@ -1,0 +1,151 @@
+Task nap037 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap037.test.cjs b/app/tests/nap037.test.cjs
+new file mode 100644
+index 0000000..3f1f31f
+--- /dev/null
++++ b/app/tests/nap037.test.cjs
+@@ -0,0 +1,45 @@
++// nap037: test poprawki z audytu w moduly/notatki/notatki.js – usuwanie notatki zabiera rekord przed nagraniami, awaria odczytu w okienku jest widoczna (nie unhandled rejection)
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const MODUL=require.resolve('../../moduly/notatki/notatki.js'),NARZEDZIA=require.resolve('../../moduly/narzedzia/narzedzia.js');
++/* telefon: IndexedDB udaje się w pamięci. MAG = zawartość magazynów, KOLEJNOSC = operacje na nich, EMIT = to, co pokazało okienko. o.blad = magazyn, który się nie udaje */
++function telefon(o){
++  o=o||{};
++  const MAG={notes:new Map(),audio:new Map()},KOLEJNOSC=[],EMIT=[];
++  function magazyn(nazwa,m){return{
++    delete:k=>{KOLEJNOSC.push(nazwa+':'+k);m.delete(k);},
++    get:k=>m.get(k),
++    getAll:()=>[].concat(Array.from(m.values())),
++    index:()=>({getAll:s=>[].concat(Array.from(m.values())).filter(n=>n.scope===s)})
++  };}
++  const idb={open:()=>{const r={onsuccess:null,onerror:null,onupgradeneeded:null,onblocked:null,
++    result:{transaction:nazwa=>{const t={oncomplete:null,onerror:null,onabort:null,error:null,objectStore:()=>magazyn(nazwa,MAG[nazwa])};
++      setTimeout(()=>{if(o.blad===nazwa){t.error=Error('BRAK_MAGAZYNu');t.onerror();}else t.oncomplete();},0);return t;}}};
++    setTimeout(()=>r.onsuccess(),0);return r;}};
++  const w={indexedDB:idb,OESTT:(pl,en)=>pl+' / '+en,
++    OESTCzesci:{sluchacze:dane=>({na:()=>{},emit:()=>EMIT.push(dane())}),okno:()=>new Promise(()=>{}),montuj:()=>{}}};
++  delete require.cache[MODUL];delete require.cache[NARZEDZIA];global.window=w;
++  require(NARZEDZIA);require(MODUL);
++  return {N:w.OESTNotatki,MAG,KOLEJNOSC,EMIT};
++}
++const NOTATKA={id:'n1',scope:'s1',at:1,seq:1,audio:['a1'],pl:'szafa',en:'The cabinet',err:'',st:''};
++
++test('usunięcie notatki: rekord znika, dopiero potem nagrania',async()=>{
++  const {N,KOLEJNOSC}=telefon();
++  await N.remove(NOTATKA);
++  assert.deepEqual(KOLEJNOSC,['notes:n1','audio:a1']);
++});
++
++test('awaria usunięcia nagrań: notatka jest już usunięta, błąd wraca do wywołującego',async()=>{
++  const {N,MAG}=telefon({blad:'audio'});
++  MAG.notes.set('n1',NOTATKA);MAG.audio.set('a1',{});
++  await assert.rejects(()=>N.remove(NOTATKA));
++  assert.equal(MAG.notes.has('n1'),false);
++});
++
++test('okienko „Notatki”: awaria odczytu pokazuje człowiekowi komunikat, nie milczy',async()=>{
++  const {N,EMIT}=telefon({blad:'notes'});
++  N.open('s1',{});
++  await new Promise(r=>setTimeout(r,20));
++  assert.match(EMIT[EMIT.length-1].pusto,/Nie udało się odczytać notatek/);
++});
+\ No newline at end of file
+diff --git a/moduly/notatki/notatki.js b/moduly/notatki/notatki.js
+index a6568ff..fdd33aa 100644
+--- a/moduly/notatki/notatki.js
++++ b/moduly/notatki/notatki.js
+@@ -79,13 +79,14 @@
+   function put(n) { return tx('notes', 'readwrite', function (s, m) { if (m) m[n.id] = cp(n); else s.put(n); }).then(function () { emit(n.scope); zgloszenie(); return n; }); }
+   function audioGet(id) { return tx('audio', 'readonly', function (s, m) { return m ? m[id] : s.get(id); }); }
+   function audioPut(id, blob) { return tx('audio', 'readwrite', function (s, m) { if (m) m[id] = blob; else s.put(blob, id); }).then(function (x) { zgloszenie(); return x; }); }
+   // zapis zatwierdzony → synchronizacja telefon ↔ tablet (moduly/synchronizacja; bez modułu – nic)
+   function zgloszenie() { var S = w.OESTSynchronizacja; if (S) S.zmiana('notatki'); }
++  // najpierw rekord, potem nagrania: awaria drugiego kroku zostawia osierocone nagranie, nie notatkę bez dźwięku
+   function remove(n) {
+-    return tx('audio', 'readwrite', function (s, m) { (n.audio || []).forEach(function (a) { if (m) delete m[a]; else s.delete(a); }); })
+-      .then(function () { return tx('notes', 'readwrite', function (s, m) { if (m) delete m[n.id]; else s.delete(n.id); }); })
++    return tx('notes', 'readwrite', function (s, m) { if (m) delete m[n.id]; else s.delete(n.id); })
++      .then(function () { return tx('audio', 'readwrite', function (s, m) { (n.audio || []).forEach(function (a) { if (m) delete m[a]; else s.delete(a); }); }); })
+       .then(function () { emit(n.scope); zgloszenie(); });
+   }
+   // notatki, które poszły do Vantify (Grzegorz 05/12/2026): znacznik vant = czas wysyłki; w okienku bez „Popraw” i usuwania, nowe można dopisywać
+   function wyslane(scope, ids, at) {
+     var set = {}; (ids || []).forEach(function (id) { set[id] = 1; });
+@@ -332,22 +333,24 @@
+   /* open(scope, { title, only, readonly }) → Promise (zamknięcie okienka). Logika okienka (lista, odsłuch, poprawianie, usuwanie) tu;
+      kontroler dla części: dane() → { tryb: 'lista'|'edycja', readonly, naglowek, pusto, notatki:[…], edycja:{…} };
+      akcja('edit'|'del'|'play', id) · ('tab', 'pl'|'en') · ('pole', 'pl'|'en', tekst) · ('cancel') · ('save') · ('redo') · ('tlo') */
+   function open(scope, o) {
+     o = o || {};
+-    var editing = null, tab = 'en', player = null, playing = '', sure = '', notes = [], warnTxt = '', saving = false, redoing = false, redoTok = 0;
++    var editing = null, tab = 'en', player = null, playing = '', sure = '', notes = [], warnTxt = '', bladTxt = '', saving = false, redoing = false, redoTok = 0;
+     function stop() { if (player) { try { player.pause(); } catch (e) {} URL.revokeObjectURL(player.src); player = null; } playing = ''; } // blad-ok: pause can throw on a finished player, the cleanup goes on
++    // awaria magazynu w okienku: lista znika, człowiek widzi błąd zamiast milczenia albo starych notatek
++    function blad(e) { notes = []; bladTxt = w.OESTT('Nie udało się odczytać notatek: ', 'Could not read the notes: ') + (e && e.message || String(e)); S.emit(); }
+     function dane() {
+       var d = { tryb: editing ? 'edycja' : 'lista', readonly: !!o.readonly, koniec: false };
+       if (editing) {
+         var n = editing;
+         d.edycja = { naglowek: w.OESTT('Popraw notatkę', 'Edit note') + ' · ' + hhmm(n.at) + (n.ctx ? ' · ' + n.ctx : ''), tab: tab, pl: n.pl || '', en: n.en || '', ostrzezenie: warnTxt,
+           audio: !!(n.audio && n.audio.length), gra: playing === n.id, czas: clock(n.ms), zapisuje: saving, uklada: redoing };
+         return d;
+       }
+       d.naglowek = (o.title || '') + (notes.length && !o.readonly ? ' · ' + w.OESTT('stuknij „Popraw”, żeby zmienić tekst', 'tap “Edit” to change the text') : '');
+-      d.pusto = notes.length ? '' : w.OESTT('Brak notatek. Przytrzymaj „Nagraj notatkę” i mów.', 'No notes yet. Hold “Record note” and speak.');
++      d.pusto = bladTxt || (notes.length ? '' : w.OESTT('Brak notatek. Przytrzymaj „Nagraj notatkę” i mów.', 'No notes yet. Hold “Record note” and speak.'));
+       d.notatki = notes.map(function (n) {
+         var s = state(n), miss = s === 'check' ? missing(n.pl, n.en) : [];
+         return { id: n.id, meta: hhmm(n.at) + (n.ctx ? ' · ' + n.ctx : '') + (n.audio && n.audio.length ? ' · ' + clock(n.ms) : ''), stan: s, tag: tag(s), en: n.en || '', pl: n.pl ? '„' + n.pl + '”' : '',
+           brak: miss.length ? w.OESTT('W oryginale jest: ', 'The original has: ') + miss.join(', ') + w.OESTT(' – w tekście EN tego brak.', ' – missing in the English text.') : '',
+           blad: n.err && !n.pl ? n.err : '', audio: !!(n.audio && n.audio.length), gra: playing === n.id, czas: clock(n.ms), pewne: sure === n.id, zajeta: s === 'busy', wVantify: !!n.vant };
+@@ -361,12 +364,12 @@
+       list(scope).then(resume).then(function (a) {
+         if (editing) return;
+         // stuknięta ikonka: tylko ta jedna notatka; po jej usunięciu okienko pokazuje pozostałe (Grzegorz 27/11/2026: „Brak notatek”, choć druga jest)
+         if (o.only && !a.some(function (n) { return n.id === o.only; })) o.only = '';
+         if (o.only) a = a.filter(function (n) { return n.id === o.only; });
+-        notes = a; S.emit();
+-      });
++        notes = a; bladTxt = ''; S.emit();
++      }).catch(blad);
+     }
+     function warn() {
+       if (!editing) return;
+       var m = String(editing.en || '').trim() ? missing(editing.pl || '', editing.en || '') : [];
+       warnTxt = m.length ? w.OESTT('W oryginale jest „', 'The original has “') + m.join('”, „') + w.OESTT('”, a w tekście EN nie ma. Dopisz albo zostaw.', '” but the English text does not. Add it or leave it.') : '';
+@@ -412,30 +415,30 @@
+         if (o.readonly && a !== 'play') return;
+         if (n.vant && a !== 'play') return; // już w Vantify: bez poprawiania i usuwania
+         if (a === 'edit') { stop(); redoing = false; redoTok++; editing = n; tab = n.en ? 'en' : 'pl'; drawEdit(); return; }
+         if (a === 'del') { if (sure !== n.id) { sure = n.id; draw(); return; } sure = ''; if (playing === n.id) stop(); remove(n).then(draw); return; }
+         if (a === 'play') graj(n);
+-      });
++      }).catch(blad);
+     }
+     function graj(n) {
+       if (playing === n.id) { stop(); editing ? drawEdit() : draw(); return; }
+       stop();
+       audioGet(n.audio && n.audio[0]).then(function (blob) {
+         if (!blob || zamkniete) return;
+         player = new Audio(URL.createObjectURL(blob)); playing = n.id;
+         player.onended = function () { stop(); editing ? drawEdit() : draw(); };
+         player.play().catch(function () { stop(); });
+         editing ? drawEdit() : draw();
+-      });
++      }).catch(blad);
+     }
+     var zamkniete = false;
+     var off = on(function (s) { if (s === scope && !editing && !zamkniete) draw(); });
+     var ctrl = { dane: dane, na: S.na, akcja: akcja,
+       // zamknięte w trakcie poprawiania (Wstecz, stuknięcie obok): poprawka nie ginie – przy następnym otwarciu wraca edycja
+       zamknij: function () { if (zamkniete) return; zamkniete = true; if (editing) szkice[scope] = { id: editing.id, pl: editing.pl || '', en: editing.en || '', tab: tab }; off(); stop(); } };
+     var sz = o.readonly ? null : szkice[scope]; if (sz && o.only && sz.id !== o.only) sz = null; // ikonka innej notatki: przerwana poprawka czeka na swoją notatkę (Codex #144) // tylko odczyt: nie wracamy do przerwanej poprawki
+-    if (sz) list(scope).then(function (all) { var n = all.filter(function (x) { return x.id === sz.id; })[0]; if (!n) { delete szkice[scope]; draw(); return; } n.pl = sz.pl; n.en = sz.en; editing = n; tab = sz.tab; drawEdit(); });
++    if (sz) list(scope).then(function (all) { var n = all.filter(function (x) { return x.id === sz.id; })[0]; if (!n) { delete szkice[scope]; draw(); return; } n.pl = sz.pl; n.en = sz.en; editing = n; tab = sz.tab; drawEdit(); }).catch(blad);
+     else draw();
+     return UI().okno('NotatkiOkno', ctrl, { tytul: w.OESTT('Notatki', 'Notes'), ok: w.OESTT('Zamknij', 'Close'), anuluj: false }).then(function () {});
+   }
+ 
+   /* Synchronizacja telefon ↔ tablet przez Dysk (Grzegorz 05/12/2026; logika: moduly/synchronizacja): notatka = rekord (po id),

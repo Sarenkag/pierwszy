@@ -35,9 +35,11 @@
       $("prevSub").textContent = d.urzadzenie + " · " + d.data;
       plik(".docx", " " + company); plik(".pdf");
     } else if (d.folder && d.flush) {
-      var ff = d.flush;
+      var ff = d.flush, wyraz = null;
+      // wyrażenie z konfiguracji może być błędne: wtedy pełna nazwa i jawny błąd, nie awaria podglądu (audyt: new RegExp z konfiguracji)
+      if (ff.etykieta) { try { wyraz = new RegExp(ff.etykieta); } catch (e) { say(window.OESTT("Zła etykieta w konfiguracji („", "Bad label pattern in configuration (\"") + ff.etykieta + window.OESTT("”): nazwy kropek są pokazywane w całości.", "\"): tap names are shown in full.")); } }
       widok = { rodzaj: "flush", tytul: ff.title, podpis: (ff.points ? "" : OESTFlush.MONTHS[ff.month] + " " + ff.year + window.OESTT(" · tydzień ", " · week ") + ff.week + " · ") + d.data + " · " + ff.name, stan: d.stan_ogolny,
-        wiersze: ff.taps.map(function (t, ti) { var gh = 0, gname = ""; (ff.groups || []).forEach(function (g, k) { if (gh === ti) gname = ff.daty ? ff.daty[k] : g.name; gh += g.n; }); return { grupa: gname, nazwa: ff.etykieta ? t.name.replace(new RegExp(ff.etykieta), "") : t.name, blad: t.state === "no", wartosc: OESTFlush.LABEL[t.state] || "", uwaga: t.note }; }), // lista tygodnia: grupa = data dnia
+        wiersze: ff.taps.map(function (t, ti) { var gh = 0, gname = ""; (ff.groups || []).forEach(function (g, k) { if (gh === ti) gname = ff.daty ? ff.daty[k] : g.name; gh += g.n; }); return { grupa: gname, nazwa: wyraz ? t.name.replace(wyraz, "") : t.name, blad: t.state === "no", wartosc: OESTFlush.LABEL[t.state] || "", uwaga: t.note }; }), // lista tygodnia: grupa = data dnia
         zdjecia: built.pics.map(function (p) { return { url: p.url, opis: p.tap != null && ff.taps[p.tap] ? ff.taps[p.tap].name : "" }; }) };
       $("prevSub").textContent = d.urzadzenie + " · " + d.data;
       if (!ff.points) plik(".docx", " " + company); plik(".pdf");
@@ -292,12 +294,12 @@
     if (cfg.email) return cfg.email;
     return OESTSender.myEmail(); // adres firmowy obecnego konta (moduly/wysylka; nigdy adres innego konta)
   }
-  // Wysyłka: jedna droga – Gmail z konta (moduly/wysylka, OESTSender). „Udostępnij” Androida i skrypt Apps Script usunięte
+  // Wysyłka: jedna droga – Gmail z konta (moduly/wysylka, OESTSender). „Udostępnij” Androida i dawny skrypt Google usunięte
   // (Grzegorz 25/11/2026: raporty wychodziły same w tle z Gmaila; dwie zapasowe drogi były martwe i rozjeżdżały wysyłkę).
   function sendQueue(manual) {
     return manual || cfg.auto ? OESTSender.run({ login: !!manual, anyNet: !!manual }) : Promise.resolve();
   }
-  window.addEventListener("online", function () { renderTranslate(); refresh(); if (!serverTpl && !(APP && !cfg.api)) loadSetup(); });
+  window.addEventListener("online", function () { renderTranslate(); refresh(); });
   window.addEventListener("offline", function () { renderTranslate(); refresh(); });
   // samoczynna wysyłka (sieć wróciła, powrót do apki, co minutę): moduly/wysylka (OESTSender) – jedno miejsce dla obu stron
 

@@ -29,7 +29,7 @@ class MowaPlugin : Plugin() {
         val encoded = call.getString("data", "")!!
         if (encoded.length > MAX_PCM * 2) { call.reject("AUDIO_SIZE"); return }
         val wav: ByteArray
-        try { wav = Base64.decode(encoded, Base64.DEFAULT); require(wav.size >= 44 && wav[0] == 'R'.code.toByte() && wav[8] == 'W'.code.toByte()) } catch (e: Throwable) { call.reject("AUDIO_FORMAT"); return }
+        try { wav = Base64.decode(encoded, Base64.DEFAULT); require(wav.size >= 44 && wav.copyOfRange(0, 4).contentEquals(RIFF) && wav.copyOfRange(8, 12).contentEquals(WAVE)) } catch (e: Throwable) { call.reject("AUDIO_FORMAT"); return }
         val samples = FloatArray((wav.size - 44) / 2)
         var peak = 0
         for (i in samples.indices) {
@@ -40,10 +40,14 @@ class MowaPlugin : Plugin() {
         if (peak < 300) { call.reject("AUDIO_SILENT"); return } // prawie zero = mikrofon nic nie złapał
         worker.execute {
             try {
+                // pomiar czasu dyktowania (Grzegorz 17/12/2026)
+                val start = android.os.SystemClock.elapsedRealtime()
                 val t = open()
                 val text = t.transcribe(samples, true).text.trim()
                 if (text.isEmpty()) { call.reject("SPEECH_EMPTY"); return@execute }
-                val out = JSObject(); out.put("text", text); call.resolve(out)
+                val ms = android.os.SystemClock.elapsedRealtime() - start
+                android.util.Log.i("OEST-czas", "mowa ms=$ms znaki=${text.length}")
+                val out = JSObject(); out.put("text", text); out.put("ms", ms); call.resolve(out)
             } catch (e: IllegalStateException) {
                 call.reject(e.message ?: "SPEECH_FAILED")
             } catch (e: Throwable) {
@@ -74,5 +78,7 @@ class MowaPlugin : Plugin() {
         const val NAME = "parakeet_tdt_0.6b_pl_5s_i8_stateful.litertlm"
         private const val RATE = 16000
         private const val MAX_PCM = RATE * 2 * 120 // 2 min nagrania (limit OESTVoice)
+        private val RIFF = "RIFF".toByteArray()
+        private val WAVE = "WAVE".toByteArray()
     }
 }

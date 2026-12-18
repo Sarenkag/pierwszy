@@ -1,0 +1,28 @@
+Task nap061 by Qwen (shared queue, checks green)
+
+diff --git a/app/www/update.js b/app/www/update.js
+index 342f08e..149472e 100644
+--- a/app/www/update.js
++++ b/app/www/update.js
+@@ -47,18 +47,18 @@
+       if (!l) { if (manual) setStatus("Nie znalazłem pliku APK w najnowszym wydaniu.", "No APK file in the latest release."); return; }
+       if (l.n > have) { offer(true); if (manual) { setStatus("Jest nowa wersja " + l.n + " (masz " + have + ").", "New version " + l.n + " available (you have " + have + ")."); showInstallBtn(); install(); } }
+       else { offer(false); if (manual) setStatus("Masz najnowszą wersję (" + have + ").", "You have the latest version (" + have + ")."); }
+     }).catch(function (e) { /* błąd z każdego sprawdzenia, nie tylko ręcznego (wcześniej „if (manual) var em” zostawiało „Nie udało się sprawdzić: undefined”, 22/11/2026) */ var em = w.OESTBledy ? w.OESTBledy.text(e) : (e && e.message || e); setStatus("Nie udało się sprawdzić: " + em, "Check failed: " + (w.OESTBledy ? w.OESTBledy.text(e, "en") : em)); });
+   }
+-  var busySince = 0;
+   function ask(t) { return w.OESTPytaj(t, { ok: w.OESTT("Pobierz", "Download") }); } // okienko apki zamiast systemowego
+   async function install() {
+-    if (busy && Date.now() - busySince > 180000) busy = false; // poprzednie pobieranie utknęło (>3 min) – pozwól zacząć od nowa
++    // „busy” zdejmuje dopiero rozstrzygnięcie wtyczki, więc wolne pobieranie dużego pliku na danych nie może dostać drugiego restartu po 3 min:
++    // wtedy dwie instalacje szły równolegle i obie pisały stan (audyt 15/12/2026)
+     if (busy) { setStatus("Pobieranie już trwa – postęp widać w dzwonku na ekranie głównym.", "Download already running – progress is in the bell on the home screen."); return; }
+     if (!latest) return; var p = api(); if (!p) return;
+     if (!(await ask(w.OESTT("Pobrać i zainstalować wersję ", "Download and install version ") + latest.n + " (" + Math.round((latest.size || 0) / 1048576) + " MB)?"))) { postpone(); return; }
+-    busy = true; failed = false; busySince = Date.now(); setStatus("Pobieram wersję " + latest.n + "…", "Downloading version " + latest.n + "…");
++    busy = true; failed = false; setStatus("Pobieram wersję " + latest.n + "…", "Downloading version " + latest.n + "…");
+     changed();
+     // procenty na pasku i w Ustawieniach (58 MB na danych mobilnych trwa – bez postępu wyglądało na zawieszone)
+     var sub = null, mb = Math.round((latest.size || 0) / 1048576);
+     try { sub = p.addListener && p.addListener("progress", function (ev) {
+       var got = ev && ev.percent >= 0 ? ev.percent + "%" : Math.round((ev && ev.done || 0) / 1048576) + " MB";

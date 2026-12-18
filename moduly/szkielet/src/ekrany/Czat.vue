@@ -48,7 +48,7 @@ import { IonCard, IonItem, IonLabel, IonNote, IonTextarea, IonButton, IonSelect,
 const props = defineProps({ T: Function, wersja: Number });
 const M = window.OESTModel, N = window.OESTNarzedzia;
 const lista = ref(M ? M.rozmowa() : []);
-const tekst = ref(''), pisze = ref(false), komunikat = ref(''), gotowy = ref(true), tryb = ref('czat');
+const tekst = ref(''), pisze = ref(false), komunikat = ref(''), gotowy = ref(false), tryb = ref('czat');
 // „Prompt”: czat albo agent pola (bez agenta zdjęcia – ma własny klocek „Opis zdjęcia”) – ten sam prompt, którego apka używa w polu (lista z OESTModel.AGENTS, czat pierwszy)
 const nazwa = id => { const a = M && M.AGENTS[id]; return a ? props.T(a.nazwa[0], a.nazwa[1]) : id; };
 const agenci = M ? ['czat'].concat(Object.keys(M.AGENTS).filter(id => id !== 'czat' && !M.AGENTS[id].zdjecie)).map(id => ({ id, nazwa: nazwa(id) })) : [];
@@ -58,9 +58,10 @@ async function wyslij() {
   const t = String(tekst.value || '').trim(); if (!t || pisze.value) return;
   komunikat.value = ''; pisze.value = true; lista.value = lista.value.concat([{ kto: 'ja', tekst: t, agent: tryb.value === 'czat' ? undefined : tryb.value }]); tekst.value = '';
   try { await M.czat(t, tryb.value); } catch (e) { if (zywy) komunikat.value = blad(e); }
-  if (!zywy) return; pisze.value = false; lista.value = M.rozmowa();
+  if (!zywy) return; pisze.value = false;
+  try { lista.value = M.rozmowa(); } catch (e) { komunikat.value = blad(e); }
 }
-async function nowa() { if (!await window.OESTPytaj(props.T('Zacząć nową rozmowę? Obecna zniknie z telefonu.', 'Start a new chat? The current one will be removed from the phone.'))) return; lista.value = M.nowaRozmowa(); komunikat.value = ''; }
+async function nowa() { if (!await window.OESTPytaj(props.T('Zacząć nową rozmowę? Obecna zniknie z telefonu.', 'Start a new chat? The current one will be removed from the phone.'))) return; try { lista.value = M.nowaRozmowa(); komunikat.value = ''; } catch (e) { komunikat.value = blad(e); } }
 async function kopiuj(t) { try { await N.kopiuj(t); komunikat.value = props.T('Skopiowano.', 'Copied.'); } catch (e) { komunikat.value = blad(e); } }
 async function udostepnij(t) { try { await N.udostepnij(t, 'OEST'); komunikat.value = ''; } catch (e) { komunikat.value = blad(e); } }
 onMounted(() => { if (M) M.ready().then(r => { if (zywy) gotowy.value = r; }); });

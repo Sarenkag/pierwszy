@@ -1,0 +1,41 @@
+Task nap055 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap055.test.cjs b/app/tests/nap055.test.cjs
+new file mode 100644
+index 0000000..9a7bca4
+--- /dev/null
++++ b/app/tests/nap055.test.cjs
+@@ -0,0 +1,16 @@
++// nap055: test poprawek z audytu w app/www/reactive-core.js – days nie zwraca NaN przy uszkodzonej dacie, report pisze piętro liczbowe jako „Level 5" jak kreator i Vantify
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++global.window={};
++const C=require('../www/reactive-core.js');
++
++test('days: uszkodzona data nie daje NaN – liczy się jako 0, poprawna data bez zmian',()=>{
++  assert.equal(C.days('uszkodzona-data'),0);
++  assert.equal(C.days('2026-12-01','2026-12-11'),10);
++});
++
++test('report: piętro liczbowe w formacie „Level 5" jak kreator i Vantify, LG/UG bez przedrostka',()=>{
++  const profile={first:'A',last:'B'},date=new Date('2026-12-15');
++  assert.equal(C.report({title:'t',building:'Tower A',level:'5',status:'open'},profile,date).building,'Tower A, Level 5');
++  assert.equal(C.report({title:'t',building:'Tower A',level:'LG',status:'open'},profile,date).building,'Tower A, LG');
++});
+\ No newline at end of file
+diff --git a/app/www/reactive-core.js b/app/www/reactive-core.js
+index 28a4195..5033512 100644
+--- a/app/www/reactive-core.js
++++ b/app/www/reactive-core.js
+@@ -31,9 +31,9 @@
+   /* jeden wybór „Co zrobiłem” (Grzegorz 29/11/2026): stan pracy na Job Sheecie wynika z wybranej czynności, bez drugiej listy „Praca” */
+   function workFor(actionId){const a=T.actions.find(x=>x.id===actionId);if(!a)return '';return a.closes?'completed':a.id==='temporary'?'temporary':a.id==='inspected'?'inspected':'not-completed';}
+   function closingAuto(d){const ks=K&&K.fromDraft(d);return ks?K.closing(ks,ks.closing,(a=>a&&!a.closes)(T.actions.find(a=>a.id===d.actionId))):'';}
+   function closingText(d){return d.closingEdited?String(d.closingText||'').trim():closingAuto(d);}
+   function fromJob(job,entry){return {jobId:job.id,problemId:'other',title:job.text||entry?.text||'Reactive job',problem:job.text||entry?.text||'',building:'',level:'',room:job.location||'',note:'',requestedBy:'',requestedName:'',quote:false,beforeMediaIds:entry?.mediaIds||[],afterMediaIds:[],audioMediaIds:[],...job.reactive,status:status(job)};}
+-  function days(created,now=new Date().toISOString()){return Math.max(0,Math.floor((Date.parse(now)-Date.parse(created))/86400000));}
+-  function report(d,profile,date=new Date()){const y=date.getFullYear(),m=NZ().pad(date.getMonth()+1),day=NZ().pad(date.getDate()),engineer=profile.formSignature||[profile.first,profile.last].filter(Boolean).join(' ');return {site:'One Eastside Tower',date:day+'/'+m+'/'+y,engineer,author:[profile.first,profile.last].filter(Boolean).join(' ')||engineer,title:d.title||d.problem,condition:d.temporary?'Open — Temporary repair':labels[d.status],building:[d.building,d.level?(/^\d+$/.test(String(d.level))?'L-'+d.level:d.level):''].filter(Boolean).join(', ')/* Location w Job Sheet (Grzegorz 05/12/2026: „Tower A 5” myli → „Tower A, L-5”; LG/UG/Roof/Ground bez „L-”) – wzór basic ma „{building} {level}”, więc całość w building */,level:'',details:d.reportText||details(d),quote:d.quote?'Yes':'No','job number':d.vantify&&d.vantify.id?String(d.vantify.id):''/* nowy wzór basic 20/11/2026: ID = nr zlecenia Vantify, też na końcu nazwy pliku */,fileName:(('JOB SHEET REACTIVE '+(d.title||d.problem)).replace(/[\\/:*?"<>|\r\n]/g,' ').slice(0,170-(' '+day+m+y+(d.vantify&&d.vantify.id?' '+d.vantify.id:'')).length)+' '+day+m+y+(d.vantify&&d.vantify.id?' '+String(d.vantify.id).replace(/[\\/:*?"<>|\r\n]/g,' '):''))/* skraca tylko opis – data i numer zlecenia zawsze w całości (przegląd Codex #169); „JOB SHEET” na początku = znacznik finalnego formularza (Grzegorz 26/11/2026) */};}
++  function days(created,now=new Date().toISOString()){const diff=Date.parse(now)-Date.parse(created);return Number.isFinite(diff)?Math.max(0,Math.floor(diff/86400000)):0;}
++  function report(d,profile,date=new Date()){const y=date.getFullYear(),m=NZ().pad(date.getMonth()+1),day=NZ().pad(date.getDate()),engineer=profile.formSignature||[profile.first,profile.last].filter(Boolean).join(' ');return {site:'One Eastside Tower',date:day+'/'+m+'/'+y,engineer,author:[profile.first,profile.last].filter(Boolean).join(' ')||engineer,title:d.title||d.problem,condition:d.temporary?'Open — Temporary repair':labels[d.status],building:[d.building,d.level?(/^\d+$/.test(String(d.level))?'Level '+d.level:d.level):''].filter(Boolean).join(', ')/* Location w Job Sheet piętro liczbowe jako „Level 5” – jeden format piętra z kreatorem i Vantify (audyt nap055); LG/UG/Roof/Ground bez przedrostka) – wzór basic ma „{building} {level}”, więc całość w building */,level:'',details:d.reportText||details(d),quote:d.quote?'Yes':'No','job number':d.vantify&&d.vantify.id?String(d.vantify.id):''/* nowy wzór basic 20/11/2026: ID = nr zlecenia Vantify, też na końcu nazwy pliku */,fileName:(('JOB SHEET REACTIVE '+(d.title||d.problem)).replace(/[\\/:*?"<>|\r\n]/g,' ').slice(0,170-(' '+day+m+y+(d.vantify&&d.vantify.id?' '+d.vantify.id:'')).length)+' '+day+m+y+(d.vantify&&d.vantify.id?' '+String(d.vantify.id).replace(/[\\/:*?"<>|\r\n]/g,' '):''))/* skraca tylko opis – data i numer zlecenia zawsze w całości (przegląd Codex #169); „JOB SHEET” na początku = znacznik finalnego formularza (Grzegorz 26/11/2026) */};}
+   return {SEKCJE,TABELE,voicePl,find,levels,status,labels,labelsPl,uiLabel,legacy,validate,missing,finish,sentence,details,closingAuto,WORK,fromJob,days,report,whoLabel,requestLabels,BUILDINGS,workFor};
+ });

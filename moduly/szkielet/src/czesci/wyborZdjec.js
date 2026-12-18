@@ -12,9 +12,11 @@ export async function wybierzZdjecia(el, tryb, T) {
     if (tryb === 'aparat') {
       if (!window.OESTAparat) throw new Error(T('Aparat jest niedostępny.', 'Camera is unavailable.'));
       const blob = await window.OESTAparat.take(kontekst.opcje || {});
-      lista = blob ? [new File([blob], 'zdjecie.jpg', { type: blob.type || 'image/jpeg', lastModified: Date.now() })] : [];
+      if (!blob) return null;
+      lista = [new File([blob], 'zdjecie.jpg', { type: blob.type || 'image/jpeg', lastModified: Date.now() })];
     } else {
       const wynik = await Camera.pickImages({});
+      if (!wynik.photos.length) return null;
       lista = await Promise.all(wynik.photos.map(async (p, i) => {
         const response = await fetch(p.webPath);
         if (!response.ok) throw new Error(T('Nie udało się wczytać zdjęcia.', 'Could not load photo.'));
@@ -25,7 +27,6 @@ export async function wybierzZdjecia(el, tryb, T) {
     el.dispatchEvent(new CustomEvent('oest:zdjecia', { bubbles: true, detail: { lista, kontekst } }));
     return lista;
   } catch (blad) {
-    if (/cancel|anulow/i.test(String(blad && blad.message || blad))) return null;
     el.dispatchEvent(new CustomEvent('oest:blad-zdjec', { bubbles: true, detail: { blad, kontekst } }));
     throw blad;
   } finally { el.dispatchEvent(new CustomEvent('oest:koniec-wyboru-zdjec', { bubbles: true, detail: { kontekst } })); }

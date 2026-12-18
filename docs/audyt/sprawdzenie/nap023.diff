@@ -1,0 +1,91 @@
+Task nap023 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap023.test.cjs b/app/tests/nap023.test.cjs
+new file mode 100644
+index 0000000..bcfe08e
+--- /dev/null
++++ b/app/tests/nap023.test.cjs
+@@ -0,0 +1,40 @@
++// nap023: test poprawki z audytu w app/www/ppm.js – zapis etapu i terminu, którego telefon nie przyjął, jest błędem, nie cichą stratą
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const Bledy=require('../../moduly/bledy/bledy.js');
++const adaptery={};
++let telefon={},odmowa=false;
++global.window={OESTSynchronizacja:{zarejestruj:(n,a)=>{adaptery[n]=a;},zmiana:()=>{}},dispatchEvent:()=>{}};
++global.localStorage={getItem:k=>(k in telefon?telefon[k]:null),setItem:(k,v)=>{if(odmowa)throw Error('QuotaExceededError');telefon[k]=String(v);}};
++require('../www/ppm.js');
++const P=window.OEST_PPM;
++const etap=id=>(JSON.parse(telefon['oest.ppm.stage']||'{}'))[id];
++
++test('wysłanie raportu zapisuje etap Wysłana, gdy telefon przyjmuje zapis',()=>{
++  telefon={'oest.ppm.stage':JSON.stringify({'EFA-INS-001':{s:'queued',period:'2026-12-01',day:'2026-12-01'}})};
++  odmowa=false;
++  P.markSent('EFA-INS-001');
++  assert.equal(etap('EFA-INS-001').s,'sent');
++});
++
++test('odmowa zapisu etapu nie jest połykana: markSent przerywa błędem zapisu, istniejący etap zostaje',()=>{
++  telefon={'oest.ppm.stage':JSON.stringify({'EFA-INS-001':{s:'queued',period:'2026-12-01',day:'2026-12-01'}})};
++  odmowa=true;
++  assert.throws(()=>P.markSent('EFA-INS-001'),e=>e instanceof Error&&e.message==='STORAGE_WRITE');
++  assert.equal(etap('EFA-INS-001').s,'queued');
++});
++
++test('błąd zapisu dochodzi do człowieka po polsku i po angielsku',()=>{
++  const blad=Error('STORAGE_WRITE');
++  assert.match(Bledy.text(blad,'pl'),/NIE zostały zapisane/);
++  assert.match(Bledy.text(blad,'en'),/NOT saved/);
++});
++
++test('zapis synchronizowany terminów i etapów: odmowa zapisu telefonu to błąd zapisu, nie pominięte rekordy',()=>{
++  telefon={};odmowa=false;
++  adaptery.ppm.zapis({'due|EFA-INS-002':'2027-01-05'});
++  assert.equal(JSON.parse(telefon['oest.ppm.due'])['EFA-INS-002'],'2027-01-05');
++  odmowa=true;
++  assert.throws(()=>adaptery.ppm.zapis({'due|EFA-INS-003':'2027-01-06'}),e=>e instanceof Error&&e.message==='STORAGE_WRITE');
++  assert.equal(JSON.parse(telefon['oest.ppm.due'])['EFA-INS-003'],undefined);
++});
+diff --git a/app/www/ppm.js b/app/www/ppm.js
+index 81cc682..3433bac 100644
+--- a/app/www/ppm.js
++++ b/app/www/ppm.js
+@@ -268,10 +268,13 @@ window.OEST_PPM = {
+       var real = obj(localStorage.getItem(k)) || {};
+       if (Object.prototype.hasOwnProperty.call(real, boxId)) a[boxId] = real[boxId]; else delete a[boxId];
+       localStorage.setItem(k, JSON.stringify(a));
+     }
+   };
++  // Zapis mapy PPM w telefonie: brak miejsca albo odmowa zapisu to błąd STORAGE_WRITE (zdanie PL/EN: moduly/bledy),
++  // żeby etap i termin nie ginęły cicho.
++  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { throw Error("STORAGE_WRITE"); } }
+   P.sandbox = function (id, needs) {
+     box = {}; boxId = id;
+     // odzyskana zaczyna bez etapu i bez ręcznego „Nie rozpoczęta”; termin, zakończone okresy i ⚙ – kopia z telefonu
+     box["oest.ppm.stage"] = undefined; box["oest.ppm.unstarted"] = undefined;
+     ["oest.ppm.due", "oest.ppm.done", "oest.ppm.needs"].forEach(function (k) { var a = obj(localStorage.getItem(k)); if (a && Object.prototype.hasOwnProperty.call(a, id)) box[k] = a[id]; });
+@@ -445,11 +448,11 @@ window.OEST_PPM = {
+   P.markSent = function (id, qid) {
+     var t = P.byId(id); if (!t) return; var a; try { a = JSON.parse(localStorage.getItem(SK) || "{}") || {}; } catch (e) { a = {}; } var r = a[id]; if (!r) return;
+     if ((r.s === "queued" || r.s === "sent") && (!qid || !r.mailId || r.mailId === qid)) { r.s = "sent"; r.sentAt = Date.now(); r.day = today0(); /* klocek „Wysłana” żyje co najmniej do końca dnia wysyłki */ }
+     else if (!(r.mail && (!qid || !r.mailId || r.mailId === qid))) return;
+     if (r.mail && (!qid || !r.mailId || r.mailId === qid)) { r.mail = "sent"; r.mailSentAt = Date.now(); }
+-    localStorage.setItem(SK, JSON.stringify(a)); try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
++    write(SK, JSON.stringify(a)); try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
+   };
+   // raport usunięty z kolejki przed wysłaniem: okres znów otwarty
+   // raport usunięty z kolejki przed wysłaniem: okres znów otwarty, termin wraca na ten sprzed wysłania.
+   // Inspekcja wraca do „W trakcie” (nie do „Nie rozpoczęta”), żeby formularz i zdjęcia zostały w telefonie (04/11).
+   P.unqueue = function (id, qid) {
+@@ -518,10 +521,10 @@ window.OEST_PPM = {
+           var i = k.indexOf("|"), m = "oest.ppm." + k.slice(0, i), id = k.slice(i + 1);
+           if (MAPY.indexOf(m) < 0) return;
+           var a = mapy[m] || (mapy[m] = obj(localStorage.getItem(m)) || {});
+           if (zmiany[k] === null) delete a[id]; else a[id] = zmiany[k];
+         });
+-        Object.keys(mapy).forEach(function (m) { localStorage.setItem(m, JSON.stringify(mapy[m])); });
++        Object.keys(mapy).forEach(function (m) { write(m, JSON.stringify(mapy[m])); });
+       }
+     });
+   })();
+ })(window.OEST_PPM);

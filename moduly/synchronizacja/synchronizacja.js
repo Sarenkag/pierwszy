@@ -10,7 +10,8 @@
  *       zapis: (zmiany) => Promise<[klucz]|undefined>,   // zmiany z innego urządzenia: { klucz: wartość | null (= usunięty) };
  *                                                       //   zwraca klucze, które przyjął (undefined = wszystkie); nieprzyjęte czekają
  *       pliki: { lista(), potrzebne(), czytaj(id), zapisz(id, blob) },  // opcjonalnie: nagrania i inne pliki jako osobne pliki na Dysku
- *       uzupelnij: (pobierz) => Promise                 // opcjonalnie: brakujące pliki, które już są na Dysku (zdjęcia, raporty)
+ *       uzupelnij: (pobierz, szukaj) => Promise         // opcjonalnie: brakujące pliki, które już są na Dysku (zdjęcia, raporty);
+ *                                                       //   szukaj(props) → plik na Dysku po appProperties, gdy rekord nie ma jeszcze id pliku
  *     })
  *   OESTSynchronizacja.dokument(nazwa, { czytaj, zmien, tablice, mapy, pomin, pominPola, plikiOsobno })  – to samo dla magazynu
  *       „jeden dokument na konto” (Reactive, Klucze, Power trace, Pytania, Ustawienia): rekord = element tablicy z id, wpis mapy
@@ -18,9 +19,11 @@
  *   OESTSynchronizacja.zmiana(nazwa)  – właściciel zapisał coś u siebie (po zatwierdzeniu zapisu)
  *   OESTSynchronizacja.teraz()        – synchronizacja wszystkich magazynów (start apki, powrót do apki, powrót sieci robi moduł sam)
  *   OESTSynchronizacja.ostatnia()     – czas ostatniej udanej synchronizacji (ISO) albo ''
- *   OESTSynchronizacja.lampka()       – 'ok' (wszystko na Dysku) | 'czeka' (zmiany niewysłane) | 'limit' (dzienny limit przekroczony)
+ *   OESTSynchronizacja.lampka()       – 'ok' (wszystko na Dysku) | 'czeka' (zmiany niewysłane) | 'limit' (dzienny limit
+ *                                       przekroczony, tylko na sieci taryfowej) | 'miejsce' (pauza: mało wolnego miejsca)
+ *   OESTSynchronizacja.szacunek()     – { pobrac, wyslac }: bajty do pobrania i wysłania w następnej synchronizacji
  *   OESTSynchronizacja.wypchnij()     – zgłoszone zmiany od razu (wyjście z apki robi moduł sam)
- *   zdarzenie „oest:synchronizacja” { ostatnia, lampka, dane: [magazyny zmienione z innego urządzenia] } – Konto, lampka, ekrany
+ *   zdarzenie „oest:synchronizacja” { ostatnia, lampka, szacunek, dane: [magazyny zmienione z innego urządzenia] } – Konto, lampka, ekrany
  *
  * Zasady (Grzegorz 05/12/2026):
  *  - każdy rekord ma czas ostatniej zmiany (liczony tutaj przy każdym zapisie właściciela, trzymany w bazie „oest-synchronizacja”);
@@ -32,8 +35,13 @@
  *  - cicho w tle: tylko cichy token (OESTGoogle.ready / background) – bez okna logowania; bez sieci nic nie wychodzi, zmiany czekają,
  *  - na Dysku folder apki „OEST – dane” (tworzy go apka; zakres drive.file), w nim jeden plik JSON na magazyn i podfolder „pliki”;
  *    plik magazynu pobierany tylko, gdy zmienił się od ostatniego razu (czas zmiany i suma z listy folderu),
- *  - bezpieczniki: plik leci raz (najpierw szukamy go na Dysku), najmniej 30 s między synchronizacjami, najwyżej 50 MB ruchu
- *    na dzień (licznik od zera o północy czasu telefonu; po przekroczeniu stop do jutra i czerwona lampka).
+ *  - bezpieczniki: plik leci raz (najpierw szukamy go na Dysku), najmniej 30 s między synchronizacjami, dzienny limit
+ *    200 MB ruchu tylko na sieci taryfowej – dane komórkowe i Wi-Fi oznaczone przez Androida jako taryfowa, na zwykłym
+ *    Wi-Fi bez limitu (Grzegorz 18/12/2026: „Chcę je zwiększyć do 200"); bajty danych liczą się na każdej sieci:
+ *    wysłane i pobrane z Dysku, także zdjęcia pobierane przez tablet dla siebie (Grzegorz 17/12/2026: tablet na Wi-Fi
+ *    z limitem danych), licznik od zera o północy czasu telefonu, po przekroczeniu stop do jutra i czerwona lampka;
+ *    pauza, gdy wolne miejsce na urządzeniu spada do 5% (lampka 'miejsce', wznowienie samo, gdy miejsca wróci);
+ *    przed synchronizacją szacunek MB do pobrania i wysłania (szacunek, Grzegorz 18/12/2026).
  * Nie przenosi: konta i tokenów Google, haseł, modeli AI, kolejki raportów do wysłania (raport wysyła urządzenie, które go zleciło)
  * – tego właściciele w ogóle tu nie zgłaszają.
  */
@@ -47,7 +55,7 @@
   var FOLDER = 'OEST – dane', PLIKI = 'pliki', TYP = 'application/vnd.google-apps.folder'; // i18n-ok: nazwy folderów na Dysku (stałe, nie tekst ekranu)
   var CISZA = 2000; // ms po ostatnim zapisie, zanim zmiany pójdą na Dysk (seria zapisów = jedna synchronizacja)
   var ODSTEP = 30000; // ms: najmniejszy odstęp między synchronizacjami (bezpiecznik, Grzegorz 05/12/2026)
-  var LIMIT = 50 * 1024 * 1024; // bajtów ruchu synchronizacji na dzień (wysłane + pobrane); po przekroczeniu stop do jutra
+  var LIMIT = 200 * 1024 * 1024; // bajtów danych na dzień (Grzegorz 18/12/2026: „Chcę je zwiększyć do 200"): wysłane i pobrane z Dysku na każdej sieci; stop tylko na sieci taryfowej (dane komórkowe, Wi-Fi oznaczone taryfowa), na zwykłym Wi-Fi bez limitu
 
   // ---------- wartości: JSON z plikami w środku (Blob, bajty, daty) – takie same na każdym urządzeniu ----------
   function stabilny(v) {
@@ -171,7 +179,7 @@
   // ---------- bezpieczniki (Grzegorz 05/12/2026): odstęp między synchronizacjami i dzienny limit ruchu ----------
   // ile ms jeszcze czekać na następną synchronizację (0 = można teraz); ostatni = czas startu poprzedniej (ms)
   function zaIle(ostatni, teraz) { return ostatni ? Math.max(0, ostatni + ODSTEP - teraz) : 0; }
-  // licznik ruchu (wysłane + pobrane bajty) tego dnia; nowy dzień (północ czasu telefonu) = od zera
+  // licznik bajtów tego dnia: wysłane i pobrane, także zdjęcia pobierane przez tablet (uzupelnij; Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); nowy dzień (północ czasu telefonu) = od zera
   function dolicz(r, dzien, n) { return { d: dzien, b: (r && r.d === dzien ? r.b || 0 : 0) + Math.max(0, n || 0) }; }
   function ponadLimit(r, dzien) { return !!(r && r.d === dzien && r.b >= LIMIT); }
   // znak plików magazynu na Dysku (id, czas zmiany, suma kontrolna): ten sam znak = plik się nie zmienił, nie trzeba go pobierać
@@ -193,9 +201,15 @@
   function create(deps) {
     var adaptery = {}, kolej = N().poKolei(), czekaj = {}, foldery = { konto: '' }, ostatniaCzas = '', blad = '';
     var ostatniStart = 0, odlozone = null, niewyslane = {}, ruch = null, ogloszone = '';
+    var urz = { wolne: null, calkowite: null, taryfowa: true }, pobraneTeraz = 0, wstrzymane = '', szacunek = { pobrac: 0, wyslac: 0 };
     function google() { return deps.google ? deps.google() : null; }
     function konto() { return deps.konto(); }
     function dzis() { return N().dzienIso(new Date(deps.teraz())); }
+    // stan urządzenia (wolne miejsce, sieć taryfowa): plugin OESTUrzadzenie (syn01); gdy go brak albo się wykruszy: limit działa, bez kontroli miejsca
+    async function stanUrzadzenia() {
+      try { return (await deps.urzadzenie()) || { wolne: null, calkowite: null, taryfowa: true }; }
+      catch (e) { return { wolne: null, calkowite: null, taryfowa: true }; }
+    }
     function baza(mode, fn) {
       return deps.baza().then(function (db) {
         return new Promise(function (res, rej) {
@@ -208,18 +222,23 @@
     function czytajStan(k) { return baza('readonly', function (s) { return s.get(k); }); }
     function zapiszStan(k, v) { return baza('readwrite', function (s) { s.put(v, k); }); }
 
-    // lampka „Dysk”: limit = dzienny limit przekroczony; czeka = są zmiany niewysłane na Dysk (też bez sieci); ok = wszystko na Dysku
-    function lampka() { return ponadLimit(ruch, dzis()) ? 'limit' : Object.keys(niewyslane).length || Object.keys(czekaj).length || (odlozone && odlozone.zmiana) ? 'czeka' : 'ok'; }
+    // lampka „Dysk”: miejsce = pauza (5% wolnego miejsca); limit = dzienny limit przekroczony (tylko sieć taryfowa); czeka = są zmiany niewysłane na Dysk (też bez sieci); ok = wszystko na Dysku
+    function lampka() { return wstrzymane === 'miejsce' ? 'miejsce' : limitDzis() ? 'limit' : Object.keys(niewyslane).length || Object.keys(czekaj).length || (odlozone && odlozone.zmiana) ? 'czeka' : 'ok'; }
     function oglos(dane) {
-      var l = lampka(), znak = l + '|' + ostatniaCzas;
+      var l = lampka(), znak = l + '|' + ostatniaCzas + '|' + szacunek.pobrac + '|' + szacunek.wyslac; // szacunek w kluczu: zmiana szacunku też jest ogłaszana
       if (!dane && znak === ogloszone) return;
       ogloszone = znak;
-      deps.zmienione({ ostatnia: ostatniaCzas, lampka: l, dane: dane || [] });
+      deps.zmienione({ ostatnia: ostatniaCzas, lampka: l, szacunek: szacunek, dane: dane || [] });
     }
-    // ruch: każde wysłanie i pobranie liczone do dziennego limitu; po przekroczeniu reszta czeka do jutra
+    // ruch: do limitu liczą się bajty danych – wysłane i pobrane z Dysku, także zdjęcia pobierane przez tablet dla siebie
+    // (uzupelnij; Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); po przekroczeniu reszta czeka do jutra
     async function wczytajRuch() { if (!ruch) ruch = (await czytajStan('ruch').catch(function () { return null; })) || null; return ruch; } // blad-ok: no stored counter means the day starts fresh
     async function policz(n) { ruch = dolicz(await wczytajRuch(), dzis(), n); await zapiszStan('ruch', ruch).catch(function () {}); } // blad-ok: best-effort counter write, the in-memory count still works
-    function pilnuj() { if (ponadLimit(ruch, dzis())) throw Error('SYNC_LIMIT'); }
+    // dzienny limit zatrzymuje tylko na sieci taryfowej (dane komórkowe, Wi-Fi oznaczone taryfowa); bajty liczą się na każdej sieci (Grzegorz 18/12/2026)
+    function limitDzis() { return urz.taryfowa && ponadLimit(ruch, dzis()); }
+    function pilnuj() { if (limitDzis()) throw Error('SYNC_LIMIT'); }
+    // pauza, gdy wolne miejsce spada do 5% całości: liczy się to, co już pobrane w tym przebiegu i (opcjonalnie) szacunek do pobrania
+    function maloMiejsca(dodatkowe) { return urz.wolne != null && urz.calkowite > 0 && (urz.wolne - pobraneTeraz - (dodatkowe || 0)) < 0.05 * urz.calkowite; }
     function rozmiar(b) { return b ? b.byteLength != null ? b.byteLength : b.size != null ? b.size : b.length || 0 : 0; }
 
     async function folderDanych(G) {
@@ -232,11 +251,27 @@
       return foldery.dane;
     }
     async function folderPlikow(G) { if (!foldery.pliki) foldery.pliki = (await G.ensureFolder(PLIKI, await folderDanych(G))).id; return foldery.pliki; }
-    async function listaFolderu(G) { var l = await G.listFiles(await folderDanych(G)); await policz(JSON.stringify(l).length); return l; }
-    async function pobierz(G, id) { pilnuj(); var b = await G.downloadFile(id); await policz(rozmiar(b)); return b; }
+    // lista folderu to metadane (nazwy i id), nie ruch: licznik dziennego limitu bierze bajty danych, nie listę
+    async function listaFolderu(G) { return G.listFiles(await folderDanych(G)); }
+    // szacunek ruchu przed synchronizacją w bajtach (Grzegorz 18/12/2026: „policz, ile jest MB do pobrania i wysłania"):
+    // pobrac = pliki magazynów na Dysku zmienione od ostatniego razu (znak różny od zapisanego),
+    // wyslac = ostatni wysłany dokument magazynów ze zmianą niewysłaną (długość JSON-a)
+    async function szacuj(lista) {
+      var kto = konto(), pobrac = 0, wyslac = 0, nazwy = Object.keys(adaptery);
+      for (var i = 0; i < nazwy.length; i++) {
+        var st = (await czytajStan('meta|' + kto + '|' + nazwy[i])) || {}, nazwaPliku = nazwy[i] + '.json';
+        for (var j = 0; j < lista.length; j++) if (lista[j].name === nazwaPliku && znakPlikow([lista[j]]) !== st.znak) pobrac += Number(lista[j].size) || 0;
+        if (niewyslane[nazwy[i]]) wyslac += JSON.stringify(st.zd || {}).length;
+      }
+      return { pobrac: pobrac, wyslac: wyslac };
+    }
+    // pobiera plik (także na żądanie właściciela, uzupelnij): każdy pobrany bajt liczy się do dziennego limitu
+    // (Grzegorz 17/12/2026: tablet na Wi-Fi z limitem danych); liczone tutaj, więc jeden raz; przed pobraniem kontrola
+    // 5% wolnego miejsca (SYNC_MIEJSCE), pobrane w przebiegu dorastają do pobraneTeraz
+    async function pobierz(G, id) { if (maloMiejsca(0)) throw Error('SYNC_MIEJSCE'); var b = await G.downloadFile(id); pobraneTeraz += rozmiar(b); await policz(rozmiar(b)); return b; }
     function tekst(b) { return typeof b === 'string' ? b : new TextDecoder().decode(bajty(b)); }
     async function pobierzDokument(G, id) {
-      try { var d = JSON.parse(tekst(await pobierz(G, id))); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
+      try { var b = await pobierz(G, id); var d = JSON.parse(tekst(b)); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
       catch (e) { if (/404/.test(String(e && e.message))) return null; if (e instanceof SyntaxError) return { v: 1, r: {}, p: {} }; throw e; }
     }
     // jeden plik do folderu „pliki” – raz: najpierw szukamy pliku z tym znacznikiem na Dysku, potem wysyłamy; id zapisane w indeksie p
@@ -248,7 +283,7 @@
       if (!up || !up.id) return false;
       p[id] = { d: up.id, t: blob.type || '' }; return true;
     }
-    async function pobierzPlik(G, p, id) { return new Blob([await pobierz(G, p[id].d)], { type: p[id].t || '' }); }
+    async function pobierzPlik(G, p, id) { var b = await pobierz(G, p[id].d); return new Blob([b], { type: p[id].t || '' }); }
 
     async function jeden(nazwa, powod, lista) {
       var a = adaptery[nazwa], kto = konto();
@@ -261,7 +296,8 @@
       await zapiszStan(klucz, st);
       if (st.wyslij) niewyslane[nazwa] = 1; else delete niewyslane[nazwa];
       if (powod === 'zmiana' && !st.wyslij) return 'bez-zmian'; // zapis z innego urządzenia wrócił do właściciela – nic nowego do wysłania
-      if (ponadLimit(await wczytajRuch(), dzis())) return 'limit';
+      await wczytajRuch();
+      if (limitDzis()) return 'limit';
       var G = google();
       if (!G || !N().online() || !(await G.ready('drive'))) return 'czeka'; // bez sieci albo bez pozwolenia: zmiany czekają, bez okna
       return G.background(async function () {
@@ -308,7 +344,7 @@
         st.wyslij = 0; st.znak = nowyZnak; st.zd = nowyZnak ? w.zdalny : null;
         await zapiszStan(klucz, st);
         delete niewyslane[nazwa];
-        if (a.uzupelnij) await a.uzupelnij(function (id) { return pobierz(G, id); }).catch(function () {}); // blad-ok: optional fill step, the next sync tries again
+        if (a.uzupelnij) await a.uzupelnij(function (id) { return pobierz(G, id); }, function (props) { return G.findFile('', '', props); }).catch(function () {}); // blad-ok: optional fill step, the next sync tries again
         return zmienione.length ? 'dane' : 'ok';
       });
     }
@@ -344,10 +380,18 @@
       ostatniStart = deps.teraz();
       return kolej(async function () {
         var G = google(), lista = null, ok = 0, dane = [];
+        urz = await stanUrzadzenia(); // stan urządzenia na świeżo w każdym przebiegu: wznowienie samo, gdy miejsce wróci albo sieć się zmieni
+        pobraneTeraz = 0;
         await wczytajRuch();
+        if (powod !== 'zmiana' && !limitDzis() && G && N().online() && konto() && await G.ready('drive')) {
+          try { lista = await G.background(function () { return listaFolderu(G); }); }
+          catch (e) { blad = String(e && e.message || e); if (/404/.test(blad)) foldery = { konto: '' }; } // lista nieczytelna: szacunek zostaje z poprzedniego razu
+        }
+        if (lista) szacunek = await szacuj(lista);
+        if (maloMiejsca(szacunek.pobrac)) { wstrzymane = 'miejsce'; oglos(); return 0; } // pauza: żaden magazyn nie startuje, następny przebieg sam wznawia
+        wstrzymane = '';
         for (var i = 0; i < nazwy.length; i++) {
           try {
-            if (!lista && powod !== 'zmiana' && !ponadLimit(ruch, dzis()) && G && N().online() && konto() && await G.ready('drive')) lista = await G.background(function () { return listaFolderu(G); });
             var r = await jeden(nazwy[i], powod, lista);
             if (r === 'ok' || r === 'dane') ok++;
             if (r === 'dane') dane.push(nazwy[i]);
@@ -389,6 +433,7 @@
       teraz: function () { return uruchom(Object.keys(adaptery), 'start'); },
       ostatnia: function () { return ostatniaCzas; },
       lampka: lampka,
+      szacunek: function () { return szacunek; },
       blad: function () { return blad; },
       wczytaj: function () {
         var kto = konto();
@@ -410,7 +455,9 @@
       teraz: function () { return Date.now(); },
       pozniej: function (fn, ms) { return w.setTimeout(fn, ms); },
       przestan: function (t) { w.clearTimeout(t); },
-      zmienione: ogloszenie
+      zmienione: ogloszenie,
+      // wolne miejsce i sieć taryfowa: natywnie z OESTUrzadzenie (syn01), w przeglądarce z navigator.connection; brak = limit bez kontroli miejsca
+      urzadzenie: function () { var C = w.Capacitor; var P = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.OESTUrzadzenie; return P ? P.stan() : Promise.resolve({ wolne: null, calkowite: null, taryfowa: !N().wifi() }); }
     });
     // kiedy: start apki (po wczytaniu strony – wszystkie magazyny już zgłoszone), powrót do apki, powrót sieci; po zapisie – zmiana();
     // wyjście z apki – zaległe zmiany od razu

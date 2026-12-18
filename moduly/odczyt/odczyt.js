@@ -22,6 +22,7 @@
   /* tekst(canvas) – surowy tekst OCR z gotowego obrazu (bez zmiany rozmiaru i bez porządkowania linii), tak jak
      dotąd w Kluczach i Power trace; błąd wtyczki przechodzi bez zmian (ekran pokazuje go przez OESTBledy). */
   function tekst(canvas) {
+    if (!available()) return Promise.reject(Error(w.OESTT('Odczyt tekstu działa w apce na telefonie.', 'Text reading works in the phone app.')));
     return Promise.resolve().then(function () { return ocr(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]); })
       .then(function (r) { return (r && r.text) || ''; });
   }

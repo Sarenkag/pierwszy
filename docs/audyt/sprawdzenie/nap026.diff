@@ -1,0 +1,59 @@
+Task nap026 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap026.test.cjs b/app/tests/nap026.test.cjs
+new file mode 100644
+index 0000000..d2ed033
+--- /dev/null
++++ b/app/tests/nap026.test.cjs
+@@ -0,0 +1,33 @@
++// nap026: test poprawki z audytu w app/www/reactive.js – brak modułu zdjęć to widoczny błąd, nie wywrotka w dodawaniu zdjęcia
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const PLIK=require.resolve('../www/reactive.js');
++const zaladuj=w=>{delete require.cache[PLIK];global.window=w;require(PLIK);return w.OESTReactiveUI;};
++/* telefon: szkic bez zdjęć, kolejka zapisów liczy zapisy szkicu, okienka łapią komunikaty */
++function telefon(){
++  const zapisy=[],napisy=[],repo={
++    get:async()=>({jobs:[],reactiveDrafts:{d1:{draftId:'d1',title:'',beforeMediaIds:[],afterMediaIds:[],audioMediaIds:[]}}}),
++    adoptLocal:async()=>{},saveReactiveDraft:async s=>{zapisy.push(s);},media:async()=>null,
++    deleteReactiveDraft:async()=>{},releasePhotos:async()=>{}};
++  const w={addEventListener:()=>{},dispatchEvent:()=>{},OESTT:(pl)=>pl,OESTOkna:{toast:t=>napisy.push(t)},
++    OESTNarzedzia:{poKolei:()=>fn=>Promise.resolve().then(fn)},OESTVoice:{create:()=>({busy:false,transcribe:async()=>({text:''}),base64:async()=>'',holdButton:()=>{}})},
++    OESTHandover:{repository:repo},OESTSettings:{get:()=>({owner:'',profile:{}})},OESTEkrany:{rodzicDanych:()=>{},trasa:()=>''}};
++  return {w,zapisy,napisy};
++}
++async function karta(){const t=telefon();const UI=zaladuj(t.w);await UI.open('reactive/draft/d1');return {...t,UI};}
++
++test('brak modułu zdjęć: człowiek widzi błąd, a szkic zostaje bez zdjęcia',async()=>{
++  const {UI,zapisy,napisy}=await karta();
++  await UI.przyjmijZdjecia([{lastModified:0}],'before');
++  assert.match(napisy.join(' | '),/Moduł zdjęć jest niedostępny/);
++  assert.equal(zapisy.length,0);
++});
++
++test('moduł zdjęć nie przyjmuje zdjęcia: zostaje zapasowa kopia i zapis szkicu, bez błędu',async()=>{
++  const {w,UI,zapisy,napisy}=await karta();
++  w.OESTZdjecia={save:async()=>{throw Error('BRAK_MIEJSCA');},zmniejsz:async()=>({blob:{size:7}})};
++  await UI.przyjmijZdjecia([{lastModified:0}],'before');
++  assert.equal(zapisy.length,1);
++  assert.equal(zapisy[0].beforeMediaIds.length,1);
++  assert.ok(!napisy.some(t=>/Nie wykonano/.test(t)));
++});
+\ No newline at end of file
+diff --git a/app/www/reactive.js b/app/www/reactive.js
+index 7bb89fc..170d890 100644
+--- a/app/www/reactive.js
++++ b/app/www/reactive.js
+@@ -269,11 +269,11 @@ function rxKolejnosc(r,done){const v=r&&r.vantify||{};if(done||v.final||v.closed
+     onJoin:text=>{if(!draft)return;const v=String(draft[field]||'');draft[field]=v.trim()?v.trim()+'\n\n'+text:text;render();return persist().then(()=>message(L('Wstawione. Możesz poprawić ręcznie.','Inserted. You can edit it by hand.')));}};}
+   /* „Z galerii”: systemowy wybór plików (bez własnego pola na ekranie) */
+   function przyjmijZdjecia(files,phase,zGalerii=false){return run(async()=>{if(zGalerii)await askDate(files);for(const file of files)await addPhoto(file,phase);await renderEvidence();});}
+   /* Jeden zapis zdjęcia (Grzegorz 04/11/2026): zdjęcie zapisuje się raz w module zdjęć (folder OEST, trzymane przez Reactive,
+      więc sprzątanie go nie skasuje); zadanie ma tylko jego id (zid). Bez modułu albo gdy nie przyjmie zdjęcia: własna kopia jak dawniej. */
+-  async function photoMedia(file,phase,extra){const base={id:crypto.randomUUID(),kind:'photo',name:'Reactive photo.jpg',mime:'image/jpeg'};if(w.OESTZdjecia){try{const r=await w.OESTZdjecia.save(file,{source:'reactive',category:'Reactive',code:phase==='before'?'przed':'po',location:[draft.building,draft.level,draft.room].filter(Boolean).join(' '),hold:'reactive',kind:'ogolne',...(extra||{})});return{...base,zid:r.id,blob:r.blob,size:r.blob.size};}catch(e){}}const {blob}=await w.OESTZdjecia.zmniejsz(file,{px:1600,jakosc:.72});/* zapas: moduly/zdjecia */return{...base,blob,size:blob.size};}
++  async function photoMedia(file,phase,extra){const base={id:crypto.randomUUID(),kind:'photo',name:'Reactive photo.jpg',mime:'image/jpeg'};if(!w.OESTZdjecia)throw Error(L('Moduł zdjęć jest niedostępny – zdjęcie nie zostało dodane.','The photo module is unavailable – the photo was not added.'));try{const r=await w.OESTZdjecia.save(file,{source:'reactive',category:'Reactive',code:phase==='before'?'przed':'po',location:[draft.building,draft.level,draft.room].filter(Boolean).join(' '),hold:'reactive',kind:'ogolne',...(extra||{})});return{...base,zid:r.id,blob:r.blob,size:r.blob.size};}catch(e){}const {blob}=await w.OESTZdjecia.zmniejsz(file,{px:1600,jakosc:.72});/* zapas: moduly/zdjecia */return{...base,blob,size:blob.size};}
+   /* zdjęcie z galerii (Grzegorz 18/11/2026): data zrobienia inna niż data zlecenia → pytanie Tak/Nie, czy zmienić datę zlecenia na datę zdjęcia */
+   const ymd=w.OESTNarzedzia.dzienIso,dmy=w.OESTNarzedzia.dmmrrrr;
+   async function shotDay(file){let d=null;try{d=w.OESTZdjecia?.exifDate?await w.OESTZdjecia.exifDate(file):null;}catch(e){d=null;}if(!(d instanceof Date)||isNaN(d)){const lm=Number(file?.lastModified);d=lm>0&&lm<=Date.now()+6e4?new Date(lm):null;}return d?ymd(d):'';}
+   async function askDate(files){if(!draft||draft.jobId&&draft.status==='completed')return;const days=[];for(const f of files){const d=await shotDay(f);if(d&&!days.includes(d))days.push(d);}days.sort();const day=days[0];if(!day||day===draft.orderDate)return;
+     const yes=await w.OESTPytaj(L('Zdjęcie zrobiono '+dmy(day)+', a data zlecenia to '+dmy(draft.orderDate||'')+'. Zmienić datę zlecenia na '+dmy(day)+'?','The photo was taken on '+dmy(day)+' but the order date is '+dmy(draft.orderDate||'')+'. Change the order date to '+dmy(day)+'?'),{ok:L('Tak','Yes'),cancel:L('Nie','No')});

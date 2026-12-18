@@ -32,6 +32,7 @@ public class HandoverPlugin extends Plugin {
     private AudioRecord recorder;
     private Thread audioThread;
     private ByteArrayOutputStream pcm;
+    private volatile String pendingWav;
     private static final int RATE=16000, MAX_PCM=RATE*2*120;
 
     @PluginMethod public void startAudio(PluginCall call) {
@@ -46,15 +47,28 @@ public class HandoverPlugin extends Plugin {
             int buffer=Math.max(4096,AudioRecord.getMinBufferSize(RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT));
             recorder=new AudioRecord(MediaRecorder.AudioSource.MIC,RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,buffer);
             if(recorder.getState()!=AudioRecord.STATE_INITIALIZED)throw new IllegalStateException("AUDIO_UNAVAILABLE");
-            pcm=new ByteArrayOutputStream();recorder.startRecording();recording=true;
+            pcm=new ByteArrayOutputStream();pendingWav=null;recorder.startRecording();recording=true;
             final AudioRecord source=recorder;
             audioThread=new Thread(()->{byte[] chunk=new byte[4096];try{while(recording&&pcm.size()<MAX_PCM){int n=source.read(chunk,0,Math.min(chunk.length,MAX_PCM-pcm.size()));if(n>0)pcm.write(chunk,0,n);else break;}}finally{recording=false;try{source.stop();}catch(Exception ignored){}}},"oest-voice");
             audioThread.start();call.resolve();
         }catch(Exception e){cleanupAudio();call.reject("AUDIO_UNAVAILABLE");}
     }
     @PluginMethod public void stopAudio(PluginCall call){
-        if(recorder==null){call.reject("AUDIO_NOT_RECORDING");return;}
-        new Thread(()->{try{recording=false;try{recorder.stop();}catch(Exception ignored){}if(audioThread!=null)audioThread.join(3000);if(audioThread!=null&&audioThread.isAlive())throw new IllegalStateException();byte[] raw=pcm.toByteArray();if(raw.length==0)throw new IllegalStateException();byte[] wav=wav(raw);cleanupAudio();JSObject r=new JSObject();r.put("data",Base64.encodeToString(wav,Base64.NO_WRAP));call.resolve(r);}catch(Exception e){cleanupAudio();call.reject("AUDIO_SAVE_FAILED");}},"oest-stop-voice").start();
+        if(recorder==null){
+            if(pendingWav==null){call.reject("AUDIO_NOT_RECORDING");return;}
+            String data=pendingWav;pendingWav=null;JSObject r=new JSObject();r.put("data",data);call.resolve(r);return;
+        }
+        new Thread(()->{try{recording=false;try{recorder.stop();}catch(Exception ignored){}String data=finishRecording();JSObject r=new JSObject();r.put("data",data);call.resolve(r);}catch(Exception e){cleanupAudio();call.reject("AUDIO_SAVE_FAILED");}},"oest-stop-voice").start();
+    }
+    /* Finish path shared by stopAudio and handleOnPause: join the reader with a limit, build the WAV, free the recorder. */
+    private String finishRecording() throws Exception{
+        if(audioThread!=null)audioThread.join(3000);
+        if(audioThread!=null&&audioThread.isAlive())throw new IllegalStateException();
+        byte[] raw=pcm.toByteArray();
+        if(raw.length==0)throw new IllegalStateException();
+        byte[] wav=wav(raw);
+        cleanupAudio();
+        return Base64.encodeToString(wav,Base64.NO_WRAP);
     }
     private synchronized void cleanupAudio(){recording=false;if(recorder!=null){try{recorder.stop();}catch(Exception ignored){}try{recorder.release();}catch(Exception ignored){}recorder=null;}}
     private static byte[] wav(byte[] raw){ByteBuffer b=ByteBuffer.allocate(44+raw.length).order(ByteOrder.LITTLE_ENDIAN);b.put(new byte[]{'R','I','F','F'}).putInt(36+raw.length).put(new byte[]{'W','A','V','E','f','m','t',' '}).putInt(16).putShort((short)1).putShort((short)1).putInt(RATE).putInt(RATE*2).putShort((short)2).putShort((short)16).put(new byte[]{'d','a','t','a'}).putInt(raw.length).put(raw);return b.array();}
@@ -74,5 +88,5 @@ public class HandoverPlugin extends Plugin {
         }catch(Exception e){call.reject("SHARE_PREPARATION_FAILED");}
     }
     @Override protected void handleOnDestroy(){cleanupAudio();super.handleOnDestroy();}
-    @Override protected void handleOnPause(){recording=false;if(recorder!=null)try{recorder.stop();}catch(Exception ignored){}super.handleOnPause();}
+    @Override protected void handleOnPause(){recording=false;if(recorder!=null){try{recorder.stop();}catch(Exception ignored){}new Thread(()->{try{pendingWav=finishRecording();}catch(Exception ignored){/* blad-ok: best effort on pause; stopAudio after resume still finishes the recording or reports the error */}},"oest-pause-voice").start();}super.handleOnPause();}
 }

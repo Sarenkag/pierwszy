@@ -4,7 +4,7 @@
     <div class="oest-marka">
       <p class="oest-nazwa">OEST</p>
       <div class="oest-kafel" aria-hidden="true">OEST</div>
-      <div class="oest-miejsce">One East Side Tower</div>
+      <div class="oest-miejsce">One Eastside</div>
     </div>
     <div class="oest-logowanie">
       <ion-button id="googleBtn" expand="block" :disabled="zajety" @click="google">

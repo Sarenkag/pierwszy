@@ -24,6 +24,8 @@ for it in z.infolist():
         continue  # profil startu ich apki (narzędzie budowania), nie silnik – nasza apka ma własny
     elif it.filename.startswith("assets/"):
         dst = os.path.join(ass, it.filename[len("assets/"):]); n_ass += 1; size["assets"] += it.file_size
+        if os.path.commonpath((os.path.abspath(ass), os.path.abspath(dst))) != os.path.abspath(ass):
+            sys.exit("Nazwa zasobu wskazuje poza folder docelowy, przerwane: " + it.filename)
         if it.compress_type == zipfile.ZIP_STORED:
             ext = os.path.splitext(it.filename)[1].lstrip(".")
             if ext: stored.add(ext)

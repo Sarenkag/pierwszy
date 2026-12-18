@@ -80,12 +80,15 @@ async function runBrowser() {
     for (const t of tests) record({ id: t.file, kind: 'browser', status: 'NOT RUN', seconds: 0, detail: 'Brak zbudowanej strony app/www/inspekcje (npm run copy-web nie został wykonany).' });
     return;
   }
-  // sprawdzenie wstępne (P0-2, punkt #37): jedno jasne „nie zainstalowane” zamiast osobnego, dziwnego błędu w każdym teście
-  const braki = przedTestami(env);
-  if (braki) {
-    console.error('::error title=Sprawdzenie wstępne::' + braki);
-    for (const t of tests) record({ id: t.file, kind: 'browser', status: 'NOT RUN', seconds: 0, detail: 'Sprawdzenie wstępne: ' + braki });
-    return;
+  // sprawdzenie wstępne (P0-2, punkt #37): jedno jasne „nie zainstalowane” zamiast osobnego, dziwnego błędu w każdym teście;
+  // przy pustej liście testów pomijamy – pusta część jest raportowana jako NOT RUN, nigdy jako PASS
+  if (tests.length) {
+    const braki = przedTestami(env);
+    if (braki) {
+      console.error('::error title=Sprawdzenie wstępne::' + braki);
+      for (const t of tests) record({ id: t.file, kind: 'browser', status: 'NOT RUN', seconds: 0, detail: 'Sprawdzenie wstępne: ' + braki });
+      return;
+    }
   }
   const one = async t => {
     const abs = path.join(ROOT, t.file), t0 = Date.now();
@@ -96,7 +99,7 @@ async function runBrowser() {
     const p = await spawnAsync(process.execPath, ['-r', path.join(__dirname, 'konsola.cjs'), ...(slad ? ['-r', path.join(__dirname, 'wplyw-slad.cjs')] : []), abs], { cwd: APP, env: slad ? { ...env, OEST_WPLYW_PLIK: slad, OEST_WPLYW_WWW: path.join(APP, 'www') } : env, timeout: (t.timeoutSec || 900) * 1000 });
     let wczytane; if (slad) try { wczytane = JSON.parse(fs.readFileSync(slad, 'utf8')); } catch {}
     const out = (p.stdout || '') + (p.stderr || ''), seconds = +((Date.now() - t0) / 1000).toFixed(1);
-    let status, detail = '', scenarios;
+    let status, detail = '';
     if (p.error && p.error.code === 'ETIMEDOUT') { status = 'FAIL'; detail = `Przekroczony czas ${t.timeoutSec || 900}s.\n` + tail(out); }
     else if (p.error) { status = 'NOT RUN'; detail = p.error.message; }
     else if (/Cannot find module '(playwright|playwright-core)'/.test(out)) { status = 'NOT RUN'; detail = 'Brak Playwright w środowisku.\n' + tail(out, 5); }
@@ -106,7 +109,7 @@ async function runBrowser() {
       status = 'PASS'; detail = tail(out, 2);
     }
     if (t.unregistered) detail = (detail ? detail + ' | ' : '') + 'Test spoza listy quality/required-tests.json – dopisz go do listy.';
-    record({ id: t.file, kind: 'browser', status, seconds, detail, ...(scenarios ? { scenarios } : {}), ...(wczytane ? { wczytane } : {}) });
+    record({ id: t.file, kind: 'browser', status, seconds, detail, ...(wczytane ? { wczytane } : {}) });
   };
   // najpierw wspólne po NARAZ naraz (najdłuższe na początek wg kolejności listy), potem każdy „osobno” sam
   const kolejka = tests.filter(t => !t.osobno);

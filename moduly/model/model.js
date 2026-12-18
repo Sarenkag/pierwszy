@@ -66,7 +66,9 @@
     var g = glossary().map(function (x) { return '- ' + x.pl + ' = ' + x.en + (String(x.note || '').trim() ? ' (' + x.note.trim() + ')' : ''); });
     var a = AGENTS[id], base = a && a.wlasne ? ROLE + a.instrukcja : COMMON + (a ? '\n\n' + a.instrukcja : '');
     var t = g.length ? base + '\n\nGlossary of site terms (Polish = English to use; meaning in brackets). Always use these English terms:\n' + g.join('\n') : base;
-    return t.length > 7900 ? t.slice(0, 7900) : t;
+    // cięcie zawsze z markerem, żeby model wiedział, że tekst jest urwany (limit promptu)
+    var LIMIT = 7900, OBETE = '\n\n[The text above was cut off here: the request is longer than the prompt limit. Work with what you have.]';
+    return t.length > LIMIT ? t.slice(0, LIMIT - OBETE.length) + OBETE : t;
   }
   function plugin() { var C = w.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && (C.Plugins && C.Plugins.OESTModel) || null; }
   // wybór modelu wspólny dla apki i inspekcji (ta sama domena) – własny klucz, niezależny od konta
@@ -159,7 +161,8 @@
   }
   // Panel w Ustawieniach → AI: wybór E2B/E4B, pobranie przez Wi‑Fi, postęp, usunięcie
   // panel „Model tekstowy na telefonie” w Ustawieniach → OCR i modele AI (moduly/szkielet/src/ekrany/Ai.vue): moduł daje dane i akcje, ekran tylko je pokazuje
-  function gb(n) { return (n / 1073741824).toFixed(2).replace('.', ',') + ' GB'; }
+  // rozmiar nieznany = jawna nieznana wartość, nigdy „NaN” (zasada 3 z PROPOZYCJA-ZABEZPIECZEN)
+  function gb(n) { return typeof n === 'number' && isFinite(n) ? (n / 1073741824).toFixed(2).replace('.', ',') + ' GB' : w.OESTT('rozmiar nieznany', 'size unknown'); }
   function panel(err) {
     return status().then(function (s) { return s || {}; }, function (e) { err = w.OESTBledy ? w.OESTBledy.text(e) : e.message; return {}; }).then(function (s) {
       var k = key(), line, shared = !!s.shared;

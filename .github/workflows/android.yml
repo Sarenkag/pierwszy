@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # jak w quality-gate.yml: nowe uruchomienie dla tego samego PR albo gałęzi anuluje bieżące
+  group: android-apk-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Quality Gate przed wydaniem: tylko dla push na main (jedyna droga do Releases). PR mają osobny workflow Quality Gate.
   gate:
@@ -99,8 +104,23 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          # Maven Central czasem chwilowo nie oddaje plików: jedna ponowna próba po przerwie
-          gw() { ./gradlew --no-daemon "$@" || { sleep 30; ./gradlew --no-daemon "$@"; }; }
+          # Maven Central czasem chwilowo nie oddaje plików: jedna ponowna próba po przerwie, ale tylko gdy pierwsza
+          # próba padła na pobieraniu zależności (Could not resolve / Could not GET / Read timed out).
+          # Każdy inny błąd, np. kompilacji, kończy budowę od razu.
+          gw() {
+            local log="$RUNNER_TEMP/gradle.log"
+            local status
+            ./gradlew --no-daemon "$@" 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
+              return 0
+            fi
+            if ! grep -Eq 'Could not resolve|Could not GET|Read timed out' "$log"; then
+              return 1
+            fi
+            sleep 30
+            ./gradlew --no-daemon "$@"
+          }
           if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
             gw assembleRelease
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/OEST-${APP_VERSION_CODE}.apk"

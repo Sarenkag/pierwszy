@@ -1,0 +1,47 @@
+Task nap027 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap027.test.cjs b/app/tests/nap027.test.cjs
+new file mode 100644
+index 0000000..95d0eb8
+--- /dev/null
++++ b/app/tests/nap027.test.cjs
+@@ -0,0 +1,21 @@
++// nap027: test poprawki z audytu w app/www/settings-ui.js – wylogowanie bez elementu logoutBtn nie wywrotka
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const PLIK=require.resolve('../www/settings-ui.js');
++const zaladuj=w=>{delete require.cache[PLIK];global.window=w;require(PLIK);return w.OESTSettingsUI;};
++/* telefon: ustawienia i Google obecne, document decyduje czy jest przycisk logoutBtn */
++function telefon(przycisk){
++  const w={addEventListener:()=>{},OESTT:pl=>pl,OESTSettings:{get:()=>({appearance:{}})},OESTGoogle:{disconnect:()=>{}},OESTPrzycisk:{leave:()=>true}};
++  global.document={getElementById:id=>id==='logoutBtn'?przycisk:null};
++  return w;
++}
++
++test('brak przycisku logoutBtn: wylogowanie nie wywrotka',()=>{
++  const w=telefon(null),UI=zaladuj(w);
++  try{assert.doesNotThrow(()=>UI.kontoWyloguj());}finally{delete global.document;}
++});
++
++test('przycisk logoutBtn jest: wylogowanie klika jak dotąd',()=>{
++  let kliknieto=0;const w=telefon({click:()=>{kliknieto++;}}),UI=zaladuj(w);
++  try{UI.kontoWyloguj();assert.equal(kliknieto,1);}finally{delete global.document;}
++});
+\ No newline at end of file
+diff --git a/app/www/settings-ui.js b/app/www/settings-ui.js
+index 015b81a..4950b44 100644
+--- a/app/www/settings-ui.js
++++ b/app/www/settings-ui.js
+@@ -54,11 +54,11 @@
+   function aiDane(){var s=state();return {visionModel:s.ai.visionModel||'',provider:s.ai.provider||'local',cloudModel:s.ai.cloudModel||''};}
+   /* Konto (moduly/szkielet/src/ekrany/Konto.vue): adres zalogowanego konta, rozłączenie usług Google, wylogowanie. */
+   /* sync: czas ostatniej synchronizacji telefon ↔ tablet przez Dysk (moduly/synchronizacja), „dd/mm/rrrr gg:mm” albo „—” (Grzegorz 05/12/2026) */
+   function kontoDane(){var a=w.OESTKonto.get()||{},Sy=w.OESTSynchronizacja,t=Sy?Sy.ostatnia():'';return {email:a.email||L('Podgląd lokalny','Local preview'),sync:t?w.OESTNarzedzia.dmmrrrrhmm(t):'—'};}
+   function kontoRozlacz(){google.disconnect();return {tekst:L('Rozłączono sesje aplikacji. Uprawnienia konta odwołasz w ustawieniach Google.','App sessions disconnected. Revoke account permissions in Google settings.'),blad:false};}
+-  function kontoWyloguj(){if(!canLeave())return;google.disconnect();document.getElementById('logoutBtn').click();}
++  function kontoWyloguj(){if(!canLeave())return;google.disconnect();var b=document.getElementById('logoutBtn');if(b)b.click();}
+   /* Google Drive i kopia (moduly/szkielet/src/ekrany/Dysk.vue): dane i akcje; ekran Vue tylko je pokazuje. */
+   function dyskDane(){var s=state();return {folderId:s.drive.folderId||'',folderName:s.drive.folderName||''};}
+   function dyskFoldery(){return akcja(async function(){var folders=await google.folders();return {foldery:folders.map(function(f){return {id:f.id,name:f.name};}),tekst:folders.length?'':L('Brak dostępnych folderów. Możesz utworzyć nowy folder aplikacji.','No accessible folders. You can create a new app folder.'),blad:false};});}
+   function dyskSprawdz(id){return akcja(async function(){var folder=await google.folder(String(id||'').trim());return {nazwa:folder.name,tekst:L('Dostęp potwierdzony. Zapisz ustawienia.','Access verified. Save your settings.'),blad:false};});}
+   function dyskUtworz(nazwa){return akcja(async function(){var folderName=String(nazwa||'').trim();if(!await w.OESTPytaj(L('Utworzyć folder na Twoim Google Drive: ','Create a folder in your Google Drive: ')+folderName+'?'))return null;var newFolder=await google.createFolder(folderName);store.update(function(s){s.drive.folderId=newFolder.id;s.drive.folderName=newFolder.name;});return {tekst:L('Utworzono folder.','Folder created.'),blad:false};});}

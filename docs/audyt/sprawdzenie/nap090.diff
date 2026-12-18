@@ -1,0 +1,73 @@
+Task nap090 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap090.test.cjs b/app/tests/nap090.test.cjs
+new file mode 100644
+index 0000000..c7b6624
+--- /dev/null
++++ b/app/tests/nap090.test.cjs
+@@ -0,0 +1,29 @@
++const { test } = require('node:test'), assert = require('node:assert/strict'), PizZip = require('pizzip');
++globalThis.PizZip = PizZip; if (globalThis.window) globalThis.window.PizZip = PizZip;
++{ const OWd = require('../../moduly/word/word.js'); OWd.biblioteki({ PizZip, Docxtemplater: require('docxtemplater') }); globalThis.OESTWord = OWd; if (globalThis.window) globalThis.window.OESTWord = OWd; }
++require('../../moduly/wzory/wzory.js');
++const OW = (globalThis.window || globalThis).OESTWzory;
++// nap090: ramka + środek ze znacznikami; zły znacznik = czytelny błąd REPORT_TEMPLATE_*, nie ucięty fragment XML w raporcie
++const ramkaXml = '<?xml version="1.0"?><w:document><w:body><w:tbl><w:tr><w:tc><w:p><w:r><w:t>{title}</w:t></w:r></w:p></w:tc></w:tr>'
++  + '<w:tr><w:tc><w:p><w:r><w:t>Między</w:t></w:r></w:p></w:tc></w:tr>'
++  + '<w:tr><w:tc><w:trHeight w:val="100"/><w:p><w:r><w:t>{details}</w:t></w:r></w:p></w:tc></w:tr>'
++  + '<w:tr><w:tc><w:p><w:r><w:t>Works Complete</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
++const RAMKA_ID = 'basic', SRODEK_ID = 'flush-basic-ta'; // istniejące wpisy WZORY: ustaw() podmienia ich zawartość na testową
++function zbuduj(srodekXml, r = ramkaXml) { const z = new PizZip(); z.file('word/document.xml', r); OW.ustaw(RAMKA_ID, Buffer.from(z.generate({ type: 'uint8array', compression: 'DEFLATE' }))); const m = new PizZip(); m.file('word/document.xml', srodekXml); OW.ustaw(SRODEK_ID, Buffer.from(m.generate({ type: 'uint8array', compression: 'DEFLATE' }))); return OW.bajty; }
++const srodek = (ciało) => '<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:t>Grupy</w:t></w:r></w:p>' + ciało + '<w:sectPr/></w:body></w:document>';
++const dol = '<w:p><w:pPr><w:pStyle w:val="DOL_RAMKI"/></w:pPr></w:p><w:p><w:r><w:t>Dół</w:t></w:r></w:p>'; // znacznik DOL_RAMKI: treść po nim trafia do dolnego wiersza ramki
++const rzedy = (x) => (x.match(/<w:tr[ >]/g) || []).length;
++test('środek bez <w:body i bez <w:sectPr: błąd REPORT_TEMPLATE_MISSING zamiast uciętego fragmentu', () => {
++  const bajty = zbuduj('<w:tbl><w:tr><w:tc><w:p>Dane</w:p></w:tc></w:tr></w:tbl>');
++  assert.throws(() => bajty(SRODEK_ID), /REPORT_TEMPLATE_MISSING/);
++});
++test('brak zamykającego </w:p> po DOL_RAMKI: błąd REPORT_TEMPLATE_MISSING zamiast powielonego fragmentu XML', () => {
++  const bajty = zbuduj(srodek('<w:p><w:pPr><w:pStyle w:val="DOL_RAMKI"/></w:pPr></w:p')); // środkowy akapit bez </w:p>
++  assert.throws(() => bajty(SRODEK_ID), /REPORT_TEMPLATE_MISSING/);
++});
++test('środek z DOL_RAMKI: dwa wiersze ramki (góra + dół), tekst dolnej treści zostaje w raporcie', () => {
++  const bajty = zbuduj(srodek('<w:p><w:r><w:t>Dół</w:t></w:r></w:p>' + dol));
++  const x = new PizZip(bajty(SRODEK_ID)).file('word/document.xml').asText();
++  assert.equal(rzedy(x), 4); // {title}, góra (Grupy), dół (Dół), Works Complete – wiersze środkowe ramki zastąpione
++  assert.ok(x.includes('Dół'));assert.ok(!x.includes('Między'));
++});
+diff --git a/moduly/wzory/wzory.js b/moduly/wzory/wzory.js
+index ec30b3f..cc48655 100644
+--- a/moduly/wzory/wzory.js
++++ b/moduly/wzory/wzory.js
+@@ -97,11 +97,14 @@
+   }
+   var DOL_RAMKI = "DOL_RAMKI", DOL_MIN = 2000; // znacznik dołu w pliku środka; ok. 3,5 cm na szarą ramkę (kilka linii podsumowania)
+   function zloz(ramkaB, srodekB) {
+     var W = g.OESTWord; if (!W) throw Error("REPORT_TEMPLATE_MISSING"); // pliki Word tylko przez moduly/word
+     var rz = W.otworz(ramkaB), x = rz.file("word/document.xml").asText(), sx = W.otworz(srodekB).file("word/document.xml").asText();
+-    var body = sx.slice(sx.indexOf(">", sx.indexOf("<w:body")) + 1, sx.lastIndexOf("<w:sectPr"));
++    // znaki środka z indeksem: brak znacznika = czytelny błąd, ucięty fragment XML zamiast tego nie idzie do raportu (nap090)
++    var iB = sx.indexOf("<w:body"), iK = sx.indexOf(">", iB), iS = sx.lastIndexOf("<w:sectPr");
++    if (iB < 0 || iK < 0 || iS < 0) throw Error("REPORT_TEMPLATE_MISSING");
++    var body = sx.slice(iK + 1, iS);
+     if (/r:(embed|id)=/.test(body)) throw Error("REPORT_TEMPLATE_MIDDLE"); // środek bez zdjęć i odnośników (nie przenosimy relacji)
+     var rs = wiersze(x, x.indexOf("<w:tbl")), ti = -1, wi = -1;
+     rs.forEach(function (r, i) { if (ti < 0 && r.tekst.indexOf("{title}") >= 0) ti = i; if (wi < 0 && r.tekst.indexOf("Works Complete") >= 0) wi = i; });
+     if (ti < 0 || wi <= ti + 1) throw Error("REPORT_TEMPLATE_FRAME");
+     var mid = rs.slice(ti + 1, wi), kont = mid.filter(function (r) { return r.tekst.indexOf("{details}") >= 0; })[0] || mid[mid.length - 1];
+@@ -110,11 +113,14 @@
+     var wys = mid.reduce(function (a, r) { var h = /<w:trHeight[^>]*w:val="(\d+)"/.exec(x.slice(r.a, r.b)); return a + (h ? +h[1] : 0); }, 0);
+     var tr = x.slice(kont.a, kont.b);
+     // DÓŁ (Grzegorz 27/11/2026 21:45: szara ramka „zawsze na dole tej ramki”): akapit DOL_RAMKI w pliku środka dzieli go na dwa wiersze ramki –
+     // górny (grupy, sekcje) i dolny wyrównany do dołu, tuż nad „Works Complete”; dolny trzyma DOL_MIN twipów z wysokości, reszta dla górnego
+     var m = body.indexOf(DOL_RAMKI), gora = body, dol = null;
+-    if (m >= 0) { var pa = Math.max(body.lastIndexOf("<w:p>", m), body.lastIndexOf("<w:p ", m)), pb = body.indexOf("</w:p>", m) + 6; gora = body.slice(0, pa); dol = body.slice(pb); }
++    if (m >= 0) {
++      var pb = body.indexOf("</w:p>", m); if (pb < 0) throw Error("REPORT_TEMPLATE_MISSING"); // nap090: brak zamykającego </w:p> po DOL_RAMKI = czytelny błąd
++      var pa = Math.max(body.lastIndexOf("<w:p>", m), body.lastIndexOf("<w:p ", m)); gora = body.slice(0, pa); dol = body.slice(pb + 6);
++    }
+     function wiersz(tresc, h, wyrownaj) {
+       if (!/<\/w:p>\s*$/.test(tresc) && !/<w:p\/>\s*$/.test(tresc)) tresc += "<w:p/>"; // komórka Worda musi kończyć się akapitem
+       var t = tr.replace(/<w:trHeight[^>]*\/>/g, h > 0 ? '<w:trHeight w:val="' + h + '"/>' : "");
+       var a2 = t.indexOf("<w:tc>") >= 0 ? t.indexOf("<w:tc>") : t.search(/<w:tc /), e2 = t.indexOf("</w:tc>"), c2 = t.slice(a2, e2);
+       var pr = (c2.match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/) || [""])[0]; // ustawienia komórki ramki (lewa/prawa linia) zostają

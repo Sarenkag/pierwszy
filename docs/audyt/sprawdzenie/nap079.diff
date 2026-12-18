@@ -1,0 +1,17 @@
+Task nap079 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/szkielet/src/czesci/PodgladUpdate.vue b/moduly/szkielet/src/czesci/PodgladUpdate.vue
+index dc988ee..9df02bb 100644
+--- a/moduly/szkielet/src/czesci/PodgladUpdate.vue
++++ b/moduly/szkielet/src/czesci/PodgladUpdate.vue
+@@ -10,8 +10,9 @@
+   </div>
+ </template>
+ 
+ <script setup>
+ import { IonItem, IonTextarea, IonNote, IonGrid, IonRow, IonCol, IonImg } from '@ionic/vue';
++import { uzyjKontrolera } from './kontroler.js';
+ const props = defineProps({ T: Function, kontroler: Object });
+-const d = props.kontroler.dane();
++const d = uzyjKontrolera(props.kontroler);
+ </script>

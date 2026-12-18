@@ -3,17 +3,41 @@
  "root": "C:\\Users\\Godziu\\oest-podglad\\calosc",
  "tasks_dir": "kolejka/zadania",
  "writable": [
-  "docs/audyt",
+  "docs",
   "app/www",
   "app/tests",
+  "app/scripts",
+  "app/android",
   "moduly",
   "inspekcje",
-  "app/android/app/src/main/java",
-  "tools/bot-vantify"
+  "tools/bot-vantify",
+  "tools/oest-map",
+  "quality",
+  ".github"
  ],
- "check_command": "npm --prefix app test",
+ "check_command": "npm --prefix app test && npm --prefix app run copy-web && node quality/check-architecture.cjs",
  "model_minutes": 120,
  "check_minutes": 20,
  "rules_file": "kolejka/PROJECT-RULES.md",
- "gate_command": "python kolejka/straz.py {id}"
+ "gate_command": "python kolejka/straz.py {id}",
+ "ci_commands": [
+  "npm --prefix app test",
+  "npm --prefix app run copy-web",
+  "node quality/check-architecture.cjs",
+  "node --test quality/tests/*.test.cjs"
+ ],
+ "full_check_command": "npm --prefix app test && npm --prefix app run copy-web && node quality/check-architecture.cjs && node --test quality/tests/*.test.cjs",
+ "ci_note": "CI also builds the APK with Gradle (android.yml, emulator); not run locally: the only local JDK (Android Studio JBR, Java 25) cannot run this Gradle build. CI on the PR catches it.",
+ "analyze_command": "android studio analyze-file --project android {file}",
+ "analyze_exts": [
+  ".java",
+  ".kt"
+ ],
+ "analyze_ready": {
+  "check": "android studio check",
+  "ready": "READY\\s+android\\s+C:/Users/Godziu/oest-podglad/calosc/app/android\\b",
+  "open": "\"C:\\Program Files\\Android\\Android Studio\\bin\\studio64.exe\" \"C:\\Users\\Godziu\\oest-podglad\\calosc\\app\\android\"",
+  "wait_s": 60,
+  "tries": 2
+ }
 }

@@ -1,6 +1,6 @@
 <!-- Poczta i wysyłka. Dane i reguły: OESTSettingsUI.mailDane()/zapiszPola()/mailTest() (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <component :is="Polaczenie" :T="T" :wersja="wersja" rodzaj="gmail" :licznik="odswiez" @wynik="wynik = $event"></component>
     <ion-card>
       <ion-list-header>{{ T('Inspekcje', 'Inspections') }}</ion-list-header>

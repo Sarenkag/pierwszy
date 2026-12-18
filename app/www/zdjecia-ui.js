@@ -4,7 +4,7 @@
 (function (w) {
   'use strict';
   var Z = w.OESTZdjecia, G = w.OESTGoogle, $ = function (id) { return w.document.getElementById(id); };
-  if (!Z) return;
+  if (!Z) { if (w.OESTOkna) w.OESTOkna.toast(w.OESTT('Moduł zdjęć jest niedostępny – ekran Zdjęcia nie ma danych.', 'The photos module is unavailable – the Zdjęcia screen has no data.')); return; } // moduł moduly/zdjecia: brak to widoczny błąd, nie pusty ekran
   var urls = [], query = '', msg = '';
   var MB = 1024 * 1024;
   function loc() { return w.OESTT('pl-PL', 'en-GB'); }
@@ -27,7 +27,7 @@
     if (/GOOGLE_CANCELLED/.test(m)) return w.OESTT('Anulowano. Zdjęcia zostają w telefonie.', 'Cancelled. Photos stay on the phone.');
     if (/LOGIN_TIMEOUT/.test(m)) return w.OESTT('Okno Google nie odpowiedziało. Spróbuj ponownie.', 'The Google window did not respond. Try again.');
     if (/GOOGLE_HTTP_401/.test(m)) return w.OESTT('Pozwolenie Dysku wygasło. Stuknij jeszcze raz, apka poprosi o ponowne połączenie.', 'Drive permission expired. Tap again and the app will ask to reconnect.');
-    if (/AbortError|Failed to fetch|TypeError/.test(m)) return w.OESTT('Brak internetu albo za słaby sygnał. Zdjęcia poczekają na następną próbę.', 'No internet or weak signal. Photos will wait for the next attempt.');
+    if (/AbortError|Failed to fetch/.test(m)) return w.OESTT('Brak internetu albo za słaby sygnał. Zdjęcia poczekają na następną próbę.', 'No internet or weak signal. Photos will wait for the next attempt.');
     return w.OESTBledy ? w.OESTBledy.text(e) : w.OESTT('Nie udało się: ', 'Failed: ') + m;
   }
 
@@ -42,7 +42,7 @@
   var sluchacze = [];
   function render() { sluchacze.forEach(function (f) { try { f(); } catch (e) {} /* blad-ok: one failing listener must not stop the others */ }); } // zmiana danych → ekran Vue pyta o dane() jeszcze raz
   function zmiany(fn) { sluchacze.push(fn); return function () { var i = sluchacze.indexOf(fn); if (i >= 0) sluchacze.splice(i, 1); }; }
-  function pasek(used, limit) { var p = Math.min(100, Math.round(used / limit * 100)); return { procent: p, pelny: p >= 90 }; }
+  function pasek(used, limit) { var p = isFinite(used) && isFinite(limit) && limit > 0 ? Math.min(100, Math.round(used / limit * 100)) : 0; return { procent: p, pelny: p >= 90 }; } // limit niepodany = 0%, nigdy NaN na ekranie
   async function dane() {
     var s = Z.settings(), all = await Z.list(), st = Z.stats(all), found = Z.search(all, query).slice(0, 120);
     var days = {}, kolej = []; found.forEach(function (r) { if (!days[r.day]) { days[r.day] = []; kolej.push(r.day); } days[r.day].push(r); });
@@ -81,8 +81,9 @@
       k.gotowe(msg); render(); return msg;
     }, function (e) { msg = errText(e); k.blad(msg); render(); throw Error(msg); });
   }
+  function liczba(v, teraz) { var n = +v; return isFinite(n) && n > 0 ? n : teraz; } // puste pole formularza nie zapisuje NaN do ustawień (potem do licznika)
   function zapisz(u) {
-    Z.setSettings({ preset: u.preset, phoneLimitMB: +u.phoneLimitMB, warnMB: +u.warnMB, driveLimitMB: Z.settings().driveLimitMB, wifiOnly: Z.settings().wifiOnly });
+    Z.setSettings({ preset: u.preset, phoneLimitMB: liczba(u.phoneLimitMB, Z.settings().phoneLimitMB), warnMB: liczba(u.warnMB, Z.settings().warnMB), driveLimitMB: Z.settings().driveLimitMB, wifiOnly: Z.settings().wifiOnly });
     msg = w.OESTT('Ustawienia zapisane.', 'Settings saved.'); render();
   }
   // podgląd zdjęcia: null = brak w telefonie (komunikat na ekranie), inaczej dane okienka (OESTOkna.okno)
@@ -105,15 +106,19 @@
     var txt = r.driveId ? w.OESTT('Zniknie z telefonu i z Dysku Google.', 'It will be removed from the phone and Google Drive.') : w.OESTT('Zniknie z telefonu.', 'It will be removed from the phone.');
     var yes = await w.OESTOkna.pytaj({ tytul: w.OESTT('Usunąć zdjęcie?', 'Delete photo?'), tresc: r.name + '. ' + txt, ok: w.OESTT('Usuń', 'Delete'), anuluj: w.OESTT('Anuluj', 'Cancel'), niebezpieczne: true });
     if (!yes) return false;
-    // trwa wysyłka na Dysk: czekamy, aż skończy, i bierzemy świeże dane (zdjęcie mogło właśnie dostać driveId)
-    for (var i = 0; Z.busy() && i < 600; i++) await new Promise(function (ok) { setTimeout(ok, 500); });
+    // trwa wysyłka na Dysk: czekamy krótko (max 10 s), potem komunikat – minuty czekania bez postępu człowiek widzi jako zawieszenie
+    for (var i = 0; Z.busy() && i < 20; i++) await new Promise(function (ok) { setTimeout(ok, 500); });
     if (Z.busy()) throw Error(w.OESTT('Trwa wysyłka zdjęć na Dysk – spróbuj usunąć za chwilę.', 'Photos are uploading to Drive – try deleting in a moment.'));
-    r = (await Z.list()).filter(function (x) { return x.id === r.id; })[0] || r;
-    if (r.driveId && G) {
-      try { await G.foreground(function () { return G.removeFile(r.driveId); }); }
-      catch (e) { if (!/404/.test(String(e && e.message))) throw e; }
+    r = (await Z.list()).filter(function (x) { return x.id === r.id; })[0] || r; // świeże dane: zdjęcie mogło właśnie dostać driveId
+    var naDysku = r.driveId && G ? r.driveId : '';
+    await Z.remove(r.id); // rekord znika raz: driveId nie zostaje przy pliku, którego już nie ma na Dysku
+    if (!naDysku) return true;
+    try { await G.foreground(function () { return G.removeFile(naDysku); }); }
+    catch (e) {
+      if (/404/.test(String(e && e.message))) return true;
+      throw Error(w.OESTT('Zdjęcie usunięte z telefonu, plik na Dysku został: ', 'Deleted from the phone, the file on Drive stayed: ') + errText(e));
     }
-    await Z.remove(r.id); return true;
+    return true;
   }
 
   Z.onChange(function () { render(); });

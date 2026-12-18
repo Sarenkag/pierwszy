@@ -49,7 +49,8 @@
 
   // ---- checklista: zwijana sekcja, licznik ----
   var ckp = $("ck").closest("[data-ui~=panel]");
-  $("ckTitle").addEventListener("click", function () { $("ck").hidden = !$("ck").hidden; });
+  // zwijanie przez klasę .isec.shut (form-ui.css): chevron ⌃/⌄ i ukrycie listy w jednym miejscu
+  $("ckTitle").addEventListener("click", function () { ckp.classList.toggle("shut"); });
 
   function syncHead() {
     // licznik OK i termin są w klocku inspekcji (renderKlocek, tytul-etap.js) – tu tylko Imię

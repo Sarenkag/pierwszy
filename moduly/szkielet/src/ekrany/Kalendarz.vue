@@ -24,7 +24,7 @@
     <div>
       <template v-if="d.wybrany">
         <Klocek v-for="k in d.klocki" :key="k.id" :T="T" :k="k" @wybierz="wybierz" @przytrzymaj="przytrzymaj"></Klocek>
-        <ion-item v-if="!d.klocki.length" lines="none"><ion-note>{{ d.pusto }}</ion-note></ion-item>
+        <div v-if="!d.klocki.length" class="ion-padding-horizontal"><ion-item lines="none"><ion-note>{{ d.pusto }}</ion-note></ion-item></div>
       </template>
     </div>
   </div>

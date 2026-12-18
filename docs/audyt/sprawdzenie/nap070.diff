@@ -1,0 +1,72 @@
+Task nap070 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap070.test.cjs b/app/tests/nap070.test.cjs
+new file mode 100644
+index 0000000..ab43ee9
+--- /dev/null
++++ b/app/tests/nap070.test.cjs
+@@ -0,0 +1,31 @@
++// nap070: poprawki z audytu w moduly/model/model.js – rozmiar nieznany bez „NaN GB”, obcięty prompt z markerem
++'use strict';
++const { test } = require('node:test'), assert = require('node:assert/strict');
++
++const WOLANIA = [];
++global.window = {
++  OESTT: (pl) => pl,
++  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
++  Capacitor: { isNativePlatform: () => true, Plugins: { OESTModel: {
++    status: () => Promise.resolve({ ready: true, shared: true }),
++    generate: (o) => { WOLANIA.push(o); return Promise.resolve({ text: 'ok' }); }
++  } } }
++};
++require('../../moduly/model/model.js');
++const M = window.OESTModel;
++
++test('panel nie pokazuje „NaN GB”, gdy wtyczka nie poda rozmiaru pliku', async () => {
++  const p = await M.panel();
++  assert.ok(!/NaN/.test(p.linia), p.linia);
++  assert.match(p.linia, /rozmiar nieznany/);
++});
++
++test('dłuższy prompt jest obcinany z jawnym markerem i mieści się w limicie', async () => {
++  M.configure({ glossary: () => Array.from({ length: 400 }, (_, i) => ({ pl: 'termin ' + i, en: 'term ' + i + ' with a longer english meaning' })) });
++  WOLANIA.length = 0;
++  await M.agent('summary', 'cieknący prysznic');
++  const s = WOLANIA[0].system;
++  assert.ok(s.length <= 7900, 'długość ' + s.length);
++  assert.ok(s.indexOf('Glossary of site terms') >= 0);
++  assert.match(s, /cut off here/);
++});
+diff --git a/moduly/model/model.js b/moduly/model/model.js
+index bd62815..11f2f50 100644
+--- a/moduly/model/model.js
++++ b/moduly/model/model.js
+@@ -64,11 +64,13 @@
+   function glossary() { try { return (cfg.glossary && cfg.glossary()) || []; } catch (e) { return []; } }
+   function system(id) {
+     var g = glossary().map(function (x) { return '- ' + x.pl + ' = ' + x.en + (String(x.note || '').trim() ? ' (' + x.note.trim() + ')' : ''); });
+     var a = AGENTS[id], base = a && a.wlasne ? ROLE + a.instrukcja : COMMON + (a ? '\n\n' + a.instrukcja : '');
+     var t = g.length ? base + '\n\nGlossary of site terms (Polish = English to use; meaning in brackets). Always use these English terms:\n' + g.join('\n') : base;
+-    return t.length > 7900 ? t.slice(0, 7900) : t;
++    // cięcie zawsze z markerem, żeby model wiedział, że tekst jest urwany (limit promptu)
++    var LIMIT = 7900, OBETE = '\n\n[The text above was cut off here: the request is longer than the prompt limit. Work with what you have.]';
++    return t.length > LIMIT ? t.slice(0, LIMIT - OBETE.length) + OBETE : t;
+   }
+   function plugin() { var C = w.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && (C.Plugins && C.Plugins.OESTModel) || null; }
+   // wybór modelu wspólny dla apki i inspekcji (ta sama domena) – własny klucz, niezależny od konta
+   function key() { try { var k = w.localStorage.getItem('oest.model.text'); return MODELS[k] ? k : 'E4B'; } catch (e) { return 'E4B'; } }
+   function setKey(k) { if (!MODELS[k]) throw Error('MODEL_KEY'); try { w.localStorage.setItem('oest.model.text', k); } catch (e) {} /* blad-ok: the panel shows the default model when the choice is not saved */ wczytaj(); }
+@@ -157,11 +159,12 @@
+     (String(input || '').match(re) || []).forEach(function (n) { if (!have[norm(n)] && miss.indexOf(n) < 0) miss.push(n); });
+     return miss;
+   }
+   // Panel w Ustawieniach → AI: wybór E2B/E4B, pobranie przez Wi‑Fi, postęp, usunięcie
+   // panel „Model tekstowy na telefonie” w Ustawieniach → OCR i modele AI (moduly/szkielet/src/ekrany/Ai.vue): moduł daje dane i akcje, ekran tylko je pokazuje
+-  function gb(n) { return (n / 1073741824).toFixed(2).replace('.', ',') + ' GB'; }
++  // rozmiar nieznany = jawna nieznana wartość, nigdy „NaN” (zasada 3 z PROPOZYCJA-ZABEZPIECZEN)
++  function gb(n) { return typeof n === 'number' && isFinite(n) ? (n / 1073741824).toFixed(2).replace('.', ',') + ' GB' : w.OESTT('rozmiar nieznany', 'size unknown'); }
+   function panel(err) {
+     return status().then(function (s) { return s || {}; }, function (e) { err = w.OESTBledy ? w.OESTBledy.text(e) : e.message; return {}; }).then(function (s) {
+       var k = key(), line, shared = !!s.shared;
+       if (!available()) line = w.OESTT('Model działa w apce na telefonie.', 'The model works in the phone app.');
+       else if (s.supported === false) line = w.OESTT('Ten telefon ma za stary Android (potrzebny 12+).', 'This phone has an older Android (12+ needed).');

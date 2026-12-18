@@ -148,8 +148,10 @@
   function run(a, W, http) {
    return new Promise(function (resolve) {
     a = a || {}; W = W || {};
-    var site = a.site || 6324, done = false, out = resolve;
+    var site = a.site, done = false, out = resolve;
     function end(r) { if (!done) { done = true; out(r); } }
+    // numer strony podaje wołacz (reactive-vantify.js); bez niego nie wiadomo, na którą stronę działać – jawny błąd, nie ukryty numer
+    if (!site) return end({ status: "error", code: "site", msg: "" });
     // jedno zapytanie przez telefon (VantifyPlugin.request → VantifyApi): wynik {code, text} albo {code:0, error}
     // form (plik do magazynu Google z polityką Vantify): magazyn odpowiada „303 See Other” z adresem z polityki; telefon (VantifyApi) idzie
     // za nim jak przeglądarka i bot – bez tego plik jest tylko w Audit Trail, nie w Files (Grzegorz 05/12/2026, #3092862: Files 0)

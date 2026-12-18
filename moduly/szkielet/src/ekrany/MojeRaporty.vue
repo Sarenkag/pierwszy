@@ -1,7 +1,7 @@
 <!-- Raporty i zdjęcia. Licznik: OESTSettingsUI.raportyLicznik() (app/www/settings-ui.js).
      „Moje raporty”: dane i akcje OESTRaportyUI (moduly/raporty/przegladarka.js) – lista z klocków (czesci/Klocek.vue), podgląd w OESTOkna.okno (RaportPodglad.vue). -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card>
       <ion-list-header>{{ T('Moje raporty', 'My reports') }}</ion-list-header>
       <div v-if="odzyskane.length" id="rptRec">
@@ -21,6 +21,7 @@
       <div id="rptList">
         <Klocek v-for="k in raporty" :key="k.id" :T="T" :k="k" @wybierz="pokaz(k.id)"></Klocek>
         <ion-note v-if="pusto">{{ pusto }}</ion-note>
+        <ion-note v-if="bladListy" role="status" aria-live="polite" color="danger">{{ bladListy }}</ion-note>
       </div>
     </ion-card>
   </div>
@@ -36,16 +37,17 @@ const S = window.OESTSettingsUI;
 const R = window.OESTRaportyUI;
 const szuk = ref(R.szukanie());
 const budynki = computed(() => (props.wersja, R.budynki()));
-const odzyskane = ref([]), raporty = ref([]), pusto = ref('');
+const odzyskane = ref([]), raporty = ref([]), pusto = ref(''), bladListy = ref('');
+const blad = e => (window.OESTBledy ? window.OESTBledy.text(e) : e.message);
 
 
 // lista i licznik z modułu raportów – także po zmianie języka i po każdej zmianie archiwum
-function lista() { R.lista().then(d => { if (d.aktualne === false) return; odzyskane.value = d.odzyskane; raporty.value = d.raporty; pusto.value = d.pusto; }); }
+function lista() { R.lista().then(d => { if (d.aktualne === false) return; odzyskane.value = d.odzyskane; raporty.value = d.raporty; pusto.value = d.pusto; bladListy.value = ''; }).catch(e => { bladListy.value = blad(e); }); }
 function rysuj() { lista(); }
 function szukaj(o) { R.szukaj(o); szuk.value = R.szukanie(); lista(); } // szukanie to nie zmiana ustawień (bez „niezapisanych zmian”)
 async function pokaz(id) {
   let p;
-  try { p = await R.podglad(id); } catch (e) { await window.OESTOkna.pytaj({ tytul: props.T('Nie pobrano raportu', 'Report download failed'), tresc: window.OESTBledy.text(e), tylkoOk: true }); return; }
+  try { p = await R.podglad(id); } catch (e) { await window.OESTOkna.pytaj({ tytul: props.T('Nie pobrano raportu', 'Report download failed'), tresc: blad(e), tylkoOk: true }); return; }
   if (!p) return;
   id = p.id;
   let w;

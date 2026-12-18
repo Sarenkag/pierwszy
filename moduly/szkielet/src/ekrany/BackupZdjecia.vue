@@ -1,6 +1,6 @@
 <!-- Zdjęcia na Dysku. Dane i reguły: OESTSettingsUI.zdjeciaDyskDane()/zdjeciaDyskZapisz (app/www/settings-ui.js) – tu tylko komponenty Ionic. -->
 <template>
-  <div class="ion-padding">
+  <div class="ion-padding oest-ekran">
     <ion-card v-if="zd">
       <ion-list-header>{{ T('Zdjęcia na Dysku', 'Photos on Drive') }}</ion-list-header>
       <ion-item><ion-input id="zdDrive" type="number" min="100" step="100" :label="T('Limit na Dysku (MB)', 'Drive limit (MB)')" label-placement="stacked" :value="zd.driveLimitMB" @ionInput="zd.driveLimitMB = $event.detail.value"></ion-input></ion-item>

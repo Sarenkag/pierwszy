@@ -1,4 +1,5 @@
 // Plik generowany przez app/scripts/wersja.js – nie edytować ręcznie.
+// Generowanie bez APP_VERSION_CODE: „numer" i „nazwa" zostają null (ekran „O aplikacji" pokazuje wtedy „podgląd"); changelog i data odświeża npm run sync przy budowie APK, więc kopia w repo bywa starsza niż docs/PRODUCT.md.
 window.OESTWersja = {"numer":null,"nazwa":null,"data":"2026-11-09","sha":"12fd35e","zmiany":[{"d":"2026-11-09","pr":111,"t":"Bramka: ostatni wynik po ponownym uruchomieniu; checkbox wyskakuje tylko po dotknięciu"},
 {"d":"2026-11-09","pr":109,"t":"PPM: przywrócone 5 zadań in-house z listy 78"},
 {"d":"2026-11-09","pr":108,"t":"Notatki głosowe: jeden moduł (nagrywanie, tekst PL→EN, okienko, edycja) w inspekcji"},

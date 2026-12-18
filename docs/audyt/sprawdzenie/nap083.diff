@@ -1,0 +1,91 @@
+Task nap083 by Qwen (shared queue, checks green)
+
+diff --git a/app/tests/nap083.test.cjs b/app/tests/nap083.test.cjs
+new file mode 100644
+index 0000000..04bdca4
+--- /dev/null
++++ b/app/tests/nap083.test.cjs
+@@ -0,0 +1,30 @@
++// nap083: nagłówek, stopka i logo są czytane z relacji wzoru także wtedy, gdy atrybut Target stoi przed Type
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const PizZip=require('pizzip');
++const W=require('../../moduly/word/word.js');W.biblioteki({PizZip});
++
++const JPG=Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==','base64'); // próbka bajtów JPEG
++function wzor(docRels,headerRels){
++  const z=new PizZip();
++  z.file("word/_rels/document.xml.rels",docRels);
++  if(headerRels)z.file("word/_rels/header1.xml.rels",headerRels);
++  z.file("word/header1.xml",'<w:body><w:p><w:r><w:t>AOV Operation Test</w:t></w:r></w:p></w:body>');
++  z.file("word/footer1.xml",'<w:body><w:p><w:r><w:t>Stopka OEST</w:t></w:r></w:p></w:body>');
++  z.file("word/media/logo1.jpeg",JPG);
++  return z.generate({type:"uint8array"});
++}
++const NAGLOWEK_T='<Relationship Id="rId1" Target="header1.xml" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header"/>';
++const STOPKA_T='<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>';
++const OBRAZ_T='<Relationship Id="rId1" Target="media/logo1.jpeg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"/>';
++
++test('nagłówek z Targetem przed Type i stopka z Type przed Targetem są czytane',()=>{
++  const i=W.info(wzor(NAGLOWEK_T+STOPKA_T,null));
++  assert.equal(i.headerText,'AOV Operation Test');
++  assert.equal(i.footerText,'Stopka OEST');
++});
++test('logo z relacji nagłówka z Targetem przed Type',()=>{
++  const i=W.info(wzor(NAGLOWEK_T,OBRAZ_T));
++  assert.equal(i.logoType,'JPEG');
++  assert.ok(Buffer.from(i.logo).equals(JPG));
++});
+diff --git a/moduly/word/word.js b/moduly/word/word.js
+index daad282..f4bb4b5 100644
+--- a/moduly/word/word.js
++++ b/moduly/word/word.js
+@@ -23,11 +23,13 @@
+   var api = factory(root);
+   if (node) module.exports = api;
+   else root.OESTWord = api;
+ })(typeof window !== "undefined" ? window : globalThis, function (root) {
+   "use strict";
+-  var MIME = (root.OESTNarzedzia || require("../narzedzia/narzedzia.js")).DOCX; // typ pliku Word: moduly/narzedzia (jedno miejsce)
++  var narzedziaModul = root.OESTNarzedzia || (typeof require === "function" ? require("../narzedzia/narzedzia.js") : null);
++  if (!narzedziaModul) throw Error("NARZEDZIA_MISSING"); // strażnik: brak moduly/narzedzia = czytelny błąd zamiast ReferenceError przy wczytaniu
++  var MIME = narzedziaModul.DOCX; // typ pliku Word: moduly/narzedzia (jedno miejsce)
+   var libs = null;
+   function biblioteki(l) { libs = l || null; }
+   function Zip() { var Z = (libs && libs.PizZip) || root.PizZip; if (!Z) throw Error("REPORT_TEMPLATE_MISSING"); return Z; }
+   function Szablon() { var D = (libs && libs.Docxtemplater) || root.docxtemplater || root.Docxtemplater; if (!D) throw Error("REPORT_TEMPLATE_MISSING"); return D; }
+   function otworz(bajty) { var Z = Zip(); return new Z(bajty); }
+@@ -271,20 +273,28 @@
+       return f.asText().split("</w:p>").map(function (p) {
+         return (p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map(function (t) { return t.replace(/<[^>]+>/g, ""); }).join("");
+       }).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean).join("\n");
+     }
+     var docRels = zip.file("word/_rels/document.xml.rels"), rels = docRels ? docRels.asText() : "";
+-    var h = /Type="[^"]*\/header" Target="([^"]+)"/.exec(rels), ft = /Type="[^"]*\/footer" Target="([^"]+)"/.exec(rels);
++    function cel(xml, typ) { // Type i Target czytane osobno: relacja ma je w dowolnej kolejności
++      var el = /<Relationship\b[^>]*>/g, m;
++      while ((m = el.exec(xml))) {
++        var t = /Type="([^"]+)"/.exec(m[0]), c = /Target="([^"]+)"/.exec(m[0]);
++        if (t && c && typ.test(t[1])) return c[1];
++      }
++      return null;
++    }
++    var h = cel(rels, /\/header$/), ft = cel(rels, /\/footer$/);
+     if (h) {
+-      out.headerText = text("word/" + h[1]);
+-      var hr = zip.file("word/_rels/" + h[1] + ".rels"), img = hr && /Type="[^"]*\/image" Target="([^"]+)"/.exec(hr.asText());
++      out.headerText = text("word/" + h);
++      var hr = zip.file("word/_rels/" + h + ".rels"), img = hr && cel(hr.asText(), /\/image$/);
+       if (img) {
+-        var p = "word/" + img[1].replace(/^\.\//, ""), f = zip.file(p);
++        var p = "word/" + img.replace(/^\.\//, ""), f = zip.file(p);
+         if (f && /\.(png|jpe?g)$/i.test(p)) { out.logo = f.asUint8Array(); out.logoType = /\.png$/i.test(p) ? "PNG" : "JPEG"; }
+       }
+     }
+-    if (ft) out.footerText = text("word/" + ft[1]);
++    if (ft) out.footerText = text("word/" + ft);
+     return out;
+   }
+   function tekst(docx) { var f = otworz(docx).file("word/document.xml"); return f ? f.asText().replace(/<[^>]+>/g, "") : ""; }
+   // podgląd Worda: tekst akapitów (komórki tabeli w wierszu razem) i zdjęcia z word/media
+   function podglad(bytes) {

@@ -1,0 +1,19 @@
+Task nap088 by Qwen (shared queue, checks green)
+
+diff --git a/moduly/szkielet/src/szkielet.css b/moduly/szkielet/src/szkielet.css
+index 9591128..470b960 100644
+--- a/moduly/szkielet/src/szkielet.css
++++ b/moduly/szkielet/src/szkielet.css
+@@ -418,11 +418,11 @@ ion-button.oest-szary { --background: var(--panel); --background-activated: var(
+ /* Zdjęcia (ekrany/Zdjecia.vue) – jak dawny #v-zdjecia na main */
+ .oest-panele > ion-card.oest-panel { margin-bottom: 14px; }
+ ion-note.oest-opis.oest-rezerwa { display: grid; }
+ .oest-rezerwa > span { grid-area: 1 / 1; }
+ .oest-rezerwa > span + span { visibility: hidden; } /* niewidoczny tekst w drugim języku trzyma wysokość: PL/EN nie przesuwa treści (jak rezerwa OESTBledy na main) */
+-.oest-panele { padding-bottom: 34px; } /* jak main: 48 px od ostatniego panelu do paska wysyłki */
++.oest-panele { padding-bottom: 34px; } /* jak main: 34 px od ostatniego panelu do paska wysyłki */
+ .oest-panele ion-list-header.oest-tytul { font-size: 15px; font-weight: 700; line-height: 22px; }
+ .oest-panele ion-button.oest-duzy { min-height: 48px; height: 48px; font-size: 15px; font-weight: 600; margin: 0; }
+ .oest-pole-blok { display: flex; flex-direction: column; gap: 6px; }
+ ion-note.oest-etykieta { display: block; font-size: 13px; line-height: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .oest-panele ion-item.oest-check { --min-height: 40px; }

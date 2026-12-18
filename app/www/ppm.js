@@ -270,6 +270,9 @@ window.OEST_PPM = {
       localStorage.setItem(k, JSON.stringify(a));
     }
   };
+  // Zapis mapy PPM w telefonie: brak miejsca albo odmowa zapisu to błąd STORAGE_WRITE (zdanie PL/EN: moduly/bledy),
+  // żeby etap i termin nie ginęły cicho.
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { throw Error("STORAGE_WRITE"); } }
   P.sandbox = function (id, needs) {
     box = {}; boxId = id;
     // odzyskana zaczyna bez etapu i bez ręcznego „Nie rozpoczęta”; termin, zakończone okresy i ⚙ – kopia z telefonu
@@ -439,7 +442,7 @@ window.OEST_PPM = {
   // zamknięty termin = Gotowa, w kolejce albo wysłana – JEDNO miejsce tego warunku (ppm.js i ppm-ui.js)
   P.zamknieta = function (r) { return !!r && (r.s === "queued" || r.s === "sent" || r.s === "done"); };
   P.closed = function (t) { return P.zamknieta(P.stage(t)); };
-  // raport faktycznie wyszedł (moduł wysyłki / Apps Script): W kolejce → Wysłana
+  // raport faktycznie wyszedł (moduł wysyłki): W kolejce → Wysłana
   // qid = id raportu w kolejce: inspekcja otwarta po „Wyślij” (s = prog/hold, mail = queued) dostaje ✉ wysłany tylko za swój ostatni raport
   // Potwierdzenie z kolejki dotyczy zwykłego raportu: zapis prosto do telefonu, z pominięciem kopii odzyskanej inspekcji (uwaga Codex #101)
   P.markSent = function (id, qid) {
@@ -447,7 +450,7 @@ window.OEST_PPM = {
     if ((r.s === "queued" || r.s === "sent") && (!qid || !r.mailId || r.mailId === qid)) { r.s = "sent"; r.sentAt = Date.now(); r.day = today0(); /* klocek „Wysłana” żyje co najmniej do końca dnia wysyłki */ }
     else if (!(r.mail && (!qid || !r.mailId || r.mailId === qid))) return;
     if (r.mail && (!qid || !r.mailId || r.mailId === qid)) { r.mail = "sent"; r.mailSentAt = Date.now(); }
-    localStorage.setItem(SK, JSON.stringify(a)); try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
+    write(SK, JSON.stringify(a)); try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
   };
   // raport usunięty z kolejki przed wysłaniem: okres znów otwarty
   // raport usunięty z kolejki przed wysłaniem: okres znów otwarty, termin wraca na ten sprzed wysłania.
@@ -520,7 +523,7 @@ window.OEST_PPM = {
           var a = mapy[m] || (mapy[m] = obj(localStorage.getItem(m)) || {});
           if (zmiany[k] === null) delete a[id]; else a[id] = zmiany[k];
         });
-        Object.keys(mapy).forEach(function (m) { localStorage.setItem(m, JSON.stringify(mapy[m])); });
+        Object.keys(mapy).forEach(function (m) { write(m, JSON.stringify(mapy[m])); });
       }
     });
   })();

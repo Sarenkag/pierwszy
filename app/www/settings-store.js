@@ -91,7 +91,7 @@
     function key(id){return 'oest.settings.v1.'+encodeURIComponent(id);}
     function get(){
       var who=identity(),s=read(key(who.id),null);
-      if(s){s.calendar=Object.assign({},defaults(who.id,who.a).calendar,s.calendar);s.ai=Object.assign({},defaults(who.id,who.a).ai,s.ai);/* starsze ustawienia bez słownika dostają listę startową */s.profile=Object.assign({privateEmail:'',language:s.appearance&&s.appearance.language==='en'?'en':'pl'},s.profile);validate(s,false);return copy(s);}
+      if(s){var d=defaults(who.id,who.a);['contactsLabel','mail','drive','calendar','sync','reports','inspection','appearance','ai'].forEach(function(g){s[g]=Object.assign({},d[g],s[g]);});/* starsze ustawienia bez słownika dostają listę startową */s.profile=Object.assign({privateEmail:'',language:s.appearance&&s.appearance.language==='en'?'en':'pl'},s.profile);validate(s,false);return copy(s);}
       s=defaults(who.id,who.a);
       var migrationOwner=read('oest.settings.legacyOwner',null);
       if(!migrationOwner || migrationOwner===who.id){
