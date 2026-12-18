@@ -10,7 +10,7 @@ const { wpisz, wybierz, ptaszek, wartosc, zdjecia, odpowiedzOkno, sesjaGoogle } 
 // Inspekcje idą po kilka naraz (OEST_RAPORT_NARAZ, domyślnie 3), każda w osobnym kontekście przeglądarki = osobne dane, jak dotąd.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict');
 const { chromium } = require('./przegladarka.cjs'), root = path.resolve(__dirname, '../www');
-const { inspections, tasks } = require('./ppm-lista.cjs'), { docxText, docxHighlighted, docxImages, pdfText, pdfPages, pdfImages, includesFlat } = require('./raport-tresc.cjs');
+const { inspections, tasks } = require('./ppm-lista.cjs'), { docxText, docxImages, pdfText, pdfPages, pdfImages, includesFlat } = require('./raport-tresc.cjs');
 const JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 const server = http.createServer((req, res) => {
   const p = path.resolve(root, '.' + decodeURIComponent(req.url.split('?')[0]));
@@ -74,7 +74,8 @@ const reading = (kind, i) => kind === 'hot' ? String(51.5 + i) : kind === 'cold'
         // treść: wszystkie pomiary w kolejności tabeli formularza firmy – w Wordzie i w PDF (PDF rysowany z tego samego formularza, 08/11/2026), podpis
         const W = '\n' + txt.word.join('\n') + '\n', P = '\n' + txt.pdf.join('\n') + '\n';
         for (const [nazwa, T] of [['Word', W], ['PDF', P]]) { let at = 0; for (const t of expectTemps) { const re = new RegExp('(^|[^0-9.,])' + t.value.replace(/\./g, '\\.') + '\\s*°\\s*C', 'g'); re.lastIndex = at; const m = re.exec(T), k = m ? m.index + m[1].length : -1; /* odczyt jako „2°C” w środku „grupy” ramki basic (Grzegorz 27/11/2026, zamiast tabeli QHS-031), w kolejności wylotów */ if (k < 0) { bad.push(id + ': ' + nazwa + ' nie zawiera pomiaru ' + t.name + ' (' + t.kind + ') = ' + t.value + ' w kolejności tabeli'); break; } at = k + t.value.length + 1; } }
-        for (const f of word) { const h = docxHighlighted(Buffer.from(f.data, 'base64')).filter(t => /^(20\d\d|January|February|March|April|May|June|July|August|September|October|November|December)$/.test(t)); const ok = h.length > 0 && h.every(t => t === '2026' || t === 'March') && h.includes('2026') && h.includes('March'); if (!ok) bad.push(id + ': Word – zaznaczone w tabeli lat/miesięcy: ' + (h.join(', ') || 'nic') + ', a data inspekcji to 15/03/2026 (ma być tylko 2026 i March)'); }
+        // data inspekcji z formularza (15/03/2026), nie dzisiejsza – w Wordzie i PDF; tabeli lat/miesięcy QHS-031 nie ma od 27/11/2026 (ramka basic + grupy), Grzegorz 18/12/2026 „Tak”
+        for (const [nazwa, T] of [['Word', W], ['PDF', P]]) if (!includesFlat(T, '15/03/2026')) bad.push(id + ': ' + nazwa + ' bez daty inspekcji 15/03/2026 (data z formularza, nie dzisiejsza)');
         if (!includesFlat(W, 'G. Sarna')) bad.push(id + ': Word bez podpisu inżyniera');
         if (!includesFlat(P, 'G. Sarna')) bad.push(id + ': PDF bez podpisu inżyniera');
         content.push(id + ' (' + expectTemps.length + ' pomiarów w Word i PDF)');
