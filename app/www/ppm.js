@@ -421,7 +421,7 @@ window.OEST_PPM = {
     var CL = P.zamknieta;
     if (patch === null) { if (CL(r)) P._done(t.id, r.period, false); delete a[t.id]; } // cofnięcie zakończenia: zlecenie znów otwarte
     else { var was = r; r = Object.assign({}, r, patch); if (!r.period) { var d = P.due(t); r.period = d ? iso(d) : ""; } r.day = r.day || today0(); r.at = patch.at || (was.s === "done" && r.s === "done" && was.at ? was.at : Date.now()); /* Gotowa: odświeżone liczniki nie zmieniają daty zakończenia */ a[t.id] = r;
-      if (CL(r)) P._done(t.id, r.period, true); else if (CL(was)) P._done(t.id, was.period, false); }
+      if (CL(r)) { P._done(t.id, r.period, true); delete r.cofniete; } else if (CL(was)) { P._done(t.id, was.period, false); r.cofniete = Date.now(); } } // cofniete: zdjęcie Gotowa wybrane tutaj – tylko to cofa Gotowa na innym urządzeniu
     LS.setItem(SK, JSON.stringify(a));
     if (patch !== null) P.setUnstarted(t, null); // każdy ustawiony etap kończy ręczne „Nie rozpoczęta”
     try { window.dispatchEvent(new CustomEvent("oest:ppm-stage")); } catch (e) {} // blad-ok: stage event is best-effort; the write already happened
@@ -521,6 +521,9 @@ window.OEST_PPM = {
           var i = k.indexOf("|"), m = "oest.ppm." + k.slice(0, i), id = k.slice(i + 1);
           if (MAPY.indexOf(m) < 0) return;
           var a = mapy[m] || (mapy[m] = obj(localStorage.getItem(m)) || {});
+          // Gotowa / w kolejce / wysłana na tym urządzeniu nie cofa się z Dysku (Grzegorz 18/12/2026): cofnąć może tylko jego wybór
+          // (r.cofniete z setStage). Rekord przyjęty bez zapisu: następna synchronizacja odeśle na Dysk stan z tego urządzenia
+          if (m === SK) { var L = a[id], R = zmiany[k]; if (alive(L) && P.zamknieta(L) && !P.zamknieta(R) && !(R && R.cofniete && R.cofniete > (L.at || 0))) return; }
           if (zmiany[k] === null) delete a[id]; else a[id] = zmiany[k];
         });
         Object.keys(mapy).forEach(function (m) { write(m, JSON.stringify(mapy[m])); });
