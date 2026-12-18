@@ -53,6 +53,19 @@
       // (openForm zakłada już nowy etap „W trakcie”, więc porównujemy termin, za który inspekcja była Gotowa)
       if (REC && d === undefined) { d = JSON.parse(JSON.stringify(REC.snap)); delete d.fin; delete d.finPeriod; }
       if (REC) recLost = d && d.lost > 0 ? d.lost : 0; // zdjęcia raportu, których nie było w module zdjęć (zapis awaryjny) // pierwsze otwarcie odzyskanej: dane z raportu (po „Wyczyść” szkic = null i zostaje pusty)
+      // pusty szkic, a w archiwum jest zapis z TEGO samego terminu (np. synchronizacja cofnęła Gotowa i formularz się wyczyścił, Grzegorz 18/12/2026):
+      // zapis wraca sam (z notatkami), bez znacznika Gotowa; kopia w archiwum zostaje
+      if (!REC && !(d && d.v === 1) && cur.ppm && PPM.stage && !PPM.closed(cur.ppm)) {
+        var sA = PPM.stage(cur.ppm), dA = PPM.due ? PPM.due(cur.ppm) : null, per = sA && sA.period || (dA ? NZ.dzienIso(dA) : ""), ak = per ? k + "@" + per : "";
+        if (ak) return kvGet(ak).then(function (a) {
+          if (my !== draftSeq || tok !== formSeq || cur.code !== code) return;
+          if (!(a && a.v === 1)) return draftReady(d, k, my, tok);
+          delete a.fin; delete a.finPeriod;
+          return Promise.all([kvSet(k, a), window.OESTNotatki ? OESTNotatki.move(ak, k) : null]).then(function () {
+            if (my === draftSeq && tok === formSeq && cur.code === code) draftReady(a, k, my, tok);
+          }, function () { if (my === draftSeq && tok === formSeq && cur.code === code) draftReady(a, k, my, tok); });
+        }, function () { if (my === draftSeq && tok === formSeq && cur.code === code) draftReady(d, k, my, tok); });
+      }
       if (!REC && d && d.v === 1 && d.fin && cur.ppm && d.finPeriod) { var sNow = PPM.stage(cur.ppm); if (!sNow || (sNow.period && sNow.period !== d.finPeriod)) {
         // nowy termin = pusty formularz; poprzednia inspekcja i jej notatki idą do archiwum (nic nie ginie, 04/11).
         // Stary szkic kasujemy dopiero po udanym przeniesieniu; błąd = komunikat, szkic zostaje i następne otwarcie ponowi archiwizację
