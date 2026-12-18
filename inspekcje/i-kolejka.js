@@ -229,12 +229,12 @@
     }).then(function () {
       // po „Wyślij” inspekcji z listy PPM (Grzegorz 05/12/2026, każda inspekcja): wybór Vantify / Gotowa / tylko wyślij (inspekcje/vantify-klocek.js);
       // okienko kroków znika, stan maila jest w nagłówku wyboru
-      var it0 = lastIt, po = !fail && !finish && !fix && !REC && it0 && from.mode === "one" && from.ppm;
+      var it0 = lastIt, po = !fail && !finish && !REC && it0 && from.mode === "one" && from.ppm; // także po Gotowa: Gotowa to tylko znacznik, zamknięcie Vantify ma być dostępne (Grzegorz 18/12/2026)
       if (po || !K.zakonczone()) K.zamknij(); // nic do zrobienia (np. anulowane pytanie o rozmiar): okienko znika
       queueing = false; K = null; b.disabled = false; updateFormHint();
       if (fail) $("formHint").textContent = fail; // błąd ma zostać widoczny, nie nadpisany zwykłą podpowiedzią
       else if (lastMailHint) $("formHint").textContent = lastMailHint; // po „Wyślij”: prawdziwy stan raportu (kolejka / Wi‑Fi / wysłany)
-      if (po) OESTVantifyKlocek.poWyslaniu(it0, mailState(it0), function () { $("finishIns").click(); }, reportDate()).then(function (t) { if (t) $("formHint").textContent = t; });
+      if (po) OESTVantifyKlocek.poWyslaniu(it0, mailState(it0), function () { if (!(from.ppm && PPM.closed && PPM.closed(from.ppm))) $("finishIns").click(); }, reportDate()).then(function (t) { if (t) $("formHint").textContent = t; });
     });
   }
   // „✓ Zakończ inspekcję” (Grzegorz 04/11 10:00): TYLKO znacznik dla Grzegorza „gotowe, nie muszę tu zaglądać”.
