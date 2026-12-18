@@ -70,8 +70,10 @@ jobs:
           working-directory: app
           # Test instrumentowany musi iść w tym samym bloku co emulator: po wyjściu z tej akcji emulator jest już
           # wyłączony („No connected devices!”, każdy przebieg od 16/12/2026 czerwony – Grzegorz 18/12/2026: „No 1, 2, 3 na pewno”).
+          # Tylko testy apki (:app): ogólne connectedAndroidTest bierze też moduły wtyczek Capacitor, a capacitor-cordova-android-plugins
+          # pada tam na checkDebugAndroidTestDuplicateClasses (18/12/2026), choć test apki przechodzi.
           # Jedna linia: akcja uruchamia każdą linię osobno, więc „cd” nie przeszedłby do następnej.
-          script: bash scripts/pdf-z-worda-emulator.sh && cd android && ./gradlew --no-daemon connectedAndroidTest
+          script: bash scripts/pdf-z-worda-emulator.sh && cd android && ./gradlew --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
