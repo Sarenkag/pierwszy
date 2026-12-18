@@ -68,10 +68,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           working-directory: app
-          script: bash scripts/pdf-z-worda-emulator.sh
-      - name: Test instrumentowany na emulatorze
-        working-directory: app/android
-        run: ./gradlew --no-daemon connectedAndroidTest
+          # Test instrumentowany musi iść w tym samym bloku co emulator: po wyjściu z tej akcji emulator jest już
+          # wyłączony („No connected devices!”, każdy przebieg od 16/12/2026 czerwony – Grzegorz 18/12/2026: „No 1, 2, 3 na pewno”).
+          # Jedna linia: akcja uruchamia każdą linię osobno, więc „cd” nie przeszedłby do następnej.
+          script: bash scripts/pdf-z-worda-emulator.sh && cd android && ./gradlew --no-daemon connectedAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
