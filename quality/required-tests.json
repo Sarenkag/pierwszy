@@ -178,6 +178,9 @@
       "file": "app/tests/nap098.test.cjs"
     },
     {
+      "file": "app/tests/prz01.test.cjs"
+    },
+    {
       "file": "app/tests/puste-catch.test.cjs"
     },
     {
