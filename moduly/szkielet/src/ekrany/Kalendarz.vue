@@ -11,7 +11,7 @@
       <div class="oest-kal">
         <small v-for="(n, i) in d.tydzien" :key="i">{{ n }}</small>
         <div v-for="x in d.kratki" :key="x.k" class="oest-cdk">
-        <ion-button class="oest-cd" fill="clear" :data-cd="x.k" :data-ot="x.inny || undefined" :data-sh="x.praca || undefined" :data-td="x.dzis || undefined" :data-on="x.wybrany || undefined" @click="P.kalDzien(x.k)">{{ x.d }}</ion-button>
+        <ion-button class="oest-cd" fill="clear" :data-cd="x.k" :data-ot="x.inny || undefined" :data-sh="x.praca || undefined" :data-td="x.dzis || undefined" :data-on="x.wybrany || undefined" :aria-pressed="!!x.wybrany" :aria-label="opisDnia(x)" @click="P.kalDzien(x.k)">{{ x.d }}</ion-button>
         <ion-badge v-if="x.n" :data-plan="x.plan || undefined" :data-ot="x.inny || undefined" aria-hidden="true">{{ x.n }}</ion-badge>
       </div>
       </div>
@@ -41,6 +41,14 @@ import { okno } from './glowny/okna.js';
 import { wybierz, przytrzymaj } from '../czesci/listaInspekcji.js';
 const props = defineProps({ T: Function, wersja: Number });
 const inny = (pl, en) => (props.T(pl, en) === en ? pl : en); // napis legendy w drugim języku (niewidoczny, trzyma miejsce)
+function opisDnia(x) {
+  const czesci = [String(x.d)];
+  if (x.inny) czesci.push(props.T('inny miesiąc', 'other month'));
+  if (x.dzis) czesci.push(props.T('dziś', 'today'));
+  if (x.praca) czesci.push(props.T('zmiana', 'shift'));
+  if (x.n) czesci.push(props.T('zlecenia: ', 'jobs: ') + x.n + (x.plan ? props.T(' (planowane)', ' (planned)') : ''));
+  return czesci.join(', ');
+}
 const P = window.OESTPpmUI;
 const n = ref(0), odswiez = () => { n.value++; };
 const d = computed(() => (props.wersja, n.value, P.kalDane()));
