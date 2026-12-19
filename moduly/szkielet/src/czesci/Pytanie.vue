@@ -21,16 +21,16 @@
     </ion-item>
     <ion-item lines="full">
       <ion-grid class="ion-no-padding" data-ui="pytanie-przyciski"><ion-row class="ion-justify-content-evenly ion-align-items-center">
-        <ion-buttons v-if="p.przyciski.length" data-ui="odpowiedzi" :aria-label="p.etykieta">
+        <ion-buttons v-if="p.przyciski.length" role="group" data-ui="odpowiedzi" :aria-label="p.etykieta">
           <ion-button v-for="b in p.przyciski" :key="b.stan" size="small" :fill="p.stan === b.stan ? 'solid' : 'clear'" :color="p.stan === b.stan ? KOLOR_ODPOWIEDZI[b.klasa] : 'medium'"
             :aria-label="b.etykieta || b.tekst" :aria-pressed="p.stan === b.stan" @click="emit('odpowiedz', b.stan)"><ion-icon slot="icon-only" :icon="IKONA_ODPOWIEDZI[b.klasa]" aria-hidden="true"></ion-icon></ion-button>
         </ion-buttons>
         <AparatPunktu :data-punkt="p.i" :liczba="p.zdjecia.length" :tytul="p.tekst" v-model:przeglad="przeglad" :T="T" />
-        <ion-button data-ui="kwadrat" fill="outline" :color="widacNotatke && !tekst ? 'primary' : undefined" :data-dodane="tekst ? '' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst" :aria-expanded="widacNotatke" @click="notatka">
+        <ion-button data-ui="kwadrat" fill="outline" :color="widacNotatke && !tekst ? 'primary' : undefined" :data-dodane="tekst ? '' : undefined" :aria-label="T('Notatka: ', 'Note: ') + p.tekst + (tekst ? T(' – dodana', ' – added') : '')" :aria-expanded="widacNotatke" @click="notatka">
           <ion-icon slot="icon-only" :icon="documentText" aria-hidden="true"></ion-icon>
         </ion-button>
         <ion-button data-ui="kwadrat" fill="outline" :data-dodane="p.zdjecia.length ? '' : undefined"
-          :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="podglad">
+          :aria-label="T('Podgląd zdjęć: ', 'Photo preview: ') + p.tekst + ' (' + p.zdjecia.length + ')'" :aria-expanded="!!(przeglad && p.zdjecia.length)" @click="podglad">
           <ion-icon slot="icon-only" :icon="images" aria-hidden="true"></ion-icon>
         </ion-button>
       </ion-row></ion-grid>
