@@ -4,7 +4,7 @@
   <div id="rxAudio">
     <template v-for="a in lista" :key="a.id">
       <div class="oest-rx-voice">
-        <ion-button class="oest-rx-play" fill="outline" :data-id="a.id" :aria-label="T('Odtwórz nagranie', 'Play recording')" @click="graj(a)"><ion-icon slot="icon-only" :icon="gra === a.id ? stop : play"></ion-icon></ion-button>
+        <ion-button class="oest-rx-play" fill="outline" :data-id="a.id" :aria-label="gra === a.id ? T('Zatrzymaj nagranie', 'Stop recording playback') : T('Odtwórz nagranie', 'Play recording')" @click="graj(a)"><ion-icon slot="icon-only" :icon="gra === a.id ? stop : play"></ion-icon></ion-button>
         <span class="oest-rx-odstep"></span>
         <template v-if="edycja">
           <ion-button class="oest-rx-tx" fill="outline" data-rx="transcribe" :data-id="a.id" @click="A.akcja('transcribe', { id: a.id })">{{ a.przycisk }}</ion-button>

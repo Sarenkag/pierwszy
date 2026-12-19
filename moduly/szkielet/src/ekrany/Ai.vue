@@ -49,7 +49,7 @@
           <h3>{{ g.pl }} → {{ g.en }}</h3>
           <p v-if="g.note">{{ g.note }}</p>
         </ion-label>
-        <ion-button slot="end" fill="clear" @click.stop="usunPojecie(i)">✕</ion-button>
+        <ion-button slot="end" fill="clear" :aria-label="T('Usuń pojęcie: ', 'Delete term: ') + g.pl" @click.stop="usunPojecie(i)">✕</ion-button>
       </ion-item>
       <ion-item>
         <ion-input :label="T('Termin po polsku', 'Polish term')" label-placement="stacked" :value="nowe.pl" @ionInput="nowe.pl = $event.detail.value"></ion-input>
