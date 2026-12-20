@@ -51,7 +51,7 @@
     return {
       telefon: Object.assign(pasek(st.phoneBytes, s.phoneLimitMB * MB), { tytul: w.OESTT('Telefon (folder OEST w apce)', 'Phone (OEST folder in the app)'),
         tekst: mb(st.phoneBytes) + w.OESTT(' z ', ' of ') + mb(s.phoneLimitMB * MB) + ' · ' + st.phoneCount + w.OESTT(' zdjęć · czeka na wysłanie: ', ' photos · waiting to upload: ') + st.pending + ' (' + mb(st.pendingBytes) + ')' }),
-      dysk: Object.assign(pasek(st.driveBytes, s.driveLimitMB * MB), { tytul: 'Google Drive („' + s.rootName + '”)',
+      dysk: Object.assign(pasek(st.driveBytes, s.driveLimitMB * MB), { tytul: 'Google Drive („' + s.rootPath + '”)',
         tekst: mb(st.driveBytes) + w.OESTT(' z ', ' of ') + mb(s.driveLimitMB * MB) + ' · ' + st.driveCount + w.OESTT(' zdjęć · ostatnia synchronizacja: ', ' photos · last sync: ') + last }),
       zajety: Z.busy(), komunikat: msg, szukaj: query,
       ustawienia: { preset: s.preset, phoneLimitMB: s.phoneLimitMB, warnMB: s.warnMB, driveLimitMB: s.driveLimitMB, wifiOnly: !!s.wifiOnly },

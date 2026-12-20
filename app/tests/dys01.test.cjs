@@ -236,3 +236,59 @@ test('przesun: złe id kończy się błędem FILE_ID przed jakimkolwiek żądani
   for(const [i,f,t] of zle)await assert.rejects(()=>a.g.przesun(i,f,t),e=>e instanceof Error&&e.message==='FILE_ID');
   assert.equal(a.calls.length,0);
 });
+
+// dys05: zdjęcia po synchronizacji leżą pod „Smart Managed Solutions/OEST App/Zdjęcia" (ścieżka z moduly/dysk),
+// stare rootId i rootName z ustawień nie są używane, a druga synchronizacja nie pyta o folder główny ponownie.
+const Zdjecia=require('../../moduly/zdjecia/zdjecia.js');
+const MB=1024*1024;
+
+function fakeStore(ustawienia){
+  const rows=new Map(); let saved=Object.assign({},ustawienia),n=0; const clock={t:Date.UTC(2026,10,1,10)};
+  const deps={
+    db:{all:async()=>[...rows.values()].map(x=>({...x})),get:async id=>rows.has(id)?{...rows.get(id)}:undefined,put:async r=>{rows.set(r.id,{...r});},del:async id=>{rows.delete(id);}},
+    settings:{load:()=>saved,save:s=>{saved=s;}},
+    compress:async file=>({blob:{size:file.size,type:'image/jpeg'},width:10,height:10}),
+    wifi:()=>true,now:()=>(clock.t+=1000),id:()=>'p'+(++n)
+  };
+  return {store:Zdjecia.createStore(deps),rows,getSettings:()=>saved};
+}
+function dyskZdjec(){
+  const d=fakeDrive();
+  d.upload=async(parent,nazwa)=>({id:d.dodaj(nazwa,parent).id});
+  d.remove=async id=>{delete d.rzeczy[id];};
+  return d;
+}
+
+test('dys05: zdjęcie po synchronizacji leży pod Smart Managed Solutions / OEST App / Zdjęcia / miesiąc / dzień / kategoria',async()=>{
+  const {store,rows,getSettings}=fakeStore();
+  await store.save({size:MB},{category:'Flushing',code:'TB',when:new Date(2026,10,8,9,0)});
+  const d=dyskZdjec();
+  assert.strictEqual((await store.sync(d)).sent,1);
+  const r=[...rows.values()][0];
+  assert.deepStrictEqual(r.folder,['2026-11','08','Flushing']);
+  assert.equal(d.rzeczy[r.driveId].parent,sciezkaDo(d.rzeczy,'Smart Managed Solutions','OEST App','Zdjęcia',...r.folder));
+  assert.ok(getSettings().rootId,'id folderu Zdjęcia zapisane w ustawieniach');
+});
+
+test('dys05: ustawienia ze starym rootId i rootName (bez rootPath) nie używają starego id',async()=>{
+  const {store,rows,getSettings}=fakeStore({rootId:'staryFolder',rootName:'OEST Zdjęcia'});
+  await store.save({size:MB},{category:'Flushing',code:'TB',when:new Date(2026,10,8,9,0)});
+  const d=dyskZdjec();
+  assert.strictEqual((await store.sync(d)).sent,1);
+  const r=[...rows.values()][0];
+  assert.equal(d.rzeczy[r.driveId].parent,sciezkaDo(d.rzeczy,'Smart Managed Solutions','OEST App','Zdjęcia',...r.folder),'zdjęcie pod nową ścieżką, nie pod starym folderem');
+  assert.ok(getSettings().rootId&&getSettings().rootId!=='staryFolder','zapisano nowe id folderu głównego');
+  assert.equal('rootName' in getSettings(),false,'dawne rootName znika z ustawień przy odczycie');
+});
+
+test('dys05: druga synchronizacja z zapisanym id nie pyta o folder główny ponownie',async()=>{
+  const {store}=fakeStore();
+  await store.save({size:MB},{category:'ATS',code:'ATS-1',when:new Date(2026,10,8,9,0)});
+  const d=dyskZdjec();
+  await store.sync(d);
+  const ens=d.ensureFolder; let pytan=0;
+  d.ensureFolder=(nazwa,parent)=>{if(nazwa==='Smart Managed Solutions')pytan++;return ens(nazwa,parent);};
+  await store.save({size:MB},{category:'ATS',code:'ATS-2',when:new Date(2026,10,8,10,0)});
+  assert.strictEqual((await store.sync(d)).sent,1);
+  assert.strictEqual(pytan,0,'folder główny zapamiętany w ustawieniach');
+});

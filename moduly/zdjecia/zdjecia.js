@@ -32,7 +32,7 @@
     wysoka: { max: 3000, q: 0.85, pl: 'Wysoka (do 3000 px, ok. 1,5 MB)', en: 'High (up to 3000 px, about 1.5 MB)' },
     oryginal: { max: 0, q: 0.92, pl: 'Oryginał (pełna rozdzielczość, ok. 3 MB)', en: 'Original (full resolution, about 3 MB)' }
   };
-  var DEFAULTS = { preset: 'standard', phoneLimitMB: 200, warnMB: 100, driveLimitMB: 5120, wifiOnly: true, rootName: 'OEST Zdjęcia', general: 'srednie' }; // i18n-ok: nazwa folderu na Dysku (stała, nie tekst ekranu)
+  var DEFAULTS = { preset: 'standard', phoneLimitMB: 200, warnMB: 100, driveLimitMB: 5120, wifiOnly: true, general: 'srednie' };
 
   function cleanSettings(s) {
     var out = Object.assign({}, DEFAULTS, s || {});
@@ -43,15 +43,19 @@
     out.wifiOnly = out.wifiOnly !== false;
     delete out.stamp; // bez daty na zdjęciu (Grzegorz 25.11.2026: „Daty ma nie być wcale”) – dawne ustawienie znika przy odczycie
     if (!GENERAL.some(function (g) { return g.v === out.general; })) out.general = DEFAULTS.general;
-    out.rootName = typeof out.rootName === 'string' && out.rootName.trim() ? out.rootName.trim().slice(0, 100) : DEFAULTS.rootName;
+    delete out.rootName; // dawne ustawienie znika przy odczycie: nazwa folderu na Dysku pochodzi ze ścieżki OESTDysk
+    var sciezka = DYSK.sciezka('zdjecia').join('/'); // zdjęcia pod „Smart Managed Solutions / OEST App / Zdjęcia" (moduly/dysk)
+    if (out.rootPath !== sciezka) out.rootId = ''; // stare id folderu waży tylko przy tej samej ścieżce, dla której powstało
+    out.rootPath = sciezka;
     return out;
   }
   function clampInt(v, min, max, def) { v = Math.round(Number(v)); return Number.isFinite(v) && v >= min && v <= max ? v : def; }
   var NZ = root.OESTNarzedzia || (typeof require === 'function' && require('../narzedzia/narzedzia.js')), pad = NZ.pad;
+  var DYSK = root.OESTDysk || (typeof require === 'function' && require('../dysk/dysk.js')); // ścieżki folderów OEST na Dysku
   // nazwy plików bezpieczne dla Androida i Dysku: bez / \ : * ? " < > | i znaków sterujących
   function safe(s) { return NZ.nazwaPliku(s, 80); }
 
-  /* Folder i nazwa z kontekstu: OEST Zdjęcia / 2026-11 / 01 / Isolators / TB-L13 ISO-027 171405.jpg */
+  /* Folder i nazwa z kontekstu: Smart Managed Solutions / OEST App / Zdjęcia / 2026-11 / 01 / Isolators / TB-L13 ISO-027 171405.jpg */
   function place(meta, when) {
     var d = when instanceof Date && !isNaN(when) ? when : new Date();
     var month = d.getFullYear() + '-' + pad(d.getMonth() + 1), day = pad(d.getDate());
@@ -272,9 +276,9 @@
           catch (e) { if (/404/.test(String(e && e.message))) orphanRetry.splice(o--, 1); else orphanError = orphanError || e; }
         }
         await enforce(drive); // najpierw zaległe sprzątanie Dysku, żeby pełny Dysk nie blokował wysyłki
-        // foldery na Dysku: moduly/narzedzia (folderyDysku – to samo dla raportów); folder główny zapamiętany w ustawieniach
+        // foldery na Dysku: ścieżka z moduly/dysk (OESTDysk.folder), folderyDysku z moduly/narzedzia (to samo dla raportów); id zapamiętane w ustawieniach
         var folderId = NZ.folderyDysku(drive, {
-          id: async function () { if (!s.rootId) s = setSettings({ rootId: (await drive.ensureFolder(s.rootName, '')).id }); return s.rootId; },
+          id: async function () { if (!s.rootId) { var id = await DYSK.folder(drive, 'zdjecia'); s = setSettings({ rootId: id, rootPath: s.rootPath }); } return s.rootId; },
           zapomnij: function () { s = setSettings({ rootId: '' }); }
         });
         var all = (await mine()).filter(function (r) { return r.blob && !r.driveId; })
@@ -487,7 +491,7 @@
     S.dokument('zdjecia-ustawienia', {
       czytaj: function () { try { return JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { return {}; } }, // blad-ok: unreadable settings fall back to the defaults
       zmien: function (fn) { var o; try { o = JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } store.setSettings(fn(o)); }, // blad-ok: unreadable settings fall back to the defaults
-      pomin: ['rootId', 'lastSync']
+      pomin: ['rootId', 'rootPath', 'lastSync']
     });
   }
   function createBrowser(win) {
