@@ -27,7 +27,8 @@
       var what={drive:root.OESTT('Dysku Google','Google Drive'),gmail:root.OESTT('Gmaila','Gmail'),contacts:root.OESTT('kontaktów Google','Google Contacts')}[kind]||'Google';
       if(why==='offline')return P.ask({title:root.OESTT('Brak internetu','No internet'),text:root.OESTT('Telefon nie ma teraz połączenia z internetem. Włącz Wi‑Fi albo dane i spróbuj ponownie.','The phone has no internet connection right now. Turn on Wi‑Fi or mobile data and try again.'),ok:root.OESTT('Spróbuj ponownie','Try again')});
       return P.ask({title:root.OESTT('Połączenie wygasło','Connection expired'),text:root.OESTT('Pozwolenie dla '+what+' wygasło. Połączyć ponownie? Potem operacja dokończy się sama.','Permission for '+what+' has expired. Reconnect? The operation will then finish by itself.'),ok:root.OESTT('Połącz ponownie','Reconnect')});
-    },online:function(){return root.OESTNarzedzia.online();},store:{ // sesja przeżywa przejście między ekranami apki (inspekcje ↔ lista), ginie po zamknięciu apki
+    },online:function(){return root.OESTNarzedzia.online();},przeniesStare:function(dysk){return root.OESTDysk.przenies(dysk);}, // dys09: stare foldery z katalogu głównego przenoszą się raz na sesję, zanim apka zapisze cokolwiek w nowym miejscu (moduly/dysk)
+    store:{ // sesja przeżywa przejście między ekranami apki (inspekcje ↔ lista), ginie po zamknięciu apki
       get:function(){try{return JSON.parse(root.sessionStorage.getItem('oest.gsess')||'{}');}catch(_){return {};}},
       set:function(v){try{root.sessionStorage.setItem('oest.gsess',JSON.stringify(v));}catch(_){}/* blad-ok: private mode storage, session stays in memory */}
     }});
@@ -135,7 +136,6 @@
     }
     async function folders(){var out=[],page='';do{var p=new URLSearchParams({q:"mimeType='application/vnd.google-apps.folder' and trashed=false",fields:'files(id,name),nextPageToken',pageSize:'100'});if(page)p.set('pageToken',page);var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+p);out=out.concat(r.files||[]);page=r.nextPageToken||'';}while(page);return out;}
     async function folder(id){if(!/^[\w-]+$/.test(id))throw Error('FOLDER_ID');var r=await request('drive','https://www.googleapis.com/drive/v3/files/'+id+'?fields=id,name,mimeType,trashed,capabilities(canAddChildren)');if(r.mimeType!=='application/vnd.google-apps.folder'||!r.capabilities||!r.capabilities.canAddChildren)throw Error('FOLDER_WRITE');return r;}
-    async function createFolder(name){if(!name||name.length>150)throw Error('FOLDER_NAME');return request('drive','https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,mimeType:'application/vnd.google-apps.folder'})});}
     async function backup(folderId,backup){
       await folder(folderId);
       var boundary='oest_'+Date.now(),meta={name:'OEST-settings-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',parents:[folderId]};
@@ -143,12 +143,25 @@
       return request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body});
     }
     /* Moduł zdjęć: foldery i pliki tworzone przez apkę (zakres drive.file widzi tylko je). */
-    async function ensureFolder(name,parentId){
+    async function zalozFolder(name,parentId){
       if(!name||name.length>150)throw Error('FOLDER_NAME');if(parentId&&!/^[\w-]+$/.test(parentId))throw Error('FOLDER_ID');
       var q="mimeType='application/vnd.google-apps.folder' and trashed=false and name='"+name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and '"+(parentId||'root')+"' in parents";
       var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:q,fields:'files(id,name)',orderBy:'createdTime',pageSize:'1'}));
       if(r.files&&r.files[0])return r.files[0];
       return request('drive','https://www.googleapis.com/drive/v3/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,mimeType:'application/vnd.google-apps.folder',parents:[parentId||'root']})});
+    }
+    // Stare foldery z katalogu głównego (moduly/dysk) przenoszą się raz na konto i sesję apki, zanim cokolwiek zapisze w nowym
+    // miejscu: jeden Promise wspólny dla wszystkich wywołań, błąd go kasuje – wywołanie widzi błąd, następne przenosi resztę.
+    // Dysk dostaje zalozFolder, bo publiczne ensureFolder czekałoby na własne przeniesienie.
+    var przeniesienia={};
+    function przeniesRaz(){
+      var email=accountEmail();
+      if(!przeniesienia[email])przeniesienia[email]=Promise.resolve(opts.przeniesStare({listFiles:listFiles,ensureFolder:zalozFolder,przesun:przesun,doKosza:doKosza})).catch(function(e){delete przeniesienia[email];throw e;});
+      return przeniesienia[email];
+    }
+    async function ensureFolder(name,parentId){
+      if(!parentId&&opts.przeniesStare)await przeniesRaz();
+      return zalozFolder(name,parentId);
     }
     /* props (opcjonalnie): appProperties pliku, np. { oestPhoto: id zdjęcia } – po przerwanej wysyłce findFile znajduje ten sam plik */
     function cleanProps(props){var out=null;Object.keys(props||{}).forEach(function(k){var v=String(props[k]);if(!/^[\w-]{1,60}$/.test(k)||!/^[\w-]{1,100}$/.test(v))throw Error('FILE_PROPS');(out=out||{})[k]=v;});return out;}
@@ -226,7 +239,7 @@
       try{return await request('gmail','https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:raw}),timeout:wait});}
       catch(e){if(e.name==='AbortError'||e instanceof TypeError)throw Error('EMAIL_RESULT_UNCERTAIN');throw e;}
     }
-    return {background:background,foreground:foreground,connect:connect,connected:connected,ready:ready,disconnect:disconnect,labels:labels,contacts:contacts,folders:folders,folder:folder,createFolder:createFolder,ensureFolder:ensureFolder,uploadFile:uploadFile,removeFile:removeFile,findFile:findFile,updateFile:updateFile,listFiles:listFiles,przesun:przesun,doKosza:doKosza,downloadFile:downloadFile,backup:backup,testMail:testMail,sendMail:sendMail,buildMime:buildMime};
+    return {background:background,foreground:foreground,connect:connect,connected:connected,ready:ready,disconnect:disconnect,labels:labels,contacts:contacts,folders:folders,folder:folder,ensureFolder:ensureFolder,uploadFile:uploadFile,removeFile:removeFile,findFile:findFile,updateFile:updateFile,listFiles:listFiles,przesun:przesun,doKosza:doKosza,downloadFile:downloadFile,backup:backup,testMail:testMail,sendMail:sendMail,buildMime:buildMime};
   }
   return {createGoogle:createGoogle};
 });

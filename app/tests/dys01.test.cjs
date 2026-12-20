@@ -292,3 +292,130 @@ test('dys05: druga synchronizacja z zapisanym id nie pyta o folder główny pono
   assert.strictEqual((await store.sync(d)).sent,1);
   assert.strictEqual(pytan,0,'folder główny zapamiętany w ustawieniach');
 });
+
+// dys09: przed pierwszym zapisem w nowe miejsce apka sama przenosi stare foldery – prawdziwe createGoogle z opts.przeniesStare
+// podpiętym do prawdziwego Dysk.przenies, fake fetch na małym Dysku w pamięci (zapytania q jak na Drive).
+function dyskWWW(){
+  const rekordy=new Map();let n=0;
+  function dodaj(nazwa,parent,mimeType){const r={id:'w'+(++n),name:nazwa,parent,trashed:false,mimeType:mimeType||'application/pdf'};rekordy.set(r.id,r);return r;}
+  function dzieci(parentId){return [...rekordy.values()].filter(r=>r.parent===(parentId||'root')&&!r.trashed);}
+  function pasuje(q,r){
+    if(q.includes('trashed=false')&&r.trashed)return false;
+    const rodzic=q.match(/'([^']+)' in parents/);
+    if(rodzic&&rodzic[1]!==r.parent)return false;
+    const nazwa=q.match(/name='([^']*)'/);
+    if(nazwa&&nazwa[1]!==r.name)return false;
+    if(q.includes("mimeType='"+FOLDER_MIME+"'")&&r.mimeType!==FOLDER_MIME)return false;
+    return true;
+  }
+  return {rekordy,dodaj,dzieci,pasuje};
+}
+function fetchWWW(d,liczby){
+  const odpowiedz=(ok,status,dane)=>Promise.resolve({ok:ok,status:status,json:()=>Promise.resolve(dane)});
+  return function(url,o){
+    const u=new URL(url),metoda=(o&&o.method)||'GET';
+    if(u.pathname==='/drive/v3/files'&&metoda==='GET'){
+      const q=u.searchParams.get('q')||'';
+      return odpowiedz(true,200,{files:[...d.rekordy.values()].filter(r=>d.pasuje(q,r)).map(r=>({id:r.id,name:r.name,mimeType:r.mimeType,parents:[r.parent]}))});
+    }
+    if(u.pathname==='/drive/v3/files'&&metoda==='POST'){
+      const m=JSON.parse(o.body),r=d.dodaj(m.name,m.parents[0],m.mimeType);
+      return odpowiedz(true,200,{id:r.id,name:r.name});
+    }
+    const jedno=u.pathname.match(/^\/drive\/v3\/files\/([\w-]+)$/);
+    if(jedno&&metoda==='PATCH'){
+      const r=d.rekordy.get(jedno[1]);
+      if(!r)return odpowiedz(false,404,{error:{message:'not found'}});
+      liczby.patch++;
+      if(liczby.awaria)return odpowiedz(false,500,{error:{message:'500 test'}});
+      const b=JSON.parse(o.body||'{}');
+      if(u.searchParams.has('addParents')){r.parent=u.searchParams.get('addParents');if(b.name)r.name=b.name;}
+      if(b.trashed)r.trashed=true;
+      return odpowiedz(true,200,{id:r.id,name:r.name,parents:[r.parent]});
+    }
+    return odpowiedz(false,404,{error:{message:'nieznane żądanie: '+metoda+' '+u.pathname}});
+  };
+}
+function googleWWW(d,liczby){
+  return createGoogle({account:()=>({email:'oest@example.com'}),login:async()=>({email:'oest@example.com',token:'t1'}),
+    fetch:fetchWWW(d,liczby),przeniesStare:function(pluginsDysku){liczby.przeniesien++;return Dysk.przenies(pluginsDysku);}});
+}
+function podOestApp(d,folderId){return d.dzieci(folderId).find(r=>r.name==='OEST App');}
+
+test('dys09: dwa ensureFolder naraz startują jedno przeniesienie i folder wraca po przeniesieniu',async()=>{
+  const d=dyskWWW();
+  const raporty=d.dodaj('OEST Raporty','root',FOLDER_MIME);
+  d.dodaj('Tower A',raporty.id,FOLDER_MIME);
+  d.dodaj('OEST Zdjęcia','root',FOLDER_MIME);
+  d.dodaj('OEST Backup','root',FOLDER_MIME);
+  const liczby={patch:0,przeniesien:0,awaria:false};
+  const g=googleWWW(d,liczby);
+  await g.connect('drive');
+  const [a,b]=await Promise.all([g.ensureFolder('Smart Managed Solutions',''),g.ensureFolder('Smart Managed Solutions','')]);
+  assert.equal(liczby.przeniesien,1,'jedno przeniesienie dla obu wywołań');
+  assert.equal(a.name,'Smart Managed Solutions');
+  assert.equal(b.id,a.id);
+  assert.deepEqual(d.dzieci('root').map(r=>r.name),['Smart Managed Solutions']);
+  const apka=podOestApp(d,a.id);
+  assert.ok(apka,'OEST App istnieje już w momencie zwrócenia folderu');
+  assert.deepEqual(d.dzieci(apka.id).map(r=>r.name).sort(),['Backup','Inspekcje','Zdjęcia']);
+  assert.equal(d.rekordy.get(raporty.id).name,'Inspekcje');
+  assert.equal(d.rekordy.get(raporty.id).parent,apka.id);
+});
+
+test('dys09: urządzenie, które przychodzi drugie, znajduje wszystko przeniesione i nie wysyła PATCH',async()=>{
+  const d=dyskWWW();
+  d.dodaj('OEST Raporty','root',FOLDER_MIME);
+  d.dodaj('OEST Zdjęcia','root',FOLDER_MIME);
+  const g=googleWWW(d,{patch:0,przeniesien:0,awaria:false});
+  await g.connect('drive');
+  await g.ensureFolder('Smart Managed Solutions','');
+  const liczby2={patch:0,przeniesien:0,awaria:false};
+  const g2=googleWWW(d,liczby2);
+  await g2.connect('drive');
+  const f=await g2.ensureFolder('Smart Managed Solutions','');
+  assert.equal(liczby2.patch,0,'drugie urządzenie nie przenosi nic');
+  assert.equal(liczby2.przeniesien,1,'własne przeniesienie w sesji drugiego urządzenia');
+  assert.equal(f.name,'Smart Managed Solutions');
+  assert.deepEqual(d.dzieci('root').map(r=>r.name),['Smart Managed Solutions']);
+  assert.deepEqual(d.dzieci(podOestApp(d,f.id).id).map(r=>r.name).sort(),['Inspekcje','Zdjęcia']);
+});
+
+test('dys09: nieudane przeniesienie odrzuca wywołanie, a następne ensureFolder próbuje jeszcze raz',async()=>{
+  const d=dyskWWW();
+  d.dodaj('OEST Raporty','root',FOLDER_MIME);
+  d.dodaj('OEST Zdjęcia','root',FOLDER_MIME);
+  const liczby={patch:0,przeniesien:0,awaria:true};
+  const g=googleWWW(d,liczby);
+  await g.connect('drive');
+  await assert.rejects(()=>g.ensureFolder('Smart Managed Solutions',''),e=>e instanceof Error&&/GOOGLE_HTTP_500/.test(e.message));
+  assert.equal(liczby.przeniesien,1);
+  assert.deepEqual(d.dzieci('root').map(r=>r.name).sort(),['OEST Raporty','OEST Zdjęcia','Smart Managed Solutions'],'po błędzie stare foldery wciąż w katalogu głównym');
+  liczby.awaria=false;
+  const f=await g.ensureFolder('Smart Managed Solutions','');
+  assert.equal(liczby.przeniesien,2,'następne wywołanie przenosi resztę');
+  assert.equal(f.name,'Smart Managed Solutions');
+  assert.deepEqual(d.dzieci('root').map(r=>r.name),['Smart Managed Solutions']);
+  assert.deepEqual(d.dzieci(podOestApp(d,f.id).id).map(r=>r.name).sort(),['Inspekcje','Zdjęcia']);
+});
+
+test('dys09: stare nazwy folderów mieszkają tylko w moduly/dysk/dysk.js',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const korzen=path.join(__dirname,'..','..');
+  const stare=['OEST Raporty','OEST Zdjęcia','OEST – dane','OEST Backup'];
+  const znalezione=new Set();
+  function zbieraj(katalog,pominiety){
+    for(const wpis of fs.readdirSync(katalog,{withFileTypes:true})){
+      const sciezka=path.join(katalog,wpis.name);
+      if(wpis.isDirectory()){if(!pominiety.includes(sciezka))zbieraj(sciezka,pominiety);continue;}
+      if(!/\.(js|vue)$/.test(wpis.name))continue;
+      const tresc=fs.readFileSync(sciezka,'utf8');
+      if(stare.some(n=>tresc.includes(n)))znalezione.add(path.relative(korzen,sciezka).split(path.sep).join('/'));
+    }
+  }
+  const www=path.join(korzen,'app','www');
+  zbieraj(www,[path.join(www,'moduly'),path.join(www,'inspekcje')]);
+  zbieraj(path.join(korzen,'moduly'),[path.join(korzen,'moduly','szkielet','lib')]);
+  zbieraj(path.join(korzen,'inspekcje'),[]);
+  assert.deepEqual([...znalezione],['moduly/dysk/dysk.js']);
+});
