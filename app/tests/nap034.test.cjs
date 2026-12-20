@@ -7,7 +7,7 @@ const zaladuj=w=>{delete require.cache[PLIK];global.window=w;require(PLIK);retur
 function telefon(o){
   o=o||{};
   const NAPISY=[],ZAPISANE=[],USUNIETE=[],DRIVE=[];
-  const Z={settings:()=>o.ustawienia||{preset:'wysoka',phoneLimitMB:512,warnMB:100,driveLimitMB:2048,wifiOnly:true,lastSync:0},
+  const Z={settings:()=>o.ustawienia||{preset:'wysoka',phoneLimitMB:512,warnMB:100,wifiOnly:true,lastSync:0},
     list:async()=>o.zdjecia||[],stats:()=>({phoneBytes:5242880,driveBytes:0,phoneCount:1,driveCount:0,pending:1,pendingBytes:1024}),
     search:a=>a,busy:()=>!!o.zajety,PRESETS:{wysoka:{pl:'wysoka',en:'high'}},onChange:()=>{},onSaved:()=>{},
     setSettings:s=>ZAPISANE.push(s),remove:async id=>{if(o.bladRekordu)throw Error('BRAK_MIEJSCA');USUNIETE.push(id);},sync:async()=>({sent:0})};
@@ -31,7 +31,7 @@ test('brak modułu zdjęć: człowiek widzi błąd, ekran nie milknie bez komuni
 });
 
 test('limit niepodany w ustawieniach: pasek pokazuje 0%, nie NaN',async()=>{
-  const {UI}=telefon({ustawienia:{preset:'wysoka',driveLimitMB:2048}});
+  const {UI}=telefon({ustawienia:{preset:'wysoka'}});
   const d=await UI.dane();
   assert.equal(d.telefon.procent,0);
   assert.equal(d.dysk.procent,0);
