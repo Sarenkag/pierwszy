@@ -36,7 +36,7 @@ import { IonCard, IonListHeader, IonItem, IonInput, IonNote, IonSelect, IonSelec
 defineProps({ T: Function, wersja: Number });
 const S = window.OESTSettingsUI;
 const f = reactive(S.dyskDane());
-const nowy = ref('OEST Backup');
+const nowy = ref('Backup');
 const lista = ref([]);
 const wynik = ref(null);
 function zmien(k, v) { if (f[k] === v) return; f[k] = v; S.zmiany(true); } // niezapisane zmiany: pytanie przy Wstecz (straż ekranu settings)
