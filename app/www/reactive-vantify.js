@@ -478,15 +478,15 @@
     if (!r.fileSeen && r.href) { pilnuj(SPR_CO); licz().catch(() => {})/* blad-ok: background refresh keeps the last count */; return ok(x, L('Job Sheet wysłany. Sprawdzam w Vantify, czy dotarł – dam znać.', 'Job Sheet sent. Checking Vantify whether it arrived – I will let you know.')); }
     (r.fileSeen ? t => ok(x, t) : x.message)(r.fileSeen ? L('✓ Job Sheet w Vantify. Bot zamknie zlecenie po zatwierdzeniu.', '✓ Job Sheet in Vantify. The bot closes the job after approval.') : L('Job Sheet wysłany, ale nie widzę go jeszcze przy zleceniu – sprawdź w Vantify.', 'Job Sheet sent, but I do not see it on the job yet – check in Vantify.'));
   }
-  /* bot na tym zleceniu (Grzegorz 27/11/2026: „zlecenia, których nie chcę, żeby automat zamykał”): wyłączony = plik „BOT STOP <nr>” w OEST Raporty
-     na Dysku; bot (tools/bot-vantify) przy takim pliku nic nie robi. Włączenie usuwa plik. Bez numeru zlecenia plik powstaje przy zakładaniu. */
+  /* bot na tym zleceniu (Grzegorz 27/11/2026: „zlecenia, których nie chcę, żeby automat zamykał”): wyłączony = plik „BOT STOP <nr>”
+     w Smart Managed Solutions / OEST App / Reactive na Dysku; bot (tools/bot-vantify) przy takim pliku nic nie robi. Włączenie usuwa plik. Bez numeru zlecenia plik powstaje przy zakładaniu. */
   const STOP = nr => 'BOT STOP ' + nr + '.txt'; // i18n-ok: nazwa pliku na Dysku czytana przez bota
   async function botZnacznik(d) {
     const G = w.OESTGoogle, nr = d?.vantify?.id;
     if (!nr || !G) return true;
     try {
       if (!(await G.ready('drive'))) await G.connect('drive');
-      const root = (await G.ensureFolder('OEST Raporty', '')).id, f = await G.findFile(root, STOP(nr)); // i18n-ok: folder na Dysku
+      const root = await w.OESTDysk.folder(G, 'reactive'), f = await G.findFile(root, STOP(nr)); // i18n-ok: folder na Dysku
       if (d.botOff && !f) await G.uploadFile(root, STOP(nr), new Blob(['OEST bot: do not close job #' + nr + '\n'], { type: 'text/plain' }));
       if (!d.botOff && f) await G.removeFile(f.id);
       return true;
