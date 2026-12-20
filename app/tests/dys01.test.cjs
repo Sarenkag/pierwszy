@@ -176,3 +176,63 @@ test('folderKopii: puste id i kosz dają Backup, dobry folder zostaje, inny bł�
   d.folder=()=>Promise.reject(Error('500 internal'));
   await assert.rejects(()=>Dysk.folderKopii(d,'cokolwiek'),e=>/500/.test(e.message));
 });
+
+// dys02: adapter Google (prawdziwe createGoogle z app/www/settings-google.js, fake fetch zapamiętujący adres, metodę i ciało) –
+// przesun, doKosza, orderBy w ensureFolder i złe id odrzucane przed wysłaniem żądania.
+const {createGoogle}=require('../www/settings-google.js');
+function adapterGoogle(odpowiedz){
+  const calls=[];
+  const g=createGoogle({account:()=>({email:'oest@example.com'}),login:async()=>({email:'oest@example.com',token:'t1'}),
+    fetch:(url,o)=>{calls.push({url:url,method:(o&&o.method)||'GET',body:o&&o.body});return Promise.resolve({ok:true,status:200,json:()=>Promise.resolve(odpowiedz||{})});}});
+  return {g:g,calls:calls,polaczony:g.connect('drive')};
+}
+
+test('przesun: PATCH z addParents, removeParents, polami i nową nazwą w ciele',async()=>{
+  const a=adapterGoogle({id:'x1',name:'Nowa nazwa',parents:['to1']});
+  await a.polaczony;
+  await a.g.przesun('x1','from1','to1','Nowa nazwa');
+  assert.equal(a.calls.length,1);
+  const c=a.calls[0],u=new URL(c.url);
+  assert.equal(c.method,'PATCH');
+  assert.equal(u.origin+u.pathname,'https://www.googleapis.com/drive/v3/files/x1');
+  assert.equal(u.searchParams.get('addParents'),'to1');
+  assert.equal(u.searchParams.get('removeParents'),'from1');
+  assert.equal(u.searchParams.get('fields'),'id,name,parents');
+  assert.deepEqual(JSON.parse(c.body),{name:'Nowa nazwa'});
+});
+
+test('przesun bez nazwy: to samo żądanie z pustym ciałem',async()=>{
+  const a=adapterGoogle({id:'x1'});
+  await a.polaczony;
+  await a.g.przesun('x1','from1','to1');
+  assert.equal(a.calls.length,1);
+  assert.equal(a.calls[0].method,'PATCH');
+  assert.deepEqual(JSON.parse(a.calls[0].body),{});
+});
+
+test('doKosza: PATCH z trashed true, nigdy DELETE',async()=>{
+  const a=adapterGoogle({id:'f9'});
+  await a.polaczony;
+  await a.g.doKosza('f9');
+  assert.equal(a.calls.length,1);
+  assert.equal(a.calls[0].method,'PATCH');
+  assert.equal(new URL(a.calls[0].url).pathname,'/drive/v3/files/f9');
+  assert.deepEqual(JSON.parse(a.calls[0].body),{trashed:true});
+});
+
+test('ensureFolder: szuka z orderBy=createdTime, żeby dwa urządzenia wzięły starszy folder',async()=>{
+  const a=adapterGoogle({files:[{id:'f1',name:'Reactive'}]});
+  await a.polaczony;
+  const r=await a.g.ensureFolder('Reactive','apka1');
+  assert.equal(a.calls.length,1);
+  assert.equal(new URL(a.calls[0].url).searchParams.get('orderBy'),'createdTime');
+  assert.deepEqual(r,{id:'f1',name:'Reactive'});
+});
+
+test('przesun: złe id kończy się błędem FILE_ID przed jakimkolwiek żądaniem',async()=>{
+  const a=adapterGoogle({});
+  await a.polaczony;
+  const zle=[['złe id','to1','from1'],['x1','złe id','to1'],['x1','to1','złe/id']];
+  for(const [i,f,t] of zle)await assert.rejects(()=>a.g.przesun(i,f,t),e=>e instanceof Error&&e.message==='FILE_ID');
+  assert.equal(a.calls.length,0);
+});

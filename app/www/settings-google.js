@@ -134,7 +134,7 @@
       }return out;
     }
     async function folders(){var out=[],page='';do{var p=new URLSearchParams({q:"mimeType='application/vnd.google-apps.folder' and trashed=false",fields:'files(id,name),nextPageToken',pageSize:'100'});if(page)p.set('pageToken',page);var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+p);out=out.concat(r.files||[]);page=r.nextPageToken||'';}while(page);return out;}
-    async function folder(id){if(!/^[\w-]+$/.test(id))throw Error('FOLDER_ID');var r=await request('drive','https://www.googleapis.com/drive/v3/files/'+id+'?fields=id,name,mimeType,capabilities(canAddChildren)');if(r.mimeType!=='application/vnd.google-apps.folder'||!r.capabilities||!r.capabilities.canAddChildren)throw Error('FOLDER_WRITE');return r;}
+    async function folder(id){if(!/^[\w-]+$/.test(id))throw Error('FOLDER_ID');var r=await request('drive','https://www.googleapis.com/drive/v3/files/'+id+'?fields=id,name,mimeType,trashed,capabilities(canAddChildren)');if(r.mimeType!=='application/vnd.google-apps.folder'||!r.capabilities||!r.capabilities.canAddChildren)throw Error('FOLDER_WRITE');return r;}
     async function createFolder(name){if(!name||name.length>150)throw Error('FOLDER_NAME');return request('drive','https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,mimeType:'application/vnd.google-apps.folder'})});}
     async function backup(folderId,backup){
       await folder(folderId);
@@ -146,7 +146,7 @@
     async function ensureFolder(name,parentId){
       if(!name||name.length>150)throw Error('FOLDER_NAME');if(parentId&&!/^[\w-]+$/.test(parentId))throw Error('FOLDER_ID');
       var q="mimeType='application/vnd.google-apps.folder' and trashed=false and name='"+name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and '"+(parentId||'root')+"' in parents";
-      var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:q,fields:'files(id,name)',pageSize:'1'}));
+      var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:q,fields:'files(id,name)',orderBy:'createdTime',pageSize:'1'}));
       if(r.files&&r.files[0])return r.files[0];
       return request('drive','https://www.googleapis.com/drive/v3/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,mimeType:'application/vnd.google-apps.folder',parents:[parentId||'root']})});
     }
@@ -181,12 +181,18 @@
     async function listFiles(parentId){
       if(!/^[\w-]+$/.test(parentId||''))throw Error('FOLDER_ID');
       var out=[],page='';
-      do{var p=new URLSearchParams({q:"trashed=false and '"+parentId+"' in parents",fields:'files(id,name,mimeType,modifiedTime,md5Checksum,size),nextPageToken',pageSize:'100'});if(page)p.set('pageToken',page);
+      do{var p=new URLSearchParams({q:"trashed=false and '"+parentId+"' in parents",fields:'files(id,name,mimeType,modifiedTime,md5Checksum,size,parents),nextPageToken',pageSize:'100'});if(page)p.set('pageToken',page);
         var r=await request('drive','https://www.googleapis.com/drive/v3/files?'+p);out=out.concat(r.files||[]);page=r.nextPageToken||'';
       }while(page);return out;
     }
     function downloadFile(id){if(!/^[\w-]+$/.test(id||''))throw Error('FILE_ID');return request('drive','https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{binary:true});}
     async function removeFile(id){if(!/^[\w-]+$/.test(id||''))throw Error('FILE_ID');return request('drive','https://www.googleapis.com/drive/v3/files/'+id,{method:'DELETE'});}
+    async function przesun(id,fromId,toId,newName){
+      if(!/^[\w-]+$/.test(id||'')||!/^[\w-]+$/.test(fromId||'')||!/^[\w-]+$/.test(toId||''))throw Error('FILE_ID');
+      var p=new URLSearchParams({addParents:toId,removeParents:fromId,fields:'id,name,parents'});
+      return request('drive','https://www.googleapis.com/drive/v3/files/'+id+'?'+p,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(newName?{name:newName}:{})});
+    }
+    async function doKosza(id){return request('drive','https://www.googleapis.com/drive/v3/files/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});}
     async function testMail(address){
       if(!N().email(address))throw Error('EMAIL_INVALID'); // adres: moduly/narzedzia
       var mime='To: '+address+'\r\nSubject: OEST TEST - connection check\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nTEST ONLY. OEST email connection check. This is not an inspection report.';
@@ -220,7 +226,7 @@
       try{return await request('gmail','https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:raw}),timeout:wait});}
       catch(e){if(e.name==='AbortError'||e instanceof TypeError)throw Error('EMAIL_RESULT_UNCERTAIN');throw e;}
     }
-    return {background:background,foreground:foreground,connect:connect,connected:connected,ready:ready,disconnect:disconnect,labels:labels,contacts:contacts,folders:folders,folder:folder,createFolder:createFolder,ensureFolder:ensureFolder,uploadFile:uploadFile,removeFile:removeFile,findFile:findFile,updateFile:updateFile,listFiles:listFiles,downloadFile:downloadFile,backup:backup,testMail:testMail,sendMail:sendMail,buildMime:buildMime};
+    return {background:background,foreground:foreground,connect:connect,connected:connected,ready:ready,disconnect:disconnect,labels:labels,contacts:contacts,folders:folders,folder:folder,createFolder:createFolder,ensureFolder:ensureFolder,uploadFile:uploadFile,removeFile:removeFile,findFile:findFile,updateFile:updateFile,listFiles:listFiles,przesun:przesun,doKosza:doKosza,downloadFile:downloadFile,backup:backup,testMail:testMail,sendMail:sendMail,buildMime:buildMime};
   }
   return {createGoogle:createGoogle};
 });
