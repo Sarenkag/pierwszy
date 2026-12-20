@@ -11,6 +11,12 @@ CHRONIONE_PLIKI = {
     "app/tests/report-template.test.cjs", "app/tests/raporty-wysylka.test.cjs", "app/tests/raporty.test.cjs",
     "app/tests/wysylka-kolejka.test.cjs", "app/tests/flush.test.cjs", "app/tests/zdjecia.test.cjs",
 }
+# Zgoda Grzegorza 20/12/2026 19:54, tylko ten raz: dys03 = sama sciezka folderu („Tak, tylko ścieżkę, ten raz”),
+# dys06 = sama czesc o kasowaniu zdjec z Dysku („co do zdjęć to póki co tak”). Po zakonczeniu serii dys usunac ten wyjatek.
+WYJATKI = {
+    "dys03": {"app/tests/raporty.test.cjs", "app/tests/raporty-wysylka.test.cjs"},
+    "dys06": {"app/tests/zdjecia.test.cjs"},
+}
 
 def main(tid):
     zad = sorted((ROOT / "kolejka" / "zadania").glob(f"{tid}-*.md"))
@@ -19,7 +25,7 @@ def main(tid):
     t = zad[0].read_text(encoding="utf-8")
     m = re.search(r"## Change / create\n(.*?)\n## ", t, re.S)
     pliki = re.findall(r"`([^`]+)`", m.group(1) if m else "")
-    zle = [p for p in pliki if p.replace("\\", "/") in CHRONIONE_PLIKI
+    zle = [p for p in pliki if p.replace("\\", "/") in CHRONIONE_PLIKI - WYJATKI.get(tid, set())
            or any(p.replace("\\", "/").startswith(f) for f in CHRONIONE_FOLDERY)]
     if zle:
         print("OEST gate: protected files in the Change list: " + ", ".join(zle)); return 1
