@@ -1,5 +1,5 @@
 // Raporty na Dysk + archiwum na telefonie (moduly/raporty, ustalenia Grzegorza 08/11/2026):
-// na Dysk tylko Word, jeden plik na raport (ponowna wysyłka nadpisuje), folder OEST Raporty / budynek / rodzaj,
+// na Dysk tylko Word, jeden plik na raport (ponowna wysyłka nadpisuje), folder OEST App / Inspekcje / budynek / rodzaj,
 // na telefonie limit 200 MB – znikają najstarsze, tylko te już na Dysku; ostrzeżenie od 100 MB.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -28,7 +28,7 @@ function setup(o = {}) {
 const bytes = (mb, fill = 1) => new Uint8Array(Math.round(mb * MB)).fill(fill);
 const rep = (name, extra = {}) => Object.assign({ name, docx: bytes(0.6), pdf: bytes(0.7), folder: ['Tower B', 'Taps/Shower Flushing'] }, extra);
 
-test('wysłany raport: Word w OEST Raporty / budynek / rodzaj, nazwa jak raport', async () => {
+test('wysłany raport: Word w OEST App / Inspekcje / budynek / rodzaj, nazwa jak raport', async () => {
   const t = setup();
   await t.store.save(rep('Weekly Flushing TB 08112026'));
   const r = await t.store.sync(t.drive);
@@ -36,8 +36,8 @@ test('wysłany raport: Word w OEST Raporty / budynek / rodzaj, nazwa jak raport'
   const [f] = [...t.files.values()];
   assert.deepStrictEqual([...t.files.values()].map(f => f.name), ['Weekly Flushing TB 08112026.docx', 'Weekly Flushing TB 08112026.pdf', 'Weekly Flushing TB 08112026.json']);
   assert.strictEqual(f.name, 'Weekly Flushing TB 08112026.docx');
-  assert.deepStrictEqual([...t.folders.keys()], ['root/OEST Raporty', 'f1/Tower B', 'f2/Taps Shower Flushing']);
-  assert.strictEqual(f.parent, t.folders.get('f2/Taps Shower Flushing'));
+  assert.deepStrictEqual([...t.folders.keys()], ['root/Smart Managed Solutions', 'f1/OEST App', 'f2/Inspekcje', 'f3/Tower B', 'f4/Taps Shower Flushing']);
+  assert.strictEqual(f.parent, t.folders.get('f4/Taps Shower Flushing'));
   const [rec] = await t.store.list();
   assert.strictEqual(rec.dirty, false); assert.ok(rec.driveId); assert.ok(rec.pdf.length > 0, 'PDF zostaje w telefonie');
 });

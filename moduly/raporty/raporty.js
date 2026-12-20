@@ -3,7 +3,7 @@
  * Decyzja Grzegorza 24/11/2026 (zastępuje „na Dysk tylko Word” z 08/11):
  *  - mail dostaje Word + PDF; Dysk dostaje Word + PDF + JSON ze snap,
  *  - jeden raport = trzy pliki o tej samej nazwie bazowej; ponowna wysyłka nadpisuje wszystkie trzy,
- *  - folder: OEST Raporty / budynek / rodzaj inspekcji, nazwa pliku jak raport („KOD DDMMRRRR.docx”),
+ *  - folder: OEST App / Inspekcje / budynek / rodzaj inspekcji (Reactive: OEST App / Reactive), nazwa pliku jak raport („KOD DDMMRRRR.docx”),
  *  - na telefonie raporty (Word + PDF) bez limitu dni; po przekroczeniu 200 MB znikają najstarsze, i tylko te, które są już na Dysku;
  *    od 100 MB ostrzeżenie (jak w module zdjęć).
  *
@@ -28,9 +28,10 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
   var N = function () { return globalThis.OESTNarzedzia || require('../narzedzia/narzedzia.js'); }; // moduly/narzedzia (daty, nazwy plików, DOCX)
+  var D = function () { return globalThis.OESTDysk || require('../dysk/dysk.js'); }; // moduly/dysk (ścieżki folderów na Dysku)
 
   var MB = 1024 * 1024;
-  var LIMITS = { phoneLimitMB: 200, warnMB: 100, rootName: 'OEST Raporty' }; // i18n-ok: nazwa folderu na Dysku (stała, nie tekst ekranu)
+  var LIMITS = { phoneLimitMB: 200, warnMB: 100 };
   function complete(r) { return !!(r.driveId && r.drivePdfId && r.driveSnapId && !r.dirty); }
 
   // nazwy bezpieczne dla Androida i Dysku (jak w module zdjęć)
@@ -58,7 +59,7 @@
   function createStore(deps) {
     var syncing = null, lim = Object.assign({}, LIMITS, deps.limits || {}), rootId = '', rootOwner = '', adapter = deps.drive || null;
     function accountRoot() { if (rootOwner !== deps.owner()) { rootId = ''; rootOwner = deps.owner(); } }
-    async function root(drive) { if (!rootId) rootId = (await drive.ensureFolder(lim.rootName, '')).id; return rootId; } // folder „OEST Raporty”
+    async function root(drive) { if (!rootId) rootId = await D().folder(drive, 'apka'); return rootId; } // folder „OEST App” (moduly/dysk)
     // zapisy do bazy po kolei (zapis nowej wersji, zwalnianie miejsca, wynik wysyłki na Dysk): równoległy zapis nie zostanie skasowany
     var serial = N().poKolei(); // zapis jeden po drugim (moduly/narzedzia)
     function now() { return new Date(deps.now ? deps.now() : Date.now()).toISOString(); }
@@ -135,7 +136,7 @@
           var r = todo[i], base = r.file || r.name, file = base + '.docx', parent;
           // raport bez PDF czeka na telefonie do czasu, aż PDF powstanie: jeden taki raport nie blokuje kolejnych w kolejce
           if (!r.pdf || !(r.pdf.byteLength || r.pdf.length)) { failed.push({ id: r.id, name: r.name, error: 'REPORT_PDF' }); continue; }
-          parent = await folderId(r.folder);
+          parent = await folderId(D().raport(r.folder));
           var parts = [
             { field: 'driveId', name: file, blob: toBlob(r.docx) },
             { field: 'drivePdfId', name: base + '.pdf', blob: toBlob(r.pdf, 'application/pdf') },
@@ -185,7 +186,6 @@
       adapter = drive;
       var me = deps.owner(); if (!me) throw Error('ACCOUNT_REQUIRED');
       accountRoot();
-      await root(drive);
       var out = [];
       async function walk(parent, path) {
         var files = await drive.list(parent);
@@ -198,7 +198,10 @@
           if (word && pdf) out.push({ id: 'drive:' + f.id, owner: me, name: base, file: base, folder: path, driveId: word.id, drivePdfId: pdf.id, driveSnapId: f.id, driveFolder: parent, driveOnly: true });
         }
       }
-      await walk(rootId, []); return out;
+      // idą tylko „Inspekcje” i „Reactive”: w „OEST App” są też zdjęcia i backup, więc jego nie chodzimy (moduly/dysk)
+      await walk(await D().folder(drive, 'inspekcje'), []);
+      await walk(await D().folder(drive, 'reactive'), ['Reactive']);
+      return out;
     }
     async function fromDrive(id, drive) {
       drive = drive || adapter; if (!drive) throw Error('REPORT_DRIVE');
