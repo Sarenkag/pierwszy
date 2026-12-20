@@ -146,3 +146,22 @@ test('szacunek przed synchronizacją: plik magazynu zmieniony na Dysku (2048 B) 
   await s.api.teraz();
   assert.strictEqual(s.api.szacunek().pobrac, 2048, 'plik zmieniony od ostatniego razu liczy się do szacunku pobrania');
 });
+
+test('folder danych z OESTDysk: „Smart Managed Solutions/OEST App/Backup” jeden w drugim, createFolder nieużyty, plik OEST-settings-x.json pominięty', async () => {
+  var disk = fakeDysk([
+    { id: 'ustawienia', name: 'OEST-settings-x.json', mimeType: 'application/json', size: '10', modifiedTime: '2026-12-18T09:00:00Z', md5Checksum: 'c1' },
+    { id: 't1', name: 'test.json', mimeType: 'application/json', size: '10', modifiedTime: '2026-12-18T09:00:00Z', md5Checksum: 'c2' }
+  ]);
+  var rekordy = [], pobrane = [], tworzone = 0;
+  disk.ensureFolder = function (nazwa, rodzic) { rekordy.push({ nazwa: nazwa, rodzic: rodzic }); return Promise.resolve({ id: 'f-' + nazwa }); };
+  disk.downloadFile = function (id) { pobrane.push(id); return Promise.resolve('{"v":1,"r":{},"p":{}}'); };
+  disk.createFolder = function () { tworzone++; return Promise.resolve({ id: 'fold' }); };
+  var s = sroda({ dysk: disk, urzadzenie: { wolne: null, calkowite: null, taryfowa: false } });
+  await s.api.teraz();
+  assert.deepStrictEqual(rekordy.map(function (r) { return r.nazwa; }), ['Smart Managed Solutions', 'OEST App', 'Backup'], 'ścieżka folderu danych z OESTDysk');
+  assert.strictEqual(rekordy[0].rodzic, '', 'Smart Managed Solutions w katalogu głównym');
+  assert.strictEqual(rekordy[1].rodzic, 'f-Smart Managed Solutions', 'OEST App wewnątrz Smart Managed Solutions');
+  assert.strictEqual(rekordy[2].rodzic, 'f-OEST App', 'Backup wewnątrz OEST App');
+  assert.strictEqual(tworzone, 0, 'createFolder nigdy nie wywołane');
+  assert.deepStrictEqual(pobrane, ['t1'], 'plik OEST-settings-x.json nie jest pobierany, tylko plik magazynu');
+});

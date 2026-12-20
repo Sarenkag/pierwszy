@@ -33,7 +33,7 @@
  *  - dane z różnych urządzeń się sumują: nowe rekordy z obu zostają,
  *  - pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika,
  *  - cicho w tle: tylko cichy token (OESTGoogle.ready / background) – bez okna logowania; bez sieci nic nie wychodzi, zmiany czekają,
- *  - na Dysku folder apki „OEST – dane” (tworzy go apka; zakres drive.file), w nim jeden plik JSON na magazyn i podfolder „pliki”;
+ *  - na Dysku folder „OEST App/Backup” (ścieżkę i foldery daje moduly/dysk/dysk.js), w nim jeden plik JSON na magazyn i podfolder „pliki”;
  *    plik magazynu pobierany tylko, gdy zmienił się od ostatniego razu (czas zmiany i suma z listy folderu),
  *  - bezpieczniki: plik leci raz (najpierw szukamy go na Dysku), najmniej 30 s między synchronizacjami, dzienny limit
  *    200 MB ruchu tylko na sieci taryfowej – dane komórkowe i Wi-Fi oznaczone przez Androida jako taryfowa, na zwykłym
@@ -52,7 +52,8 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
   var N = function () { return root.OESTNarzedzia || require('../narzedzia/narzedzia.js'); }; // baza, base64, skrót, sieć: moduly/narzedzia
-  var FOLDER = 'OEST – dane', PLIKI = 'pliki', TYP = 'application/vnd.google-apps.folder'; // i18n-ok: nazwy folderów na Dysku (stałe, nie tekst ekranu)
+  var D = function () { return root.OESTDysk || require('../dysk/dysk.js'); }; // ścieżki folderów na Dysku: moduly/dysk
+  var PLIKI = 'pliki', TYP = 'application/vnd.google-apps.folder'; // i18n-ok: nazwy folderów na Dysku (stałe, nie tekst ekranu)
   var CISZA = 2000; // ms po ostatnim zapisie, zanim zmiany pójdą na Dysk (seria zapisów = jedna synchronizacja)
   var ODSTEP = 30000; // ms: najmniejszy odstęp między synchronizacjami (bezpiecznik, Grzegorz 05/12/2026)
   var LIMIT = 200 * 1024 * 1024; // bajtów danych na dzień (Grzegorz 18/12/2026: „Chcę je zwiększyć do 200"): wysłane i pobrane z Dysku na każdej sieci; stop tylko na sieci taryfowej (dane komórkowe, Wi-Fi oznaczone taryfowa), na zwykłym Wi-Fi bez limitu
@@ -244,10 +245,7 @@
     async function folderDanych(G) {
       var kto = konto();
       if (foldery.konto !== kto) foldery = { konto: kto };
-      if (!foldery.dane) {
-        var znane = (await G.folders()).filter(function (f) { return f.name === FOLDER; }).map(function (f) { return f.id; }).sort();
-        foldery.dane = znane[0] || (await G.createFolder(FOLDER)).id; // dwa foldery (równoczesne utworzenie): wszystkie urządzenia biorą ten sam
-      }
+      if (!foldery.dane) foldery.dane = await D().folder(G, 'backup'); // ścieżkę „OEST App/Backup” i foldery daje moduly/dysk/dysk.js
       return foldery.dane;
     }
     async function folderPlikow(G) { if (!foldery.pliki) foldery.pliki = (await G.ensureFolder(PLIKI, await folderDanych(G))).id; return foldery.pliki; }
