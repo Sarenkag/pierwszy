@@ -8,6 +8,7 @@
 //   OESTDysk.przenies(dysk)        → przenosi stare foldery z katalogu głównego pod „OEST App"; ponowne uruchomienie nic nie robi
 // dysk to wtyczka Dysku: listFiles(parentId), ensureFolder(name, parentId), folder(id), przesun(id, fromId, toId, newName), doKosza(id).
 // Stare nazwy folderów mieszkają tylko w liście STARE; przeniesienie nigdy nie kopiuje, nie wysyła ani nie kasuje plików.
+// Kolejka folderów: równoległe wywołania OESTDysk.folder czekają na siebie w jednej kolejce – dwa żądania naraz nie założą dwóch „Smart Managed Solutions".
 (function (w) {
   "use strict";
   var Narzedzia = typeof require === "function" ? require("../narzedzia/narzedzia.js") : w.OESTNarzedzia;
@@ -25,12 +26,20 @@
     if (KONIEC[klucz]) s.push(KONIEC[klucz]);
     return s;
   }
-  function folder(dysk, klucz) {
+  function folderTeraz(dysk, klucz) {
     var czesci = sciezka(klucz);
     var nazwaKorzenia = czesci[0];
     return Promise.resolve(dysk.ensureFolder(nazwaKorzenia, "")).then(function (korzen) {
       return Narzedzia.folderyDysku(dysk, { id: function () { return Promise.resolve(korzen.id); }, zapomnij: function () {} })(czesci.slice(1));
     });
+  }
+  // Jedna kolejka: żądania folderów czekają na siebie po kolei (błąd żądania nie zostaje w kolejce, żeby nie blokować następnych);
+  // przeniesienie starych folderów woła folderTeraz wprost – publiczne folder czekałoby na własne żądanie i apka wisiałaby.
+  var kolejka = Promise.resolve();
+  function folder(dysk, klucz) {
+    var zadanie = kolejka.then(function () { return folderTeraz(dysk, klucz); });
+    kolejka = zadanie.catch(function () {}); // blad-ok: błąd wraca do wywołującego ze swojego zadania, kolejka idzie dalej
+    return zadanie;
   }
   function raport(sciezkaRaportu) {
     if (sciezkaRaportu[0] === "Reactive") return sciezkaRaportu;
@@ -115,7 +124,7 @@
     return Promise.resolve(dysk.listFiles("root")).then(function (zawartosc) {
       var stare = (zawartosc || []).filter(function (p) { return jestFolder(p) && wpisDla(p.name); });
       if (!stare.length) return;
-      return Promise.resolve(folder(dysk, "apka")).then(function (apka) {
+      return Promise.resolve(folderTeraz(dysk, "apka")).then(function (apka) {
         var p = Promise.resolve();
         stare.forEach(function (stary) { p = p.then(function () { return przeniesStary(dysk, stary, apka); }); });
         return p;

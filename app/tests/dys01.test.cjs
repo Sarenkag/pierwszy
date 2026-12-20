@@ -419,3 +419,63 @@ test('dys09: stare nazwy folderów mieszkają tylko w moduly/dysk/dysk.js',()=>{
   zbieraj(path.join(korzen,'inspekcje'),[]);
   assert.deepEqual([...znalezione],['moduly/dysk/dysk.js']);
 });
+
+// dys11: równoległe żądania OESTDysk.folder czekają na siebie w jednej kolejce – jedno drzewo „Smart Managed Solutions/OEST App",
+// błąd pierwszego żądania nie blokuje następnych, a przeniesienie starych folderów nie czeka na kolejkę (apka nie wisi).
+function opozniany(d,ms){
+  const potem=fn=>(...args)=>new Promise(resolve=>setTimeout(()=>resolve(fn(...args)),ms));
+  return Object.assign({},d,{listFiles:potem(d.listFiles),ensureFolder:potem(d.ensureFolder)});
+}
+
+test('dys11: trzy równoległe żądania folderu zostawiają jedno „Smart Managed Solutions" z jednym „OEST App"',async()=>{
+  const d=fakeDrive();
+  const g=opozniany(d,5);
+  const [apka,zdjecia,backup]=await Promise.all([Dysk.folder(g,'apka'),Dysk.folder(g,'zdjecia'),Dysk.folder(g,'backup')]);
+  assert.equal(ilePoNazwie(d.rzeczy,'Smart Managed Solutions'),1);
+  assert.equal(ilePoNazwie(d.rzeczy,'OEST App'),1);
+  assert.equal(apka,sciezkaDo(d.rzeczy,'Smart Managed Solutions','OEST App'));
+  assert.equal(zdjecia,sciezkaDo(d.rzeczy,'Smart Managed Solutions','OEST App','Zdjęcia'));
+  assert.equal(backup,sciezkaDo(d.rzeczy,'Smart Managed Solutions','OEST App','Backup'));
+});
+
+test('dys11: pierwsze żądanie z błędem odrzuca swoje wywołanie, a następne żądanie wraca',async()=>{
+  const d=fakeDrive();
+  let awaria=true;
+  const g=opozniany(d,5);
+  g.ensureFolder=(nazwa,parent)=>new Promise((resolve,reject)=>setTimeout(()=>{
+    if(awaria){awaria=false;reject(Error('429'));return;}
+    resolve(d.ensureFolder(nazwa,parent));
+  },5));
+  await assert.rejects(()=>Dysk.folder(g,'apka'),/429/);
+  const apka=await Dysk.folder(g,'apka');
+  assert.equal(apka,sciezkaDo(d.rzeczy,'Smart Managed Solutions','OEST App'));
+  assert.equal(ilePoNazwie(d.rzeczy,'Smart Managed Solutions'),1);
+});
+
+test('dys11: trzy żądania z prawdziwym createGoogle i przeniesieniem starych folderów wracają przed pilotem 2 s',async()=>{
+  const d=dyskWWW();
+  const raporty=d.dodaj('OEST Raporty','root',FOLDER_MIME);
+  d.dodaj('raport.pdf',raporty.id);
+  d.dodaj('OEST Zdjęcia','root',FOLDER_MIME);
+  const liczby={patch:0,przeniesien:0,awaria:false};
+  const fetchZDysku=fetchWWW(d,liczby);
+  const g=createGoogle({account:()=>({email:'oest@example.com'}),login:async()=>({email:'oest@example.com',token:'t1'}),
+    fetch:(url,o)=>new Promise(resolve=>setTimeout(()=>resolve(fetchZDysku(url,o)),5)),
+    przeniesStare:function(pluginsDysku){liczby.przeniesien++;return Dysk.przenies(pluginsDysku);}});
+  await g.connect('drive');
+  const zapytania=Promise.all([Dysk.folder(g,'apka'),Dysk.folder(g,'zdjecia'),Dysk.folder(g,'backup')]);
+  let timer;
+  const pilot=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('DYS11_PILOT_2S')),2000);});
+  const [apka,zdjecia,backup]=await Promise.race([zapytania,pilot]);
+  clearTimeout(timer);
+  assert.equal(liczby.przeniesien,1,'stare foldery przeniesione raz');
+  assert.deepEqual(d.dzieci('root').map(r=>r.name),['Smart Managed Solutions']);
+  const sms=d.dzieci('root')[0];
+  assert.equal([...d.rekordy.values()].filter(r=>r.name==='OEST App').length,1);
+  assert.equal(podOestApp(d,sms.id).id,apka);
+  assert.equal(d.rekordy.get(zdjecia).parent,apka);
+  assert.equal(d.rekordy.get(backup).parent,apka);
+  assert.equal(d.rekordy.get(raporty.id).name,'Inspekcje');
+  assert.equal(d.rekordy.get(raporty.id).parent,apka);
+  assert.deepEqual(d.dzieci(apka).map(r=>r.name).sort(),['Backup','Inspekcje','Zdjęcia']);
+});
