@@ -5,8 +5,9 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
 
 ## Jak działa
 
-- Dysk: folder apki **„OEST – dane”** (tworzy go apka; zakres `drive.file`, bez nowych uprawnień), w nim jeden plik JSON
-  na magazyn (`reactive.json`, `notatki.json`, …) i podfolder **„pliki”** na nagrania i pliki zleceń.
+- Dysk: folder **„OEST App/Backup”** — ścieżkę i foldery daje `moduly/dysk/dysk.js` (zakres `drive.file`, bez nowych
+  uprawnień), w nim jeden plik JSON na magazyn (`reactive.json`, `notatki.json`, …) i podfolder **„pliki”** na nagrania
+  i pliki zleceń.
 - Każdy rekord ma czas ostatniej zmiany. Czas trzyma moduł (baza `oest-synchronizacja` w telefonie: odcisk i czas każdego
   rekordu), a nie dane właściciela – właściciel tylko zgłasza zapis (`zmiana(nazwa)`), więc kształt danych się nie zmienia.
 - Kiedy: start apki, powrót do apki, powrót sieci, po każdym zapisie (2 s ciszy), wyjście z apki (zaległe zmiany od razu,
@@ -81,10 +82,11 @@ strona bez modułu działa jak dotąd.
 
 ## Zależności
 
-`moduly/narzedzia` (baza, base64, skrót, sieć, kolejka), `moduly/konto` (adres konta), Dysk przez `OESTGoogle`
-(`app/www/settings-google.js`, wstrzyknięty w `module-adapters.js`), stan urządzenia (wolne miejsce, sieć taryfowa) przez
-`OESTUrzadzenie.stan()` na Androidzie albo `navigator.connection` w przeglądarce (deps `urzadzenie`; brak = limit bez
-kontroli miejsca). Strona: `<script src="moduly/synchronizacja/synchronizacja.js">` po `moduly/narzedzia` i `moduly/konto`,
+`moduly/narzedzia` (baza, base64, skrót, sieć, kolejka), `moduly/konto` (adres konta), ścieżki folderów na Dysku przez
+`moduly/dysk` (`OESTDysk.folder`), Dysk przez `OESTGoogle` (`app/www/settings-google.js`, wstrzyknięty w
+`module-adapters.js`), stan urządzenia (wolne miejsce, sieć taryfowa) przez `OESTUrzadzenie.stan()` na Androidzie albo
+`navigator.connection` w przeglądarce (deps `urzadzenie`; brak = limit bez kontroli miejsca). Strona:
+`<script src="moduly/synchronizacja/synchronizacja.js">` po `moduly/narzedzia`, `moduly/konto` i `moduly/dysk`,
 przed magazynami (inspekcje: `../moduly/…`).
 
 ## Testy i ograniczenia

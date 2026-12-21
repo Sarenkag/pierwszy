@@ -1,5 +1,5 @@
 // Cała ścieżka (Grzegorz 08/11/2026): raport z kolejki → mail z Word + PDF (bez zmian) → archiwum na telefonie →
-// Word + PDF + dane na Dysku (24/11/2026) (OEST Raporty / budynek / rodzaj). Ponowne wysłanie tego samego raportu nadpisuje plik na Dysku.
+// Word + PDF + dane na Dysku (24/11/2026) (OEST App / Inspekcje / budynek / rodzaj). Ponowne wysłanie tego samego raportu nadpisuje plik na Dysku.
 // Błąd Dysku nie psuje maila. Moduły ładowane jak w apce (wysylka.js + raporty.js), IndexedDB w pamięci.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -82,14 +82,14 @@ async function settle(a) {
 const item = (fill = 1) => ({ type: 'flush', code: 'TB', name: 'Weekly Flushing TB 08112026', subject: 'Weekly Flushing TB 08112026', body: 'x',
   docx: new Uint8Array(1000).fill(fill), pdf: new Uint8Array(1200).fill(fill), rpt: ['Tower B', 'Taps/Shower Flushing'], ppm: 'EFA-INS-010' });
 
-test('mail Word + PDF, potem Word na Dysku w OEST Raporty / Tower B / rodzaj; PDF i Word w telefonie', async () => {
+test('mail Word + PDF, potem Word na Dysku w OEST App / Inspekcje / Tower B / rodzaj; PDF i Word w telefonie', async () => {
   const a = app();
   await a.S.init({});
   await a.S.enqueue(item()); await settle(a);
   assert.equal(a.mails.length, 1);
   assert.deepEqual(a.mails[0].files.map(f => f.name), ['Weekly Flushing TB 08112026.pdf', 'Weekly Flushing TB 08112026.docx'], 'mail bez zmian: Word + PDF');
   assert.deepEqual(a.events.filter(x => x.endsWith('.docx')), ['upload Weekly Flushing TB 08112026.docx'], 'Word w komplecie Word + PDF + JSON');
-  assert.deepEqual([...a.folders.keys()], ['root/OEST Raporty', 'f1/Tower B', 'f2/Taps Shower Flushing']);
+  assert.deepEqual([...a.folders.keys()], ['root/Smart Managed Solutions', 'f1/OEST App', 'f2/Inspekcje', 'f3/Tower B', 'f4/Taps Shower Flushing']);
   const [rec] = await a.R.list();
   assert.equal(rec.docx.length, 1000); assert.equal(rec.pdf.length, 1200); assert.equal(rec.dirty, false);
 });
@@ -118,12 +118,12 @@ test('Dysk niedostępny: mail wychodzi, raport czeka w telefonie i trafia na Dys
   assert.equal((await a.R.stats()).pending, 0);
 });
 
-test('Reactive bez budynku: folder OEST Raporty / Reactive', async () => {
+test('Reactive bez budynku: folder OEST App / Reactive', async () => {
   const a = app();
   await a.S.init({});
   const it = item(); delete it.rpt; it.type = 'reactive'; it.name = 'Reactive leak L13 08112026';
   await a.S.enqueue(it); await settle(a);
-  assert.deepEqual([...a.folders.keys()], ['root/OEST Raporty', 'f1/Reactive']);
+  assert.deepEqual([...a.folders.keys()], ['root/Smart Managed Solutions', 'f1/OEST App', 'f2/Reactive']);
 });
 
 test('Word tylko w liście plików wg ⚙ (formularz ze zdjęć / Flushing basic): też trafia do archiwum i na Dysk', async () => {

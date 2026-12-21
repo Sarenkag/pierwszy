@@ -51,10 +51,10 @@
     return {
       telefon: Object.assign(pasek(st.phoneBytes, s.phoneLimitMB * MB), { tytul: w.OESTT('Telefon (folder OEST w apce)', 'Phone (OEST folder in the app)'),
         tekst: mb(st.phoneBytes) + w.OESTT(' z ', ' of ') + mb(s.phoneLimitMB * MB) + ' · ' + st.phoneCount + w.OESTT(' zdjęć · czeka na wysłanie: ', ' photos · waiting to upload: ') + st.pending + ' (' + mb(st.pendingBytes) + ')' }),
-      dysk: Object.assign(pasek(st.driveBytes, s.driveLimitMB * MB), { tytul: 'Google Drive („' + s.rootName + '”)',
-        tekst: mb(st.driveBytes) + w.OESTT(' z ', ' of ') + mb(s.driveLimitMB * MB) + ' · ' + st.driveCount + w.OESTT(' zdjęć · ostatnia synchronizacja: ', ' photos · last sync: ') + last }),
+      dysk: Object.assign(pasek(st.driveBytes, 0), { tytul: 'Google Drive („' + s.rootPath + '”)',
+        tekst: mb(st.driveBytes) + ' · ' + st.driveCount + w.OESTT(' zdjęć · ostatnia synchronizacja: ', ' photos · last sync: ') + last }),
       zajety: Z.busy(), komunikat: msg, szukaj: query,
-      ustawienia: { preset: s.preset, phoneLimitMB: s.phoneLimitMB, warnMB: s.warnMB, driveLimitMB: s.driveLimitMB, wifiOnly: !!s.wifiOnly },
+      ustawienia: { preset: s.preset, phoneLimitMB: s.phoneLimitMB, warnMB: s.warnMB, wifiOnly: !!s.wifiOnly },
       presety: Object.keys(Z.PRESETS).map(function (k) { return { v: k, t: w.OESTT(Z.PRESETS[k].pl, Z.PRESETS[k].en) }; }),
       dni: kolej.map(function (d) { return { dzien: d, n: days[d].length, zdjecia: days[d].map(function (r) { return { id: r.id, nazwa: r.name, opis: [r.category, r.code || r.location].filter(Boolean).join(' · '), tylkoDysk: !r.hasBlob }; }) }; }),
       pusto: pusto ? w.OESTT(pusto[0], pusto[1]) : '',
@@ -83,7 +83,7 @@
   }
   function liczba(v, teraz) { var n = +v; return isFinite(n) && n > 0 ? n : teraz; } // puste pole formularza nie zapisuje NaN do ustawień (potem do licznika)
   function zapisz(u) {
-    Z.setSettings({ preset: u.preset, phoneLimitMB: liczba(u.phoneLimitMB, Z.settings().phoneLimitMB), warnMB: liczba(u.warnMB, Z.settings().warnMB), driveLimitMB: Z.settings().driveLimitMB, wifiOnly: Z.settings().wifiOnly });
+    Z.setSettings({ preset: u.preset, phoneLimitMB: liczba(u.phoneLimitMB, Z.settings().phoneLimitMB), warnMB: liczba(u.warnMB, Z.settings().warnMB), wifiOnly: Z.settings().wifiOnly });
     msg = w.OESTT('Ustawienia zapisane.', 'Settings saved.'); render();
   }
   // podgląd zdjęcia: null = brak w telefonie (komunikat na ekranie), inaczej dane okienka (OESTOkna.okno)

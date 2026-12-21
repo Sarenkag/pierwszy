@@ -25,7 +25,8 @@
 | Notatki głosowe | `moduly/notatki` (`glos.js` = OESTVoice, `notatki.js` = OESTNotatki) | nagrywanie, tekst PL→EN, okienko notatek; inspekcje (08/11/2026), Reactive i Hand over – gotowy pasek `OESTNotatki.mount` (09/11/2026) |
 | Zmiana treści bez drgań | `moduly/podmien`, `moduly/bledy` (`applyDom`, `wJezyku`) | podmiana HTML bez przerysowania, miejsce pod PL i EN (08/11/2026) |
 | Teksty ekranów | `app/teksty/<ekran>.json` → `app/scripts/teksty.js` (budowa, walidacja) → `app/www/teksty.js`; odczyt `moduly/bledy` (`tx`, `zaladujTeksty`, globalnie `OESTTx`) | teksty PL/EN w plikach danych zamiast w kodzie; pilot: ekran główny (09/11/2026), test `app/tests/teksty.test.cjs` |
-| Synchronizacja telefon ↔ tablet | `moduly/synchronizacja` (OESTSynchronizacja) | wszystkie dane apki konta przez folder „OEST – dane” na Dysku Google użytkownika; nowsza zmiana rekordu wygrywa, notatki i zdjęcia się sumują, kolejka wysyłki i logowanie zostają w telefonie (05/12/2026) |
+| Dysk Google | `moduly/dysk` (OESTDysk) | jedyny właściciel ścieżek folderów OEST na Dysku: wszystko pod „Smart Managed Solutions / OEST App” (Inspekcje, Reactive, Zdjęcia, Backup) oraz jednorazowe przeniesienie starych folderów z katalogu głównego (Grzegorz 20/12/2026) |
+| Synchronizacja telefon ↔ tablet | `moduly/synchronizacja` (OESTSynchronizacja) | wszystkie dane apki konta przez folder „Smart Managed Solutions / OEST App / Backup” na Dysku Google użytkownika; nowsza zmiana rekordu wygrywa, notatki i zdjęcia się sumują, kolejka wysyłki i logowanie zostają w telefonie (05/12/2026) |
 | Raporty PDF | `moduly/word-pdf` | PDF tylko z wypełnionego Worda silnikiem LibreOffice w telefonie (`zWorda`, `zWordow` + pdf-lib); własnego rysownika PDF nie ma (Grzegorz 21/11/2026) |
 | Pozostałe | `moduly/wiedza`, `model`, `odczyt`, `bledy` | wiedza, AI/OCR, błędy i tłumaczenia |
 

@@ -62,7 +62,7 @@
 
   // ---------- kolejka: raport gotowy w telefonie, wysyłka gdy jest sieć ----------
   var queue = [], sending = false;
-  // OEST Raporty / budynek / rodzaj – nazwy po angielsku jak raporty
+  // Smart Managed Solutions / OEST App / Inspekcje / building / type – nazwy po angielsku jak raporty
   // budynek z danych raportu (urządzenie / lokalizacja), rodzaj = rodzaj inspekcji bez znaczka budynku, np. „Distribution Boards”, „Weekly Flushing”
   function reportFolder(from, d) {
     var B = { "Tower A": 1, "Tower B": 1, "Pavilion": 1 }, t = from.ppm, b = d && (d.building || BUILDING[d.wieza] || d.wieza) || "";

@@ -6,17 +6,17 @@
     <ion-accordion-group><ion-accordion id="settings" value="settings">
       <ion-item slot="header"><ion-label data-en="Settings">Ustawienia</ion-label></ion-item>
       <ion-grid slot="content" data-ui="set">
-        <ion-grid data-ui="f"><ion-label for="s-email" data-en="Email the report goes to">E-mail, na który idzie raport</ion-label>
-          <ion-item><ion-input id="s-email" type="email" autocomplete="email"></ion-input></ion-item></ion-grid>
-        <ion-grid data-ui="f"><ion-label for="s-folder" data-en="Google Drive folder">Folder na Google Drive</ion-label>
-          <ion-item><ion-input id="s-folder" type="text"></ion-input></ion-item></ion-grid>
-        <ion-grid data-ui="f"><ion-label for="s-pattern" data-en="File name pattern">Wzór nazwy plików</ion-label>
-          <ion-item><ion-input id="s-pattern" type="text" spellcheck="false"></ion-input></ion-item>
+        <ion-grid data-ui="f"><ion-label id="l-s-email" for="s-email" data-en="Email the report goes to">E-mail, na który idzie raport</ion-label>
+          <ion-item><ion-input id="s-email" type="email" aria-labelledby="l-s-email" autocomplete="email"></ion-input></ion-item></ion-grid>
+        <ion-grid data-ui="f"><ion-label id="l-s-folder" for="s-folder" data-en="Google Drive folder">Folder na Google Drive</ion-label>
+          <ion-item><ion-input id="s-folder" type="text" aria-labelledby="l-s-folder"></ion-input></ion-item></ion-grid>
+        <ion-grid data-ui="f"><ion-label id="l-s-pattern" for="s-pattern" data-en="File name pattern">Wzór nazwy plików</ion-label>
+          <ion-item><ion-input id="s-pattern" type="text" aria-labelledby="l-s-pattern" spellcheck="false"></ion-input></ion-item>
           <ion-note data-ui="hint"><ion-text data-en="Available:">Dostępne:</ion-text> <ion-text>{urzadzenie} {kod} {lokalizacja} {DD} {MM} {RRRR}</ion-text>. <ion-text data-en="{kod} is the code in lower case.">{kod} to kod małymi literami.</ion-text></ion-note></ion-grid>
-        <ion-grid data-ui="f"><ion-label for="s-site">Site</ion-label>
-          <ion-item><ion-input id="s-site" type="text"></ion-input></ion-item></ion-grid>
-        <ion-grid data-ui="f"><ion-label for="s-insp" data-en="Default signature (Engineer / Signed)">Domyślny podpis (Engineer / Signed)</ion-label>
-          <ion-item><ion-input id="s-insp" type="text"></ion-input></ion-item></ion-grid>
+        <ion-grid data-ui="f"><ion-label id="l-s-site" for="s-site">Site</ion-label>
+          <ion-item><ion-input id="s-site" type="text" aria-labelledby="l-s-site"></ion-input></ion-item></ion-grid>
+        <ion-grid data-ui="f"><ion-label id="l-s-insp" for="s-insp" data-en="Default signature (Engineer / Signed)">Domyślny podpis (Engineer / Signed)</ion-label>
+          <ion-item><ion-input id="s-insp" type="text" aria-labelledby="l-s-insp"></ion-input></ion-item></ion-grid>
         <ion-item data-ui="toggle"><ion-checkbox  id="s-scope"> <ion-text data-en="Add scope: “visual inspection only”">Dopisz zakres: „visual inspection only”</ion-text></ion-checkbox></ion-item>
         <ion-item data-ui="toggle"><ion-checkbox  id="s-dphotos"> <ion-text data-en="Also save separate photo files to Drive (slower)">Zapisuj też osobne pliki zdjęć na Drive (wolniej)</ion-text></ion-checkbox></ion-item>
         <ion-item data-ui="toggle"><ion-checkbox  id="s-auto"> <ion-text data-en="Send the queue automatically when online">Wysyłaj kolejkę sama, gdy jest sieć</ion-text></ion-checkbox></ion-item>

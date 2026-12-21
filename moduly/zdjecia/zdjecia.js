@@ -17,7 +17,8 @@
  * Zasady bezpieczeństwa danych:
  *  - z telefonu znikają tylko zdjęcia, które są już na dysku (niewysłanych nie kasujemy nigdy),
  *  - zdjęcia trzymane przez inspekcję (hold) nie znikają z telefonu nawet po wysłaniu na dysk,
- *  - z dysku znikają najstarsze, gdy przekroczony jest limit dysku (wpis w apce zostaje oznaczony, że go tam już nie ma).
+ *  - z dysku apka sama nie kasuje zdjęć: limit pilnuje tylko telefon (Grzegorz 20/12/2026: „co do zdjęć to póki co tak");
+ *    wpis driveDeleted to dawne rekordy skasane z Dysku przed tą zmianą – telefon trzyma wtedy jedyną kopię.
  */
 (function (root, factory) {
   var api = factory(root);
@@ -32,26 +33,30 @@
     wysoka: { max: 3000, q: 0.85, pl: 'Wysoka (do 3000 px, ok. 1,5 MB)', en: 'High (up to 3000 px, about 1.5 MB)' },
     oryginal: { max: 0, q: 0.92, pl: 'Oryginał (pełna rozdzielczość, ok. 3 MB)', en: 'Original (full resolution, about 3 MB)' }
   };
-  var DEFAULTS = { preset: 'standard', phoneLimitMB: 200, warnMB: 100, driveLimitMB: 5120, wifiOnly: true, rootName: 'OEST Zdjęcia', general: 'srednie' }; // i18n-ok: nazwa folderu na Dysku (stała, nie tekst ekranu)
+  var DEFAULTS = { preset: 'standard', phoneLimitMB: 200, warnMB: 100, wifiOnly: true, general: 'srednie' };
 
   function cleanSettings(s) {
     var out = Object.assign({}, DEFAULTS, s || {});
     if (!PRESETS[out.preset]) out.preset = DEFAULTS.preset;
     out.phoneLimitMB = clampInt(out.phoneLimitMB, 100, 100000, DEFAULTS.phoneLimitMB);
     out.warnMB = clampInt(out.warnMB, 10, 100000, DEFAULTS.warnMB); // ostrzeżenia licznika (osobno od limitu folderu)
-    out.driveLimitMB = clampInt(out.driveLimitMB, 100, 1000000, DEFAULTS.driveLimitMB);
+    delete out.driveLimitMB; // dawne ustawienie znika przy odczycie: limit Dysku nie obowiązuje (Grzegorz 20/12/2026)
     out.wifiOnly = out.wifiOnly !== false;
     delete out.stamp; // bez daty na zdjęciu (Grzegorz 25.11.2026: „Daty ma nie być wcale”) – dawne ustawienie znika przy odczycie
     if (!GENERAL.some(function (g) { return g.v === out.general; })) out.general = DEFAULTS.general;
-    out.rootName = typeof out.rootName === 'string' && out.rootName.trim() ? out.rootName.trim().slice(0, 100) : DEFAULTS.rootName;
+    delete out.rootName; // dawne ustawienie znika przy odczycie: nazwa folderu na Dysku pochodzi ze ścieżki OESTDysk
+    var sciezka = DYSK.sciezka('zdjecia').join('/'); // zdjęcia pod „Smart Managed Solutions / OEST App / Zdjęcia" (moduly/dysk)
+    if (out.rootPath !== sciezka) out.rootId = ''; // stare id folderu waży tylko przy tej samej ścieżce, dla której powstało
+    out.rootPath = sciezka;
     return out;
   }
   function clampInt(v, min, max, def) { v = Math.round(Number(v)); return Number.isFinite(v) && v >= min && v <= max ? v : def; }
   var NZ = root.OESTNarzedzia || (typeof require === 'function' && require('../narzedzia/narzedzia.js')), pad = NZ.pad;
+  var DYSK = root.OESTDysk || (typeof require === 'function' && require('../dysk/dysk.js')); // ścieżki folderów OEST na Dysku
   // nazwy plików bezpieczne dla Androida i Dysku: bez / \ : * ? " < > | i znaków sterujących
   function safe(s) { return NZ.nazwaPliku(s, 80); }
 
-  /* Folder i nazwa z kontekstu: OEST Zdjęcia / 2026-11 / 01 / Isolators / TB-L13 ISO-027 171405.jpg */
+  /* Folder i nazwa z kontekstu: Smart Managed Solutions / OEST App / Zdjęcia / 2026-11 / 01 / Isolators / TB-L13 ISO-027 171405.jpg */
   function place(meta, when) {
     var d = when instanceof Date && !isNaN(when) ? when : new Date();
     var month = d.getFullYear() + '-' + pad(d.getMonth() + 1), day = pad(d.getDate());
@@ -142,18 +147,18 @@
   }
   function fit(w, h, preset, kind) { return fitTo(w, h, limits(preset, kind)); }
 
-  /* Co skasować, żeby zmieścić się w limitach. Rekordy: {id, created, size, blob?, driveId?, driveDeleted?} */
+  /* Co skasować, żeby zmieścić się w limitach. Zdjęcia zostają na Dysku bez limitu czasu (Grzegorz 20/12/2026), limit jest tylko telefonu.
+     Rekordy: {id, created, size, blob?, driveId?, driveDeleted?} */
   function plan(records, settings) {
     var s = cleanSettings(settings);
     // od najstarszych, aż zmieści się w limicie: moduly/narzedzia (ponadLimit – to samo dla raportów)
     var size = function (r) { return r.size; };
-    var drive = NZ.ponadLimit(records.filter(function (r) { return r.driveId && !r.driveDeleted; }), { wg: 'created', limit: s.driveLimitMB * MB, rozmiar: size });
     var phone = NZ.ponadLimit(records.filter(function (r) { return r.hasBlob; }), { wg: 'created', limit: s.phoneLimitMB * MB, rozmiar: size, zostaw: function (r) {
-      // niewysłane zostają na telefonie; zdjęcie skasowane już z Dysku (limit Dysku) to jedyna kopia (przegląd ChatGPT 09/11/2026, pkt 1);
+      // niewysłane zostają na telefonie; zdjęcie skasowane już z Dysku (dawne rekordy z driveDeleted) to jedyna kopia (przegląd ChatGPT 09/11/2026, pkt 1);
       // zdjęcie w inspekcji (hold) zostaje na telefonie
       return !r.driveId || r.driveDeleted || r.hold;
     } });
-    return { driveRemove: drive.usun, phoneRemove: phone.usun, phoneOver: phone.suma > s.phoneLimitMB * MB };
+    return { phoneRemove: phone.usun, phoneOver: phone.suma > s.phoneLimitMB * MB };
   }
 
   function stats(records) {
@@ -183,7 +188,7 @@
     var later = deps.later || function (fn, ms) { var t = setTimeout(fn, ms); if (t && t.unref) t.unref(); return function () { clearTimeout(t); }; };
     function laterEnforce() {
       if (timer) timer(); // kolejne zdjęcie w serii przesuwa przegląd
-      timer = later(function () { timer = null; enforcing = enforcing.then(function () { return enforce(null); }).catch(function () {}).then(function () { emit(); }); }, ENFORCE_MS); // blad-ok: background cleanup pass, the next save or sync retries it
+      timer = later(function () { timer = null; enforcing = enforcing.then(function () { return enforce(); }).catch(function () {}).then(function () { emit(); }); }, ENFORCE_MS); // blad-ok: background cleanup pass, the next save or sync retries it
     }
     function emit(list) { (list || listeners).forEach(function (f) { try { f(); } catch (_) {} }); } // blad-ok: one failing listener must not stop the others
     // każde konto ma osobne zdjęcia i osobny stan Dysku (inne konto na tym samym telefonie ich nie widzi)
@@ -238,18 +243,12 @@
         if (Date.parse(r.unused) > edge) continue; // świeże też czeka: znacznik powstaje najwcześniej przy zapisie zdjęcia
         r.hold = ''; delete r.unused; await deps.db.put(r); n++;
       }
-      if (n) { await enforce(null); emit(); }
+      if (n) { await enforce(); emit(); }
       return n;
     }
 
-    async function enforce(drive) {
+    async function enforce() {
       var all = await mine(), p = plan(all.map(meta), settings());
-      if (drive) for (var i = 0; i < p.driveRemove.length; i++) {
-        var r = await deps.db.get(p.driveRemove[i]);
-        try { await drive.remove(r.driveId); } catch (e) { if (!/404/.test(String(e && e.message))) throw e; }
-        r.driveDeleted = true;
-        if (!r.blob) await deps.db.del(r.id); else await deps.db.put(r);
-      }
       for (var j = 0; j < p.phoneRemove.length; j++) {
         var x = await deps.db.get(p.phoneRemove[j]);
         if (!x || !x.driveId || x.driveDeleted) continue; // bez kopii na Dysku nigdy nie kasujemy z telefonu (jedyna kopia)
@@ -271,10 +270,10 @@
           try { await drive.remove(orphanRetry[o]); orphanRetry.splice(o--, 1); }
           catch (e) { if (/404/.test(String(e && e.message))) orphanRetry.splice(o--, 1); else orphanError = orphanError || e; }
         }
-        await enforce(drive); // najpierw zaległe sprzątanie Dysku, żeby pełny Dysk nie blokował wysyłki
-        // foldery na Dysku: moduly/narzedzia (folderyDysku – to samo dla raportów); folder główny zapamiętany w ustawieniach
+        await enforce(); // limit telefonu pilnujemy przed wysyłkami
+        // foldery na Dysku: ścieżka z moduly/dysk (OESTDysk.folder), folderyDysku z moduly/narzedzia (to samo dla raportów); id zapamiętane w ustawieniach
         var folderId = NZ.folderyDysku(drive, {
-          id: async function () { if (!s.rootId) s = setSettings({ rootId: (await drive.ensureFolder(s.rootName, '')).id }); return s.rootId; },
+          id: async function () { if (!s.rootId) { var id = await DYSK.folder(drive, 'zdjecia'); s = setSettings({ rootId: id, rootPath: s.rootPath }); } return s.rootId; },
           zapomnij: function () { s = setSettings({ rootId: '' }); }
         });
         var all = (await mine()).filter(function (r) { return r.blob && !r.driveId; })
@@ -297,7 +296,7 @@
         }
         // Audyt zdjęć, punkt 8 (zgoda 09/11/2026): po UPLOAD_AT_ONCE pliki naraz, od najstarszych. Foldery ustalane po kolei
         // (bez podwójnych folderów), potem pliki pary równolegle. Błąd jednego: drugi kończy się i zapisuje driveId, potem błąd idzie dalej.
-        // Sprzątanie Dysku po każdej parze (pełny Dysk nie blokuje następnej próby) – nie po każdym pliku (punkt 7).
+        // Sprzątanie limitu telefonu po każdej parze – nie po każdym pliku (punkt 7).
         for (var i = 0; i < all.length; i += UPLOAD_AT_ONCE) {
           if (owner() !== who) return { skipped: 'account', sent: sent }; // zmiana konta w trakcie: reszta czeka
           if (!allowed()) return { skipped: 'wifi', sent: sent }; // utrata Wi-Fi w trakcie: reszta czeka
@@ -312,7 +311,7 @@
             try { await drive.remove(orphans[o]); }
             catch (e) { if (!/404/.test(String(e && e.message))) { orphanRetry.push(orphans[o]); orphanError = orphanError || e; } } // nie 404: ponowne kasowanie w następnej synchronizacji, błąd widoczny po parze
           }
-          await enforce(drive);
+          await enforce();
           for (var e = 0; e < res.length; e++) if (res[e].status === 'rejected') throw res[e].reason;
         }
         if (orphanError) throw orphanError; // kasowanie osieroconego pliku nieudane: błąd widoczny po wysyłkach, plik czeka na ponowną próbę
@@ -487,7 +486,7 @@
     S.dokument('zdjecia-ustawienia', {
       czytaj: function () { try { return JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { return {}; } }, // blad-ok: unreadable settings fall back to the defaults
       zmien: function (fn) { var o; try { o = JSON.parse(globalThis.localStorage.getItem(KEY()) || '{}'); } catch (_) { o = {}; } store.setSettings(fn(o)); }, // blad-ok: unreadable settings fall back to the defaults
-      pomin: ['rootId', 'lastSync']
+      pomin: ['rootId', 'rootPath', 'lastSync']
     });
   }
   function createBrowser(win) {

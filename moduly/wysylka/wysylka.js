@@ -105,7 +105,7 @@
   }
   function changed(it) { if (opts.onChange) try { opts.onChange(it); } catch (e) {} } // blad-ok: optional page callback; the queue state is already updated
   // ---------- raporty na Dysk (moduly/raporty, Grzegorz 08/11/2026) ----------
-  // Mail = Word + PDF. Dysk = Word + PDF + dane inspekcji (Grzegorz 24/11/2026), w OEST Raporty / budynek / rodzaj.
+  // Mail = Word + PDF. Dysk = Word + PDF + dane inspekcji (Grzegorz 24/11/2026), w OEST App / Inspekcje / budynek / rodzaj.
   // Ponowna wysyłka nadpisuje komplet. Błąd Dysku nie psuje wysyłki maila: raport czeka na następną próbę.
   var archived = Promise.resolve();
   // Word/PDF raportu: z it.docx/it.pdf albo z listy plików złożonej wg ⚙ (formularz ze zdjęć, Flushing basic) – główny plik „nazwa.docx” ma pierwszeństwo

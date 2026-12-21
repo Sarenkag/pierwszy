@@ -8,7 +8,7 @@ const TERAZ=Date.parse('2026-12-15T10:00:00Z');
 // fałszywa baza (IndexedDB) i Dysk: zapisy pod kluczem 'ruch' to licznik dziennego limitu, wysłanie złapie rozmiar pliku
 function srodowisko(listFiles, downloadFile){
   const stan={},licznik=[],wyslanie={bajty:0};
-  const G={ready:async()=>true,background:f=>f(),folders:async()=>[{id:'f1',name:'OEST – dane'}],listFiles,
+  const G={ready:async()=>true,background:f=>f(),folders:async()=>[{id:'f1',name:'Backup'}],listFiles,
     uploadFile:async(f,n,b)=>{wyslanie.bajty=b.size;return {id:'d1',modifiedTime:'2026-12-15T10:00:00Z',md5Checksum:'x',size:b.size};},
     updateFile:async()=>({id:'d1'}),downloadFile,removeFile:async()=>{},createFolder:async()=>({id:'f1'}),
     ensureFolder:async()=>({id:'p1'}),findFile:async()=>null};

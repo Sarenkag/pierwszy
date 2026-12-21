@@ -12,9 +12,9 @@
       <ion-button v-for="b in s.przyciski" :key="b.a" :data-a="b.a" :class="b.glowny ? 'oest-sbar-go' : 'oest-sbar-b'" fill="outline" @click="akcja(b.a)">{{ b.tekst }}</ion-button>
     </div>
     <ion-progress-bar class="oest-sbar-p" :value="s.postep || 0"></ion-progress-bar>
-    <div class="oest-sbar-r" data-a="toggle" role="button" tabindex="0" @click="akcja('toggle')" @keydown.enter="akcja('toggle')">
+    <div class="oest-sbar-r" data-a="toggle" role="button" tabindex="0" :aria-expanded="!!s.otwarty" @click="akcja('toggle')" @keydown.enter="akcja('toggle')">
       <span class="oest-sbar-n" :class="s.siec.stan"><span class="oest-sbar-l"></span><span>{{ s.siec.tekst }}</span></span>
-      <span v-if="dysk" class="oest-sbar-n" :class="KOLOR[dysk]" data-lampka="dysk"><span class="oest-sbar-l"></span><span>{{ tekstDysk() }}</span></span>
+      <span v-if="dysk" class="oest-sbar-n" :class="KOLOR[dysk]" data-lampka="dysk"><span class="oest-sbar-l" role="img" :aria-label="opisLampka()"></span><span>{{ tekstDysk() }}</span></span>
       <span class="oest-sbar-i"></span>
       <span class="oest-sbar-t">{{ s.tekst }}</span>
       <span aria-hidden="true">▴</span>
@@ -43,6 +43,11 @@ function tekstDysk() {
   if (sz && sz.pobrac > 0) czesci.push('↓ ' + megabajty(sz.pobrac) + ' MB');
   if (sz && sz.wyslac > 0) czesci.push('↑ ' + megabajty(sz.wyslac) + ' MB');
   return T('Dysk', 'Drive') + (czesci.length ? ' · ' + czesci.join(' ') : '');
+}
+function opisLampka() {
+  if (dysk.value === 'ok') return T('wszystko zapisane', 'all saved');
+  if (dysk.value === 'czeka') return T('zmiany czekają na wysłanie', 'changes waiting to be sent');
+  return T('wstrzymane', 'paused');
 }
 function czytajDysk(e) { const d = e && e.detail; dysk.value = d && d.lampka ? d.lampka : Y() && Y().lampka ? Y().lampka() : ''; if (d && d.szacunek) szacunek.value = d.szacunek; }
 function czytaj(e) { const d = e && e.detail; s.value = d || (S() && S().stan ? S().stan() : PUSTY); }

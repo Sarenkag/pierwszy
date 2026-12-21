@@ -29,7 +29,7 @@
 - Ekran szczegółów: bez paska postępu; procent jako tekst; stałe ikony bez ramek: formularz, obraz, checkbox; zielone kółko OK i czerwone kółko X; stała geometria dla 1/99, 01/99 i liczb zdjęć.
 - „Zakończ/Ready”: jedno tapnięcie zmienia stan, nigdy nie ukrywa inspekcji. „Wyślij” jest wyłącznie operacją wysyłki.
 - Pasek stanu: wąski na dole, czytelne statusy sieci, synchronizacji, kolejki; komunikat błędu ma działanie ponowienia, nie ukryty kod.
-- Zasady językowe: **treść zdań firmowego raportu jest po angielsku w obu wersjach interfejsu**; źródłowa baza pytań pozostaje po polsku, jeśli tak ustalono dla danego zestawu; folder na Google Drive zachowuje nazwę `OEST Zdjęcia`. Nie tłumacz nazw technicznych lub obowiązujących szablonów automatycznie.
+- Zasady językowe: **treść zdań firmowego raportu jest po angielsku w obu wersjach interfejsu**; źródłowa baza pytań pozostaje po polsku, jeśli tak ustalono dla danego zestawu; nazwy folderów na Google Drive (`Smart Managed Solutions / OEST App`, `Inspekcje`, `Reactive`, `Zdjęcia`, `Backup`) nigdy nie są tłumaczone. Nie tłumacz nazw technicznych lub obowiązujących szablonów automatycznie.
 - Google OAuth: zminimalizuj ponawiane pop-upy logowania; korzystaj z istniejącego mechanizmu odświeżenia tokenu (`GoogleTokenPlugin`) bez angażowania użytkownika, jeśli uprawnienia pozostają ważne; błędy autoryzacji pokazuj jawnie, nie symuluj powodzenia.
 - Znana rozbieżność do osobnego zadania: `app/www/index.html` może nadal wyświetlać `One East Side Tower` na ekranie startowym mimo zatwierdzonego `One Eastside`; obecny PR nie zmienia implementacji.
 

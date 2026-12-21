@@ -86,7 +86,7 @@
     <ion-card data-ui="panel gone" hidden>
       <ion-grid data-ui="grid">
         <ion-grid data-ui="f"><ion-label for="dzien" data-en="Date done">Data wykonania</ion-label></ion-grid>
-        <ion-grid data-ui="f"><ion-label for="podpis" data-en="Signature">Podpis</ion-label><ion-item><ion-input id="podpis" type="text"></ion-input></ion-item></ion-grid>
+        <ion-grid data-ui="f"><ion-label id="l-podpis" for="podpis" data-en="Signature">Podpis</ion-label><ion-item><ion-input id="podpis" type="text" aria-labelledby="l-podpis"></ion-input></ion-item></ion-grid>
       </ion-grid>
       <ion-grid data-ui="datesug" id="dateSug" hidden></ion-grid>
     </ion-card>
@@ -99,13 +99,13 @@
     </ion-card>
 
     <ion-card data-ui="panel fold" data-m="one sum">
-      <ion-grid data-ui="f"><ion-label for="komentarz" data-en="Comment (goes to the report in English)">Komentarz (trafi do raportu po angielsku)</ion-label>
-        <ion-item><ion-textarea id="komentarz" placeholder="Wpisz albo podyktuj po polsku — mikrofon na klawiaturze telefonu" data-en-placeholder="Type or dictate — microphone on the phone keyboard"></ion-textarea></ion-item></ion-grid>
+      <ion-grid data-ui="f"><ion-label id="l-komentarz" for="komentarz" data-en="Comment (goes to the report in English)">Komentarz (trafi do raportu po angielsku)</ion-label>
+        <ion-item><ion-textarea id="komentarz" aria-labelledby="l-komentarz" placeholder="Wpisz albo podyktuj po polsku — mikrofon na klawiaturze telefonu" data-en-placeholder="Type or dictate — microphone on the phone keyboard"></ion-textarea></ion-item></ion-grid>
       <ion-grid data-ui="row nt-btns"><ion-button data-ui="btn nt-rec" type="button" id="ntRec" data-en="🎤 Record note">🎤 Nagraj notatkę</ion-button><ion-button data-ui="btn" type="button" id="ntOpen"><ion-text data-en="📝 Notes">📝 Notatki</ion-text> <ion-text data-ui="nt-n" id="ntN">0</ion-text></ion-button></ion-grid>
       <ion-button data-ui="btn wide" type="button" id="ntJoin" hidden data-en="✨ Combine notes into comment">✨ Połącz notatki w komentarz</ion-button>
       <ion-grid data-ui="row"><ion-button data-ui="btn" type="button" id="translate" hidden data-en="Translate to English">Przetłumacz na angielski</ion-button><ion-button data-ui="btn" type="button" id="undoTr" hidden data-en="Undo translation">Cofnij tłumaczenie</ion-button><ion-button data-ui="btn" type="button" id="mdRun" hidden data-en="✨ Write in English">✨ Ułóż po angielsku</ion-button></ion-grid>
       <ion-note data-ui="hint" id="trHint"></ion-note>
-      <ion-grid id="mdBox" hidden><ion-grid data-ui="f"><ion-label for="mdOut" data-en="Model suggestion — check and correct">Propozycja modelu — sprawdź i popraw</ion-label><ion-item><ion-textarea id="mdOut"></ion-textarea></ion-item></ion-grid><ion-note data-ui="hint" id="mdWarn"></ion-note>
+      <ion-grid id="mdBox" hidden><ion-grid data-ui="f"><ion-label id="l-mdOut" for="mdOut" data-en="Model suggestion — check and correct">Propozycja modelu — sprawdź i popraw</ion-label><ion-item><ion-textarea id="mdOut" aria-labelledby="l-mdOut"></ion-textarea></ion-item></ion-grid><ion-note data-ui="hint" id="mdWarn"></ion-note>
         <ion-grid data-ui="row"><ion-button data-ui="btn" type="button" id="mdUse" data-en="✓ Insert into comment">✓ Wstaw do komentarza</ion-button><ion-button data-ui="btn" type="button" id="mdDrop" data-en="Discard">Odrzuć</ion-button></ion-grid></ion-grid>
     </ion-card>
 

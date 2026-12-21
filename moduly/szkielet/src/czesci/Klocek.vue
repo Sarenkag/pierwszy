@@ -14,7 +14,7 @@
     <div v-if="k.znak !== undefined || k.czestotliwosc || k.formularz || k.opis || k.status" class="oest-kr">
       <span v-if="k.znak !== undefined" class="oest-klok">{{ k.znak }}</span>
       <template v-if="k.czestotliwosc != null"><ion-icon :icon="I.czest" aria-hidden="true"></ion-icon><strong class="oest-kcz">{{ k.czestotliwosc }}</strong></template>
-      <ion-icon v-if="k.formularz" :icon="I.dokument" :data-ton="k.formularz" :aria-label="T('Zdjęcie formularza', 'Form photo')"></ion-icon>
+      <ion-icon v-if="k.formularz" :icon="I.dokument" :data-ton="k.formularz" :aria-label="k.formularz === 'ok' ? T('Zdjęcie formularza: dodane', 'Form photo: added') : k.formularz === 'blad' ? T('Zdjęcie formularza: brak, wymagane', 'Form photo: missing, required') : T('Zdjęcie formularza: brak', 'Form photo: none')"></ion-icon>
       <span v-if="k.opis" class="oest-kopis"><ion-spinner v-if="k.opisKolko" name="crescent" aria-hidden="true"></ion-spinner><ion-text v-if="k.opisTon" :color="k.opisTon">{{ k.opis }}</ion-text><template v-else>{{ k.opis }}</template></span>
       <span class="oest-kodstep"></span>
       <Pigulka v-if="k.status" :T="T" :tryb="k.status.tryb" :tekst="k.status.tekst" :ton="k.status.ton"></Pigulka>
@@ -22,8 +22,8 @@
     <div v-if="k.termin || widoczne.length" class="oest-kr oest-kr3">
       <template v-if="k.termin"><ion-icon :icon="I.termin" aria-hidden="true"></ion-icon><span class="oest-kdt" :data-ton="k.termin.ton || undefined">{{ k.termin.tekst }}</span></template>
       <template v-for="(x, i) in widoczne" :key="i">
-        <span v-if="x.rodzaj === 'usterki'" class="oest-kus" :data-pusty="pusty(x) || undefined"><ion-icon :icon="I.usterki" :data-ton="x.ton || undefined" aria-hidden="true"></ion-icon><strong data-rodzaj="usterki">{{ x.n }}</strong></span>
-        <template v-else><span class="oest-ksep"></span><ion-icon :icon="I[x.rodzaj] || I.punkt" :data-ton="x.ton || undefined" :color="x.nieaktywna ? 'medium' : undefined" aria-hidden="true"></ion-icon><strong v-if="!x.sama" :data-rodzaj="x.rodzaj"><ion-text v-if="x.nieaktywna" color="medium">{{ x.n }}</ion-text><template v-else>{{ x.n }}</template></strong></template>
+        <span v-if="x.rodzaj === 'usterki'" class="oest-kus" :data-pusty="pusty(x) || undefined"><ion-icon :icon="I.usterki" :data-ton="x.ton || undefined" :aria-label="nazwaIkony(x.rodzaj)" :aria-hidden="pusty(x) ? 'true' : undefined"></ion-icon><strong data-rodzaj="usterki">{{ x.n }}</strong></span>
+        <template v-else><span class="oest-ksep"></span><ion-icon :icon="I[x.rodzaj] || I.punkt" :data-ton="x.ton || undefined" :color="x.nieaktywna ? 'medium' : undefined" :aria-label="nazwaIkony(x.rodzaj)" :aria-hidden="nazwaIkony(x.rodzaj) ? undefined : 'true'"></ion-icon><strong v-if="!x.sama" :data-rodzaj="x.rodzaj"><ion-text v-if="x.nieaktywna" color="medium">{{ x.n }}</ion-text><template v-else>{{ x.n }}</template></strong></template>
       </template>
     </div>
     <ion-progress-bar v-if="k.procent != null" :value="(k.procent || 0) / 100" :color="k.procent >= 100 ? 'success' : 'primary'"></ion-progress-bar>
@@ -42,6 +42,16 @@ const I = { czest: barChartOutline, dokument: documentTextOutline, termin: calen
 // albo sama ikona bez liczby (x.sama – Reactive: częstotliwość i formularz pod pigułką, Grzegorz 26/11/2026)
 const pusty = x => x.n === '' || x.n == null;
 const widoczne = computed(() => (props.k.ikony || []).filter(x => x && (x.rodzaj === 'usterki' || x.sama || !pusty(x))));
+function nazwaIkony(rodzaj) {
+  if (rodzaj === 'zdjecia') return props.T('Zdjęcia', 'Photos');
+  if (rodzaj === 'pytania') return props.T('Pytania', 'Questions');
+  if (rodzaj === 'usterki') return props.T('Usterki', 'Issues');
+  if (rodzaj === 'notatki') return props.T('Notatki', 'Notes');
+  if (rodzaj === 'wysylka') return props.T('Wysyłka', 'Sending');
+  if (rodzaj === 'czest') return props.T('Częstotliwość', 'Frequency');
+  if (rodzaj === 'dokument') return props.T('Formularz', 'Form');
+  return undefined;
+}
 // przytrzymanie ~0,4 s (bez ruchu palca > 10 px) = informacje; po nim zwykłe stuknięcie się nie liczy
 let zegar = null, przytrzymany = false, x0 = 0, y0 = 0;
 function wcisnij(e) { przytrzymany = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(zegar); zegar = setTimeout(() => { zegar = null; przytrzymany = true; try { navigator.vibrate && navigator.vibrate(20); } catch (er) {} /* blad-ok: optional vibration probe, the long press works without it */ emit('przytrzymaj', props.k); }, 400); }

@@ -16,12 +16,12 @@ test('kompresja nie powiększa i trzyma limity presetów', () => {
   assert.strictEqual(Z.fit(8160, 6144, 'oryginal').width, 8160);
 });
 
-test('limity: z telefonu tylko wysłane, z Dysku najstarsze', () => {
+test('limity: z telefonu tylko wysłane, plan nie kasuje z Dysku', () => {
   const r = (id, day, size, extra) => Object.assign({ id, created: '2026-11-' + day + 'T10:00:00Z', size: size * MB, hasBlob: true }, extra);
   const recs = [r('a', '01', 60), r('b', '02', 60, { driveId: 'x' }), r('c', '03', 60, { driveId: 'y' })];
-  const p = Z.plan(recs, { phoneLimitMB: 100, driveLimitMB: 100 });
+  const p = Z.plan(recs, { phoneLimitMB: 100, driveLimitMB: 100 }); // dawne ustawienie limitu Dysku: plan go ignoruje
   assert.deepStrictEqual(p.phoneRemove, ['b', 'c']); // 'a' niewysłane zostaje mimo że najstarsze
-  assert.deepStrictEqual(p.driveRemove, ['b']);
+  assert.strictEqual('driveRemove' in p, false);
   assert.strictEqual(p.phoneOver, false);
   assert.strictEqual(Z.plan([r('a', '01', 200)], { phoneLimitMB: 100 }).phoneOver, true);
 });
@@ -62,13 +62,14 @@ test('zapis, wysyłka na Dysk, potem sprzątanie telefonu po limicie', async () 
   assert.strictEqual(rows.size, 3, 'wpisy zostają do wyszukiwania');
 });
 
-test('limit Dysku kasuje najstarsze z Dysku; bez Wi-Fi brak automatu', async () => {
+test('zdjęcia zostają na Dysku bez limitu (dawne ustawienie bez wpływu); bez Wi-Fi brak automatu', async () => {
   const { store, rows } = fakeStore();
-  store.setSettings({ phoneLimitMB: 100000, driveLimitMB: 100 });
+  store.setSettings({ phoneLimitMB: 100000, driveLimitMB: 100 }); // dawne ustawienie limitu Dysku: dziś nic nie kasuje
   await store.save({ size: 60 * MB }, { code: 'A' }); await store.save({ size: 60 * MB }, { code: 'B' });
   const d = fakeDrive(); await store.sync(d);
+  assert.strictEqual(photosOn(d).length, 2, 'oba pliki zostają na Dysku mimo dawnych 100 MB');
   const a = [...rows.values()].find(r => r.code === 'A');
-  assert.strictEqual(a.driveDeleted, true); assert.ok(a.blob, 'na telefonie nadal jest');
+  assert.ok(!a.driveDeleted, 'brak znacznika driveDeleted'); assert.ok(a.blob, 'na telefonie nadal jest');
   const off = fakeStore({ wifi: () => null });
   await off.store.save({ size: MB }, {});
   assert.deepStrictEqual(await off.store.sync(fakeDrive()), { skipped: 'wifi', sent: 0 });
@@ -93,7 +94,7 @@ test('osobne konta nie widzą i nie wysyłają swoich zdjęć', async () => {
   who = 'a@x'; assert.strictEqual((await store.list()).length, 1);
 });
 
-test('pełny Dysk: sprzątanie po każdej wysyłce i przed następną próbą', async () => {
+test('pełny Dysk: błąd trzeciej wysyłki zostaje, zdjęcia A i B zostają na Dysku', async () => {
   const { store, rows } = fakeStore();
   store.setSettings({ driveLimitMB: 100, phoneLimitMB: 100000 });
   for (const c of ['A', 'B', 'C']) await store.save({ size: 60 * MB }, { code: c });
@@ -101,7 +102,7 @@ test('pełny Dysk: sprzątanie po każdej wysyłce i przed następną próbą', 
   d.upload = async (...a) => { if (++n === 3) throw Error('GOOGLE_HTTP_403'); return up(...a); };
   await assert.rejects(store.sync(d));
   const onDrive = [...rows.values()].filter(r => r.driveId && !r.driveDeleted).map(r => r.code);
-  assert.deepStrictEqual(onDrive, ['B'], 'po drugiej wysyłce najstarsze A zniknęło z Dysku mimo błędu trzeciej');
+  assert.deepStrictEqual(onDrive, ['A', 'B'], 'apka nie kasuje zdjęć z Dysku nawet przy błędzie trzeciej wysyłki');
 });
 
 test('save powiadamia onSaved, sync nie', async () => {
@@ -420,14 +421,15 @@ test('pkt 1: zdjęcie bez kopii na Dysku (driveDeleted) nigdy nie znika z telefo
   const r = (id, day, size, extra) => Object.assign({ id, created: '2026-11-' + day + 'T10:00:00Z', size: size * MB, hasBlob: true }, extra);
   const p = Z.plan([r('stare', '01', 150, { driveId: 'd1', driveDeleted: true }), r('nowe', '02', 100, { driveId: 'd2' })], { phoneLimitMB: 200 });
   assert.deepStrictEqual(p.phoneRemove, ['nowe'], 'kasujemy tylko to, co jest na Dysku');
-  // pełna ścieżka: limit Dysku zdejmuje stare z Dysku (trzymane przez Reactive), potem release + limit telefonu
+  // pełna ścieżka: stare zdjęcie oznaczone ręcznie jako skasowane z Dysku (tak dziś wygląda dawny rekord), potem release + limit telefonu
   const { store, rows } = fakeStore();
-  store.setSettings({ phoneLimitMB: 100, driveLimitMB: 100 });
+  store.setSettings({ phoneLimitMB: 100 });
   const a = await store.save({ size: 60 * MB }, { hold: 'reactive', when: new Date(2026, 10, 1, 9) });
   await store.sync(fakeDrive());
   const b = await store.save({ size: 60 * MB }, { when: new Date(2026, 10, 2, 9) });
   const drive = fakeDrive(); await store.sync(drive);
-  assert.strictEqual(rows.get(a.id).driveDeleted, true, 'stare zdjęte z Dysku po limicie Dysku');
+  rows.get(a.id).driveDeleted = true; // ręcznie: znacznik niosą dawne rekordy skasowane z Dysku
+  assert.strictEqual(rows.get(a.id).driveDeleted, true, 'znacznik driveDeleted z dawnych rekordów');
   assert.strictEqual(await store.release('reactive', [], 0), 1);
   assert.ok(rows.has(a.id) && rows.get(a.id).blob, 'jedyna kopia zostaje na telefonie');
   assert.ok(!rows.get(b.id).blob, 'telefon zwalnia miejsce zdjęciem, które jest na Dysku');

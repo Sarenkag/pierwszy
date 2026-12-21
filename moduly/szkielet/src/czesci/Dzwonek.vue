@@ -1,6 +1,6 @@
 <!-- Klocek 4 górnego paska: dzwonek z czerwonym licznikiem. -->
 <template>
-  <ion-button class="oest-ikona" @click="emit('otworz')" :aria-label="T('Powiadomienia', 'Notifications')">
+  <ion-button class="oest-ikona" @click="emit('otworz')" :aria-label="licznik > 0 ? T('Powiadomienia', 'Notifications') + ' (' + licznik + ')' : T('Powiadomienia', 'Notifications')">
     <ion-icon slot="icon-only" :icon="notificationsOutline"></ion-icon><ion-badge v-if="licznik" color="danger">{{ licznik }}</ion-badge>
   </ion-button>
 </template>
