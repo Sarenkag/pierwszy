@@ -6,15 +6,19 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
 ## Jak działa
 
 - Dysk: folder **„OEST App/Backup”** — ścieżkę i foldery daje `moduly/dysk/dysk.js` (zakres `drive.file`, bez nowych
-  uprawnień), w nim jeden plik JSON na magazyn (`reactive.json`, `notatki.json`, …) i podfolder **„pliki”** na nagrania
-  i pliki zleceń.
+  uprawnień), w nim magazyn w 16 plikach JSON `<magazyn>.NN.json` (`reactive.00.json`, `notatki.03.json`, …) i podfolder
+  **„pliki”** na nagrania i pliki zleceń. Uszkodzony plik magazynu (nie jest poprawnym JSON) nie jest nadpisany: zostaje
+  na Dysku pod nazwą `<magazyn>.uszkodzony-rrrr-mm-dd.json`, a nowy plik magazynu zapisuje się pod zwykłą nazwą; z Dysku
+  nic nie znika. Dawny jeden plik `<magazyn>.json` jest wczytywany tylko raz, rozkładany na części i usuwany, gdy od
+  odczytu nikt go nie zmienił.
 - Każdy rekord ma czas ostatniej zmiany. Czas trzyma moduł (baza `oest-synchronizacja` w telefonie: odcisk i czas każdego
   rekordu), a nie dane właściciela – właściciel tylko zgłasza zapis (`zmiana(nazwa)`), więc kształt danych się nie zmienia.
 - Kiedy: start apki, powrót do apki, powrót sieci, po każdym zapisie (2 s ciszy), wyjście z apki (zaległe zmiany od razu,
   bez czekania na ciszę). Bez sieci albo bez pozwolenia Dysku: nic się nie dzieje, zmiany czekają. Zawsze w tle
   (`OESTGoogle.background`, cichy token) – nigdy okno logowania.
-- Oszczędnie: najpierw lista folderu z czasem zmiany i sumą kontrolną plików; plik magazynu pobierany tylko, gdy się zmienił
-  od ostatniej synchronizacji (znak i treść pamiętane w bazie `oest-synchronizacja`). Bez zmian = tylko lista.
+- Oszczędnie: najpierw lista folderu z czasem zmiany i sumą kontrolną plików; pobierana i wysyłana tylko część magazynu,
+  która się zmieniła od ostatniej synchronizacji (znaki i treści części pamiętane w bazie `oest-synchronizacja`). Bez
+  zmian = tylko lista.
 - Bezpieczniki (Grzegorz 05/12/2026): plik leci raz (przed wysłaniem szukamy pliku z tym znacznikiem na Dysku, id zapisane
   w indeksie magazynu); najmniej 30 s między synchronizacjami (wcześniejsza prośba czeka do końca odstępu); dzienny limit
   200 MB ruchu **tylko na sieci taryfowej** – dane komórkowe i Wi-Fi oznaczone przez Androida jako taryfowa, na zwykłym
@@ -28,6 +32,8 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
   w bajtach – ile Dysk ma do ściągnięcia (pliki magazynów zmienione od ostatniego razu) i wysłać (ostatnie wysłane
   dokumenty magazynów ze zmianą niewysłaną); gdy listy Dysku nie da się odczytać, zostaje poprzedni szacunek.
 - Konflikty: wygrywa nowsza zmiana rekordu. Ten sam czas (dane sprzed pierwszej synchronizacji) → pełniejsza wersja.
+  Ten sam rekord zmieniony na dwóch urządzeniach jest scalany po polach: pole zmienione tylko po jednej stronie bierze
+  tę zmianę, a to samo pole zmienione po obu stronach bierze nowsza zmiana (przegląd 07/12/2026, pkt 1 i 7).
   Notatki, zdjęcia, wpisy i zlecenia to osobne rekordy (po id), więc z dwóch urządzeń się sumują. Usunięcie jedzie jako
   znacznik i nie kasuje cudzej nowszej zmiany. Pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika.
 - Ustawienia → Konto: „Synchronizacja: dd/mm/rrrr gg:mm” (czas ostatniej udanej synchronizacji).

@@ -56,6 +56,7 @@ function przykryj() {
   return () => pod.forEach(u => { if (!--u.nad) u.el.classList.remove('overlay-hidden'); });
 }
 let powiadomienie = null, numerPowiadomienia = 0;
+let nrOkna = 0; // id tytułu okienka dla aria-labelledby (przegląd 07/12/2026, 3.13)
 const OESTOkna = {
   async toast(tekst) {
     const numer = ++numerPowiadomienia;
@@ -107,7 +108,8 @@ const OESTOkna = {
   //   pelny: podgląd na cały ekran bez paska tytułu (ciemne tło, treść na środku) – jak dawny podgląd zdjęcia; karta: karta na środku jak dawne okienko apki (szkielet.css, .oest-karta)
   async okno(o) {
     const { ustepuje, ...p } = o || {};
-    const m = await modalController.create({ component: Okno, componentProps: { ...p, T }, htmlAttributes: p.wyglad ? { 'data-oest-okno': p.wyglad } : undefined, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : p.karta ? 'oest-karta' : undefined });
+    const idTytulu = 'oest-okno-t' + (++nrOkna);
+    const m = await modalController.create({ component: Okno, componentProps: { ...p, T, idTytulu }, htmlAttributes: { 'aria-labelledby': idTytulu, ...(p.wyglad ? { 'data-oest-okno': p.wyglad } : {}) }, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : p.karta ? 'oest-karta' : undefined });
     const zwolnij = OESTOkna.open(() => { m.dismiss(undefined, 'cancel'); }); // zmiana ekranu zamyka też to okienko (R4)
     const u = ustepuje ? { el: m, nad: 0 } : null;
     if (u) ustepujace.push(u); // dopiero po open(): okienko nie chowa samego siebie
@@ -131,7 +133,7 @@ const OESTOkna = {
 
 // ---------- mapa ekranów (moduly/ekrany/ekrany.json) → trasy Vue Router ----------
 const Pusty = { render: () => null };
-const routes = mapa.ekrany.map(e => ({ path: '/' + e.id, name: e.id, component: Pusty, alias: (e.aliasy || []).map(a => '/' + a), meta: { id: e.id, rodzic: e.rodzic, pl: e.pl, en: e.en, jezyk: !!e.jezyk } }));
+const routes = mapa.ekrany.map(e => ({ path: '/' + e.id, name: e.id, component: Pusty, alias: (e.aliasy || []).map(a => '/' + a), meta: { id: e.id, rodzic: e.rodzic, skad: !!e.skad, pl: e.pl, en: e.en, jezyk: !!e.jezyk } }));
 routes.push({ path: '/:reszta(.*)*', name: '-nieznany', component: Pusty, meta: {} });
 const router = createRouter({ history: createMemoryHistory(), routes });
 
@@ -143,10 +145,12 @@ function dopasuj(t) {
   return router.resolve('/home');
 }
 const rodziceDanych = []; // OESTEkrany.rodzicDanych: rodzic liczony z danych ekranu (fn(trasa) → trasę rodzica albo null)
+const skadEkranu = {}; // ekrany z „skad”: true w ekrany.json – Wstecz wraca tam, skąd się przyszło (Grzegorz 22/12/2026)
 function rodzic(t) {
   const s = rodziceDanych.filter(x => t === x.p || t.indexOf(x.p + '/') === 0).sort((a, b) => b.p.length - a.p.length)[0];
   if (s) { const cel = s.fn(t); if (cel) return cel; } // rodzic z danych (np. węzeł drzewka); null → rodzic z mapy
   const r = dopasuj(t), id = r.meta.rodzic;
+  if (r.meta.skad && skadEkranu[czysta(t)]) return skadEkranu[czysta(t)];
   if (!id) return null;
   try { return router.resolve({ name: id, params: r.params }).fullPath.slice(1); } catch (e) { return id.split('/:')[0]; }
 }
@@ -176,6 +180,7 @@ function wykonaj(cel, o) {
   OESTOkna.zamknijWszystkie(); // zmiana ekranu zamyka okienka (R4)
   router.replace('/' + cel);
   const r = dopasuj(cel);
+  if (r.meta.skad && !(o && o.wstecz) && stan.trasa && stan.trasa !== cel) skadEkranu[cel] = stan.trasa;
   stan.trasa = cel; stan.meta = r.meta; stan.glowny = !r.meta.rodzic; naglowekDomyslny();
   const k = EKRANY_VUE[r.meta.id]; stan.komponent = k ? markRaw(k) : null;
   const wrap = d.querySelector('.wrap'); if (wrap) wrap.hidden = !!k; // ekran na Vue: stary kod schowany

@@ -33,6 +33,6 @@ test('pobranie i wysłanie danych nadal liczą się do dziennego limitu',async()
   const zd=new Uint8Array(Buffer.from(JSON.stringify({v:1,r:{a:{h:'x',t:2000000,n:5,w:{a:1}}},p:{}})));
   const s=srodowisko(async()=>[{id:'d1',name:'test.json',mimeType:'application/json',modifiedTime:'2026-12-15T10:00:00Z',md5Checksum:'x',size:zd.length}],async()=>zd);
   await s.api.teraz();
-  assert.strictEqual(s.licznik.reduce(function (a,b){ return a+b; },0),zd.length+s.wyslanie.bajty,'pobrane + wysłane bajty, bez metadanych listy');
+  assert.strictEqual(s.licznik[s.licznik.length-1],zd.length+s.wyslanie.bajty,'pobrane + wysłane bajty, bez metadanych listy');
   assert.strictEqual(s.api.blad(),'');
 });

@@ -194,6 +194,48 @@
     },
     {
       "file": "app/tests/synchronizacja.test.cjs"
+    },
+    {
+      "file": "app/tests/pp01.test.cjs"
+    },
+    {
+      "file": "app/tests/pp02.test.cjs"
+    },
+    {
+      "file": "app/tests/pp03.test.cjs"
+    },
+    {
+      "file": "app/tests/pb01.test.cjs"
+    },
+    {
+      "file": "app/tests/pb02.test.cjs"
+    },
+    {
+      "file": "app/tests/pb03.test.cjs"
+    },
+    {
+      "file": "app/tests/pb04.test.cjs"
+    },
+    {
+      "file": "app/tests/pb05.test.cjs"
+    },
+    {
+      "file": "app/tests/pc01.test.cjs"
+    },
+    {
+      "file": "app/tests/pc02.test.cjs"
+    },
+    {
+      "file": "app/tests/ps01.test.cjs"
+    },
+    {
+      "file": "app/tests/ps02.test.cjs"
+    },
+    {
+      "file": "app/tests/ps03.test.cjs"
+    },
+    {
+      "file": "app/tests/ps04.test.cjs"
     }
   ],
   "browser": [

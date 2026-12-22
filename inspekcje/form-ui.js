@@ -10,12 +10,14 @@
   // ---- menu ⋮ (małe menu w rogu, bez przechodzenia na inny ekran) ----
   var kb = form.querySelector("[data-ui~=kebab]");
   var menu = form.querySelector("[data-ui~=kmenu]");
+  function pokazMenu(v) { menu.hidden = !v; kb.setAttribute("aria-expanded", String(!!v)); } // stan ⋮ dla czytnika ekranu (przegląd 07/12/2026, 3.11)
+  pokazMenu(false);
   if (window.OESTBledy) OESTBledy.applyDom(menu);
-  kb.addEventListener("click", function () { menu.hidden = !menu.hidden; });
-  document.addEventListener("click", function (e) { if (!menu.hidden && !e.target.closest("[data-ui~=kmenu],[data-ui~=kebab]")) menu.hidden = true; });
+  kb.addEventListener("click", function () { pokazMenu(menu.hidden); });
+  document.addEventListener("click", function (e) { if (!menu.hidden && !e.target.closest("[data-ui~=kmenu],[data-ui~=kebab]")) pokazMenu(false); });
   menu.addEventListener("click", function (e) {
     var b = e.target.closest("[data-k]"); if (!b) return;
-    var k = b.getAttribute("data-k"); menu.hidden = true;
+    var k = b.getAttribute("data-k"); pokazMenu(false);
     if (k === "def") $("allOk").click();
     if (k === "prev") $("toPreview").click();
     if (k === "clear" && window.OEST_clearInspection) window.OEST_clearInspection();
@@ -50,7 +52,11 @@
   // ---- checklista: zwijana sekcja, licznik ----
   var ckp = $("ck").closest("[data-ui~=panel]");
   // zwijanie przez klasę .isec.shut (form-ui.css): chevron ⌃/⌄ i ukrycie listy w jednym miejscu
-  $("ckTitle").addEventListener("click", function () { ckp.classList.toggle("shut"); });
+  var ckt = $("ckTitle");
+  function ckPrzelacz() { ckp.classList.toggle("shut"); ckt.setAttribute("aria-expanded", String(!ckp.classList.contains("shut"))); }
+  ckt.setAttribute("aria-expanded", String(!ckp.classList.contains("shut")));
+  ckt.addEventListener("click", ckPrzelacz);
+  ckt.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ckPrzelacz(); } });
 
   function syncHead() {
     // licznik OK i termin są w klocku inspekcji (renderKlocek, tytul-etap.js) – tu tylko Imię
@@ -70,7 +76,7 @@
   new MutationObserver(function () {
     if (form.hidden) return;
     $("nameOn").checked = true; $("dateOn").checked = true; dz.disabled = false; $("dzien-przycisk").disabled = false; $("updOn").checked = false;
-    kp.hidden = !$("komentarz").value.trim(); kp.dataset.expanded = String(!kp.hidden); notatkaOk(); ovp.hidden = true; ovp.dataset.expanded = "false"; menu.hidden = true; shp.hidden = true; shp.dataset.expanded = "false";
+    kp.hidden = !$("komentarz").value.trim(); kp.dataset.expanded = String(!kp.hidden); notatkaOk(); ovp.hidden = true; ovp.dataset.expanded = "false"; pokazMenu(false); shp.hidden = true; shp.dataset.expanded = "false";
     setTimeout(syncHead, 0);
   }).observe(form, { attributes: true, attributeFilter: ["hidden"] });
 })();

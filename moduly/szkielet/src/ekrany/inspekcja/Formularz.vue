@@ -78,7 +78,7 @@
     </ion-card>
 
     <ion-card data-ui="panel isec" data-m="one item">
-      <ion-grid data-ui="label" id="ckTitle" data-en="Checklist">Checklista</ion-grid>
+      <ion-grid data-ui="label" id="ckTitle" role="button" tabindex="0" data-en="Checklist">Checklista</ion-grid>
       <ion-grid data-ui="ck" id="ck"></ion-grid>
       <ion-grid data-ui="row"><ion-button data-ui="btn" type="button" id="allOk" data-en="All marked → OK">Wszystkie zaznaczone → OK</ion-button></ion-grid>
     </ion-card>

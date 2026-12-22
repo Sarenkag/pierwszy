@@ -98,11 +98,11 @@
   function complete(t, o) {
     var b = strip(t);
     b.completionDate = fmt(o.date, t._date);
-    b.files = (o.files || []).map(function (f) { var it = clone(t._file); it.title = f.title; it.visibility = VISIBILITY; it.description = ""; it.documentDate = fmt(o.date, t._date); it._links.file = { href: f.href }; return it; });
+    b.files = (o.files || []).map(function (f) { var it = clone(t._file); it.title = f.title; it.visibility = VISIBILITY; it.description = ""; it.documentDate = fmt(docDate(o.date), t._date); it._links.file = { href: f.href }; return it; });
     return b;
   }
   // dosłanie zdjęcia przed do już założonego zlecenia (przegląd Codex #166): ten sam wzór, tytuł i adres pliku z wysyłki
-  // documentDate nie może być późniejsza niż „teraz” Vantify (Grzegorz 21/11/2026: „documentDate: This value should be less than or equal to Nov 21, 2026, 4:51 PM”,
+  // documentDate (attach i pliki przy Complete – przegląd 07/12/2026, pkt 3) nie może być późniejsza niż „teraz” Vantify (Grzegorz 21/11/2026: „documentDate: This value should be less than or equal to Nov 21, 2026, 4:51 PM”,
   // zegar telefonu minimalnie przed serwerem) – data dokumentu = 5 min wcześniej, pełna minuta; nigdy nie z przyszłości
   function docDate(d) { var t = Math.min(d instanceof Date && !isNaN(d) ? d.getTime() : Date.now(), Date.now() - 300000); return new Date(Math.floor(t / 60000) * 60000); }
   function attach(t, o) { var b = strip(t); b.title = String(o.title || ""); b.visibility = VISIBILITY; b.description = ""; b.documentDate = fmt(docDate(o.date), t._date); b._links = clone(t._links || {}); b._links.file = { href: o.href }; if (o.docType) b._links.documentType = { href: o.docType }; return b; }

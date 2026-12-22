@@ -1,6 +1,6 @@
 /* Wysyłka raportów z kolejki prosto z Gmaila + stan paska na dole ekranu (pasek rysuje szkielet Ionic: czesci/PasekWysylki.vue).
    Działa na liście PPM i w inspekcjach (ta sama kolejka w IndexedDB „inspekcje”), więc raport leci dalej po powrocie do listy.
-   Bez logowania Google w apce nic nie robi (wtedy inspekcje wysyłają przez „Udostępnij”). */
+   Bez logowania Google w apce nic nie wysyła (jedna droga wysyłki, bez „Udostępnij”, Grzegorz 25/11/2026). */
 (function (root) {
   "use strict";
   var adapters = {};
