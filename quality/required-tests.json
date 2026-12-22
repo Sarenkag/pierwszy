@@ -218,6 +218,9 @@
     },
     {
       "file": "app/tests/pb05.test.cjs"
+    },
+    {
+      "file": "app/tests/pc01.test.cjs"
     }
   ],
   "browser": [
