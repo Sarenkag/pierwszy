@@ -28,7 +28,7 @@
   else if (s && V) V.cards = union(V.cards || Object.keys(V.jobs || {}), s.cards);
 
   function cur() { return V || base; }
-  function lang() { return (document.documentElement.lang || "pl").slice(0, 2) === "en" ? "en" : "pl"; }
+  function lang() { var l = w.OESTBledy ? w.OESTBledy.lang() : document.documentElement.lang; return String(l || "pl").slice(0, 2) === "en" ? "en" : "pl"; } // język z jednego miejsca: OESTBledy (przegląd 07/12/2026, 1.17)
   function L(pl, en) { return w.OESTT(pl, en); }
   function dmy(iso) { return iso ? w.OESTNarzedzia.dmmrrrr(iso) : "–"; }
   function hm(iso) { var d = new Date(iso); return isNaN(d) ? "" : w.OESTNarzedzia.godzina(d); }

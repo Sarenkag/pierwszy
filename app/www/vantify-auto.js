@@ -8,7 +8,7 @@
 // Ładowany na końcu głównej strony apki (po moduly/przycisk – okienka), nie na stronie inspekcji.
 (function (w) {
   var EVERY = 4 * 3600e3, ASK_LOGIN = 24 * 3600e3;
-  function lang() { return (document.documentElement.lang || "pl").slice(0, 2) === "en" ? "en" : "pl"; }
+  function lang() { var l = window.OESTBledy ? window.OESTBledy.lang() : document.documentElement.lang; return String(l || "pl").slice(0, 2) === "en" ? "en" : "pl"; } // język z jednego miejsca: OESTBledy (przegląd 07/12/2026, 1.17)
   function L(pl, en) { return w.OESTT(pl, en); }
   function native() { var C = w.Capacitor, P = C && C.Plugins && C.Plugins.Vantify; return !!(C && C.isNativePlatform && C.isNativePlatform() && P && P.sync); }
   function ask(o) { var P = w.OESTPrzycisk; return P && P.ask ? P.ask(o) : Promise.resolve(false); }

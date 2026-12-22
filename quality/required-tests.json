@@ -215,6 +215,9 @@
     },
     {
       "file": "app/tests/pb04.test.cjs"
+    },
+    {
+      "file": "app/tests/pb05.test.cjs"
     }
   ],
   "browser": [
