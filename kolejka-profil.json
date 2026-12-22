@@ -19,6 +19,7 @@
  "model_minutes": 120,
  "check_minutes": 20,
  "rules_file": "kolejka/PROJECT-RULES.md",
+ "rule_files": ["kolejka/straz.py", "quality/check-architecture.cjs", "quality/zasady.cjs", "quality/kod.cjs", "quality/strona-inspekcji.cjs", "quality/jedno-miejsce.json", "app/scripts/check-lang.js", "app/package.json"],
  "gate_command": "python kolejka/straz.py {id}",
  "ci_commands": [
   "npm --prefix app test",
