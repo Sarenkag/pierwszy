@@ -5,13 +5,12 @@
 - `moduly/synchronizacja/synchronizacja.js`
 - `app/tests/synchronizacja.test.cjs`
 - `app/tests/sync-pomoc.cjs`
-- `quality/required-tests.json`
+- `app/tests/nap075.test.cjs`
 
 ## Change / create
 - `moduly/synchronizacja/synchronizacja.js`
 - `app/tests/synchronizacja.test.cjs`
-- `app/tests/ps05.test.cjs (NEW)`
-- `quality/required-tests.json`
+- `app/tests/nap075.test.cjs`
 
 ## Background
 Each store is one file `<store>.json` on Drive, so one changed record sends and downloads the whole store. Task ps04 added `CZESCI` and `czesc(k)`. Now `jeden` keeps the store in files `<store>.NN.json`, sends and downloads only changed parts, reads the old single file once, splits it into parts and removes it when nobody changed it meanwhile. The device state keeps per part: `st.zn` (part marks) and `st.zc` (last known part documents), instead of `st.znak` and `st.zd`.
@@ -81,12 +80,9 @@ Each store is one file `<store>.json` on Drive, so one changed record sends and 
 - In `synchronizacja.js`, function `szacuj(lista)`: replace the `for (var j = 0; ...)` line with `var zn = st.zn || {}; for (var j = 0; j < lista.length; j++) { var f = lista[j], m = /^([\w-]+)\.(\d{2})\.json$/.exec(f.name || ''); if (f.name === nazwaPliku || (m && m[1] === nazwy[i] && znakPlikow([f]) !== zn[m[2]])) pobrac += Number(f.size) || 0; }` and replace `JSON.stringify(st.zd || {})` with `JSON.stringify(st.zc || {})`.
 - In `synchronizacja.js`, header comment: replace `w nim jeden plik JSON na magazyn i podfolder „pliki”;` with `w nim magazyn w 16 plikach JSON „nazwa.NN.json” i podfolder „pliki”;` and the next line `plik magazynu pobierany tylko, gdy zmienił się od ostatniego razu (czas zmiany i suma z listy folderu),` with `wysyłana i pobierana tylko część, która się zmieniła (czas zmiany i suma z listy folderu, przegląd 07/12/2026, pkt 1),`.
 - `app/tests/synchronizacja.test.cjs`: in the test that makes `downloadFile` return cut JSON (the one that checks the name `'test.uszkodzony-' + DZIEN + '.json'`), replace the last assertion `assert.ok(disk.wyslane.indexOf('test.json') >= 0, ...)` with `assert.ok(disk.wyslane.indexOf('test.json') < 0, 'dawny plik magazynu nie jest nadpisywany');`. Change no other test in that file.
-- Create `app/tests/ps05.test.cjs` with exactly this content (each line below is one line of the file: copy the text between the backticks, keeping its spaces; an empty pair of backticks is an empty line)
+- At the end of `app/tests/synchronizacja.test.cjs` append these tests (the file already defines `test`, `assert` and `S`) (each line below is one line to append: copy the text between the backticks, keeping its spaces; an empty pair of backticks is an empty line)
 
-`require('../../moduly/narzedzia/narzedzia.js');`
-`const test = require('node:test');`
-`const assert = require('node:assert');`
-`const { S, dysk, urzadzenie, plikiMagazynu } = require('./sync-pomoc.cjs');`
+`const { dysk, urzadzenie, plikiMagazynu } = require('./sync-pomoc.cjs');`
 `// folder magazynu na Dysku = folder, w którym leżą jego części`
 `const folderMagazynu = G => [...G.pliki.values()].find(f => /^test\.\d\d\.json$/.test(f.name)).rodzic;`
 ``
@@ -172,9 +168,9 @@ Each store is one file `<store>.json` on Drive, so one changed record sends and 
 `  assert.equal(C.dane.ins.b, 1, 'zmiana z telefonu nie nadpisana');`
 `  assert.ok(C.dane.ins.foto instanceof Blob, 'zdjęcie zostaje');`
 `});`
-- Add the new test file to `quality/required-tests.json` in the same form as the other entries.
+- `app/tests/nap075.test.cjs`, only in the test `'pobranie i wysłanie danych nadal liczą się do dziennego limitu'`: the value stored under the key `ruch` is a running total for the day (`dolicz` in `synchronizacja.js`), so the old store file is now downloaded and then a part is uploaded, and there are two stored totals. Replace `s.licznik.reduce(function (a,b){ return a+b; },0)` with `s.licznik[s.licznik.length-1]` and keep the expected value `zd.length+s.wyslanie.bajty` and the message. Change nothing else in that file.
 - Do not change any other file. Keep every other function as it is.
 
 ## Done when
 - Run before finishing: `npm --prefix app test && npm --prefix app run copy-web && node quality/check-architecture.cjs && node --test quality/tests/*.test.cjs` (all pass).
-- `node --test app/tests/ps05.test.cjs app/tests/ps03.test.cjs app/tests/synchronizacja.test.cjs` passes.
+- `node --test app/tests/synchronizacja.test.cjs app/tests/ps03.test.cjs app/tests/nap075.test.cjs` passes.

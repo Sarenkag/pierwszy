@@ -16,7 +16,7 @@
 `app/www/aktywa.js` only sets `window.OEST_ASSETS`, and no file in the app reads it. `app/www/index.html` line 215 loads it at every start. Grzegorz decided to remove it. The Keys, Power trace and Handover screens and their scripts stay: do not touch them.
 
 ## What to do
-- Delete the file `app/www/aktywa.js` with `git rm app/www/aktywa.js`.
+- Delete the file `app/www/aktywa.js` (plain file delete, no git).
 - In `app/www/index.html` delete the one line `<script src="aktywa.js"></script>`. Change nothing else in that file.
 - Create `app/tests/pc02.test.cjs` (`node:test`, `node:assert/strict`, `node:fs`, `node:path`). It checks that `app/www/aktywa.js` does not exist and that `app/www/index.html` does not contain `aktywa.js`. The test fails on the code before this change.
 - Add `app/tests/pc02.test.cjs` to `quality/required-tests.json` in the same form as the other entries.
