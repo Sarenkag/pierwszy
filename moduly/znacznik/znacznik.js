@@ -24,7 +24,7 @@
     ".cd i{top:auto;bottom:3px;right:3px;min-width:16px;height:16px;line-height:16px;font-size:10px;box-shadow:none}" +
     ":is(.oest-n.orange,.cd i){background:#ff8a3d;color:#1a0d00}" +
     ":is(.oest-n.dashed,.cd i.pl){background:transparent;border:1.5px dashed #ff8a3d;color:#ff8a3d;line-height:13px}" +
-    ".oest-n.accent,.fl-ic b{background:var(--grad,linear-gradient(90deg,#5b7cff,#a35bff));color:#fff}" +
+    ".oest-n.accent,.fl-ic b{background:var(--grad);color:#fff}" +
     ".oest-n.inline{position:static;display:inline-block;vertical-align:1px;margin-left:4px;box-shadow:none}" +
     "@keyframes oest-n-in{from{transform:scale(0)}to{transform:scale(1)}}" +
     // lampka
