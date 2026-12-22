@@ -176,5 +176,91 @@ test('uszkodzony plik magazynu na Dysku: nie jest nadpisany – treść zostaje 
   assert.strictEqual(aktualizowane.length, 1, 'uszkodzony plik trafia na Dysk raz, pod nową nazwą');
   assert.strictEqual(aktualizowane[0].id, 'f1');
   assert.strictEqual(aktualizowane[0].nazwa, 'test.uszkodzony-' + DZIEN + '.json');
-  assert.ok(disk.wyslane.indexOf('test.json') >= 0, 'nowy plik magazynu zapisuje się na Dysk');
+  assert.ok(disk.wyslane.indexOf('test.json') < 0, 'dawny plik magazynu nie jest nadpisany');
+});
+const { dysk, urzadzenie, plikiMagazynu } = require('./sync-pomoc.cjs');
+// folder magazynu na Dysku = folder, w którym leżą jego części
+const folderMagazynu = G => [...G.pliki.values()].find(f => /^test\.\d\d\.json$/.test(f.name)).rodzic;
+
+test('pkt 1: magazyn w częściach na Dysku – zmiana jednego rekordu wysyła tylko jedną część', async () => {
+  const G = dysk(), dane = {};
+  for (let i = 0; i < 60; i++) dane['r' + i] = { nr: i, opis: 'x'.repeat(200) };
+  const A = urzadzenie(G, dane);
+  await A.sync();
+  const czesci = plikiMagazynu(G);
+  assert.ok(czesci.length > 1 && czesci.length <= 16, 'kilka części, najwyżej 16: ' + czesci.length);
+  assert.ok(czesci.every(n => /^test\.\d\d\.json$/.test(n)));
+  G.log.upload.length = 0; G.log.update.length = 0;
+  A.dane.r7.opis = 'zmiana';
+  await A.sync();
+  assert.deepStrictEqual(G.log.upload, [], 'bez nowych plików');
+  assert.strictEqual(G.log.update.length, 1, 'wysłana jedna część, nie cały magazyn');
+});
+
+test('pkt 1: drugie urządzenie dostaje rekordy z części; dawny jeden plik „test.json” wczytany i usunięty', async () => {
+  const G = dysk(), A = urzadzenie(G, { a: { x: 1 }, b: { x: 2 } });
+  await A.sync();
+  const folder = folderMagazynu(G);
+  const w = { y: 9 }, s = S.stabilny(w);
+  G.dodaj(folder, 'test.json', JSON.stringify({ v: 1, r: { stary: { h: 'h', t: 5, n: s.length, w } }, p: {} }));
+  const B = urzadzenie(G, {});
+  await B.sync();
+  assert.deepStrictEqual(B.dane, { a: { x: 1 }, b: { x: 2 }, stary: { y: 9 } });
+  assert.ok(!plikiMagazynu(G).includes('test.json'), 'dawny plik usunięty po rozłożeniu na części');
+  await A.sync();
+  assert.deepStrictEqual(A.dane.stary, { y: 9 }, 'rekord z dawnego pliku dotarł też na pierwsze urządzenie');
+});
+
+test('pkt 8: uszkodzony plik części nie jest nadpisany – zostaje pod nazwą „uszkodzony”', async () => {
+  const G = dysk(), A = urzadzenie(G, { a: { x: 1 } });
+  await A.sync();
+  const f = [...G.pliki.values()].find(x => /^test\.\d\d\.json$/.test(x.name));
+  f.tresc = '{zepsute'; f.czas += 100;
+  await A.sync();
+  const zly = [...G.pliki.values()].find(x => /uszkodzony-\d{4}-\d\d-\d\d\.json$/.test(x.name));
+  assert.ok(zly, 'plik odłożony pod inną nazwą');
+  assert.strictEqual(zly.tresc, '{zepsute', 'treść uszkodzonego pliku bez zmian');
+  const B = urzadzenie(G, {});
+  await B.sync();
+  assert.deepStrictEqual(B.dane, { a: { x: 1 } }, 'dane wróciły na Dysk w nowym pliku części');
+});
+
+test('pkt 1: dawny „test.json” zmieniony przez starą wersję w trakcie migracji nie jest usuwany', async () => {
+  const G = dysk(), A = urzadzenie(G, { a: { x: 1 } });
+  await A.sync();
+  const folder = folderMagazynu(G), w = { y: 1 };
+  const stary = G.dodaj(folder, 'test.json', JSON.stringify({ v: 1, r: { s1: { h: 'h1', t: 5, n: 7, w } }, p: {} }));
+  const wyslij = G.uploadFile, zmien = G.updateFile;
+  let raz = false;
+  const wtracie = () => { if (!raz) { raz = true; stary.tresc = JSON.stringify({ v: 1, r: { s1: { h: 'h1', t: 5, n: 7, w }, s2: { h: 'h2', t: 6, n: 7, w: { y: 2 } } }, p: {} }); stary.czas += 1000; } };
+  G.uploadFile = async (...x) => { wtracie(); return wyslij(...x); };
+  G.updateFile = async (...x) => { wtracie(); return zmien(...x); };
+  await A.sync();
+  assert.ok(G.pliki.has(stary.id), 'plik zmieniony w trakcie zostaje');
+  G.uploadFile = wyslij; G.updateFile = zmien;
+  await A.sync();
+  assert.deepStrictEqual(A.dane.s2, { y: 2 }, 'dopisany rekord wczytany przy następnej synchronizacji');
+  assert.ok(!G.pliki.has(stary.id), 'potem usunięty');
+});
+
+test('pkt 7: zmiana z innego urządzenia, której tu jeszcze nie przyjęto (brak pliku), nie staje się bazą scalania', async () => {
+  const G = dysk(), A = urzadzenie(G, { ins: { a: 0, b: 0 } }, { plikiOsobno: true });
+  await A.sync();
+  const B = urzadzenie(G, {}, { plikiOsobno: true });
+  await B.sync();
+  // A: b = 1 i zdjęcie; zapis części z indeksem pliku się nie udaje (sieć), część z rekordem – tak
+  A.dane.ins.b = 1; A.dane.ins.foto = new Blob(['zdj'], { type: 'image/jpeg' }); A.czas(1000);
+  const zmien = G.updateFile, wyslij = G.uploadFile, zly = async b => /"p":\{"f/.test(await b.text()) && !/\$oestPlik/.test(await b.text());
+  G.updateFile = async (id, b, n) => { if (await zly(b)) throw Error('net'); return zmien(id, b, n); };
+  G.uploadFile = async (r, n, b, p) => { if (/\.json$/.test(n) && await zly(b)) throw Error('net'); return wyslij(r, n, b, p); };
+  await A.sync();
+  G.updateFile = zmien; G.uploadFile = wyslij;
+  await B.sync(); // rekord z odnośnikiem do pliku, którego indeksu jeszcze nie ma – nie przyjęty
+  B.dane.ins.a = 1; B.czas(5000);
+  await A.sync(); await B.sync(); await A.sync();
+  const C = urzadzenie(G, {}, { plikiOsobno: true });
+  await C.sync();
+  assert.equal(C.dane.ins.a, 1, 'zmiana z tabletu');
+  assert.equal(C.dane.ins.b, 1, 'zmiana z telefonu nie nadpisana');
+  assert.ok(C.dane.ins.foto instanceof Blob, 'zdjęcie zostaje');
 });

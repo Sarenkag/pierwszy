@@ -33,8 +33,8 @@
  *  - dane z różnych urządzeń się sumują: nowe rekordy z obu zostają,
  *  - pliki (nagrania) wysyłane raz, pobierane, gdy ich brak; z Dysku nic nie znika,
  *  - cicho w tle: tylko cichy token (OESTGoogle.ready / background) – bez okna logowania; bez sieci nic nie wychodzi, zmiany czekają,
- *  - na Dysku folder „OEST App/Backup” (ścieżkę i foldery daje moduly/dysk/dysk.js), w nim jeden plik JSON na magazyn i podfolder „pliki”;
- *    plik magazynu pobierany tylko, gdy zmienił się od ostatniego razu (czas zmiany i suma z listy folderu),
+ *  - na Dysku folder „OEST App/Backup” (ścieżkę i foldery daje moduly/dysk/dysk.js), w nim magazyn w 16 plikach JSON „nazwa.NN.json” i podfolder „pliki”;
+ *    wysyłana i pobierana tylko część, która się zmieniła (czas zmiany i suma z listy folderu, przegląd 07/12/2026, pkt 1),
  *  - bezpieczniki: plik leci raz (najpierw szukamy go na Dysku), najmniej 30 s między synchronizacjami, dzienny limit
  *    200 MB ruchu tylko na sieci taryfowej – dane komórkowe i Wi-Fi oznaczone przez Androida jako taryfowa, na zwykłym
  *    Wi-Fi bez limitu (Grzegorz 18/12/2026: „Chcę je zwiększyć do 200"); bajty danych liczą się na każdej sieci:
@@ -309,8 +309,8 @@
       var kto = konto(), pobrac = 0, wyslac = 0, nazwy = Object.keys(adaptery);
       for (var i = 0; i < nazwy.length; i++) {
         var st = (await czytajStan('meta|' + kto + '|' + nazwy[i])) || {}, nazwaPliku = nazwy[i] + '.json';
-        for (var j = 0; j < lista.length; j++) if (lista[j].name === nazwaPliku && znakPlikow([lista[j]]) !== st.znak) pobrac += Number(lista[j].size) || 0;
-        if (niewyslane[nazwy[i]]) wyslac += JSON.stringify(st.zd || {}).length;
+        var zn = st.zn || {}; for (var j = 0; j < lista.length; j++) { var f = lista[j], m = /^([\w-]+)\.(\d{2})\.json$/.exec(f.name || ''); if (f.name === nazwaPliku || (m && m[1] === nazwy[i] && znakPlikow([f]) !== zn[m[2]])) pobrac += Number(f.size) || 0; }
+        if (niewyslane[nazwy[i]]) wyslac += JSON.stringify(st.zc || {}).length;
       }
       return { pobrac: pobrac, wyslac: wyslac };
     }
@@ -350,16 +350,30 @@
       var G = google();
       if (!G || !N().online() || !(await G.ready('drive'))) return 'czeka'; // bez sieci albo bez pozwolenia: zmiany czekają, bez okna
       return G.background(async function () {
-        var folder = await folderDanych(G), nazwaPliku = nazwa + '.json';
-        var naDysku = (lista || await listaFolderu(G)).filter(function (f) { return f.name === nazwaPliku && f.mimeType !== TYP; }).sort(function (x, y) { return x.id < y.id ? -1 : 1; });
-        var znak = znakPlikow(naDysku), zd = { v: 1, r: {}, p: {} }, glowny = '', zbedne = [];
+        // magazyn na Dysku w CZESCI plikach „nazwa.NN.json” (przegląd 07/12/2026, pkt 1): zmiana wysyła tylko część, w której jest
+        // zmieniony rekord, nie cały magazyn; pobierana też tylko część, która zmieniła się od ostatniego razu.
+        // Dawny jeden plik „nazwa.json” (PR 286) jest wczytywany, rozkładany na części i usuwany, gdy części są już na Dysku.
+        var folder = await folderDanych(G), czesci = {}, dawne = [];
+        (lista || await listaFolderu(G)).forEach(function (f) {
+          if (!f || f.mimeType === TYP) return;
+          if (f.name === nazwa + '.json') { dawne.push(f); return; }
+          var m = /^([\w-]+)\.(\d{2})\.json$/.exec(f.name || '');
+          if (m && m[1] === nazwa) (czesci[m[2]] = czesci[m[2]] || []).push(f);
+        });
+        var zn = st.zn || {}, zc = st.zc || {}, zd = { v: 1, r: {}, p: {} }, glowne = {}, zbedne = [], znaki = {}, znane = {}, usun = [];
         var baza = st.b || {}; // pkt 7: wspólna wersja – tylko to, co to urządzenie faktycznie ma u siebie (przyjęte albo wysłane stąd)
-        if (znak && znak === st.znak && st.zd && naDysku.length === 1) { zd = st.zd; glowny = naDysku[0].id; } // plik bez zmian od ostatniego razu: bez pobierania
-        else for (var i = 0; i < naDysku.length; i++) {
-          var d = await pobierzDokument(G, naDysku[i]);
+        for (var c in czesci) {
+          var lst = czesci[c].sort(function (x, y) { return x.id < y.id ? -1 : 1; }), znak = znakPlikow(lst), d = null;
+          if (znak && znak === zn[c] && zc[c] && lst.length === 1) { d = zc[c]; glowne[c] = lst[0].id; } // część bez zmian: bez pobierania
+          else for (var i = 0; i < lst.length; i++) {
+            var x = await pobierzDokument(G, lst[i]);
+            if (!x) continue;
+            if (!glowne[c]) { glowne[c] = lst[i].id; d = x; } else { d = scalZdalne(d, x); zbedne.push(lst[i].id); }
+          }
           if (!d) continue;
-          if (!glowny) { glowny = naDysku[i].id; zd = d; } else { zd = scalZdalne(zd, d); zbedne.push(naDysku[i].id); }
+          znane[c] = d; znaki[c] = znak; zd = scalZdalne(zd, d);
         }
+        for (var q = 0; q < dawne.length; q++) { var dd = await pobierzDokument(G, dawne[q]); if (dd) { zd = scalZdalne(zd, dd); usun.push(dawne[q].id); } }
         if (konto() !== kto) return 'konto';
         var w = scal(st.r, lok, zd, baza, deps.teraz()), doLok = {}, zmienione = [], mapa = {};
         async function naLokalne(k, v) {
@@ -387,18 +401,35 @@
           zmienione = przyjete || Object.keys(doLok);
           zmienione.forEach(function (k) { if (w.zdalny.r[k]) w.przyjmij[k] = wpis(w.zdalny.r[k]); });
         }
-        var zmien = w.zmienZdalny || zbedne.length > 0;
-        if (moje) for (var id in moje) if (konto() === kto && await wyslijPlik(G, w.zdalny.p, id, moje[id])) zmien = true;
-        if (a.pliki && await pliki_(G, a, w.zdalny.p, kto)) zmien = true;
+        if (moje) for (var id in moje) if (konto() === kto) await wyslijPlik(G, w.zdalny.p, id, moje[id]);
+        if (a.pliki) await pliki_(G, a, w.zdalny.p, kto);
         if (konto() !== kto) return 'konto';
-        var nowyZnak = znak;
-        if (zmien || !glowny) {
+        // nowy dokument rozłożony na części; na Dysk idzie tylko część, której treść się zmieniła (albo której tam jeszcze nie ma)
+        var nowe = {};
+        function doCzesci(c) { return nowe[c] || (nowe[c] = { v: 1, r: {}, p: {} }); }
+        Object.keys(w.zdalny.r).forEach(function (k) { doCzesci(czesc(k)).r[k] = w.zdalny.r[k]; });
+        Object.keys(w.zdalny.p).forEach(function (id) { doCzesci(czesc(id)).p[id] = w.zdalny.p[id]; });
+        var zapisane = {}, noweZnaki = {};
+        Object.keys(znane).forEach(function (c) { if (!nowe[c] && !czesci[c].some(function (f) { return zbedne.indexOf(f.id) >= 0; })) { zapisane[c] = znane[c]; noweZnaki[c] = znaki[c]; } });
+        for (var c2 in nowe) {
+          var nd = nowe[c2];
+          noweZnaki[c2] = znaki[c2] || '';
+          if (glowne[c2] && znane[c2] && stabilny(nd) === stabilny(znane[c2]) && !czesci[c2].some(function (f) { return zbedne.indexOf(f.id) >= 0; })) { zapisane[c2] = nd; continue; }
           pilnuj();
-          var tresc = new Blob([JSON.stringify(w.zdalny)], { type: 'application/json' });
-          var wynik = glowny ? await G.updateFile(glowny, tresc) : await G.uploadFile(folder, nazwaPliku, tresc, { oestDane: nazwa });
+          var tresc = new Blob([JSON.stringify(nd)], { type: 'application/json' });
+          var wynik = glowne[c2] ? await G.updateFile(glowne[c2], tresc) : await G.uploadFile(folder, nazwa + '.' + c2 + '.json', tresc, { oestDane: nazwa });
           await policz(tresc.size);
-          for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {}); // blad-ok: best-effort cleanup, a failed removal retries next sync
-          nowyZnak = znakPlikow([wynik]); // Dysk oddaje czas zmiany i sumę: następnym razem bez pobierania, jeśli nikt nie zmienił
+          noweZnaki[c2] = znakPlikow([wynik]); zapisane[c2] = nd; // Dysk oddaje czas zmiany i sumę: następnym razem bez pobierania
+        }
+        for (var z = 0; z < zbedne.length; z++) await G.removeFile(zbedne[z]).catch(function () {}); // blad-ok: best-effort cleanup, a failed removal retries next sync
+        // dawny „nazwa.json” – treść jest już w częściach; usuwany tylko, gdy od odczytu nikt go nie zmienił (stara wersja apki na drugim
+        // urządzeniu mogła w tym czasie dopisać dane – wtedy zostaje i następna synchronizacja wczyta go znowu)
+        if (usun.length) {
+          var teraz2 = await listaFolderu(G);
+          for (var u = 0; u < usun.length; u++) {
+            var by = dawne.filter(function (f) { return f.id === usun[u]; })[0], jest = teraz2.filter(function (f) { return f.id === usun[u]; })[0];
+            if (jest && znakPlikow([jest]) && znakPlikow([jest]) === znakPlikow([by])) await G.removeFile(usun[u]).catch(function () {}); // blad-ok: best-effort cleanup, a failed removal retries next sync
+          }
         }
         // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
         Object.keys(w.przyjmij).forEach(function (k) { st.r[k] = w.przyjmij[k]; });
@@ -410,7 +441,7 @@
           if (e.u || e.w === undefined) delete nb[k]; else nb[k] = { h: e.h, w: e.w };
         });
         st.b = nb;
-        st.wyslij = 0; st.znak = nowyZnak; st.zd = nowyZnak ? w.zdalny : null;
+        st.wyslij = 0; st.zn = noweZnaki; st.zc = zapisane; delete st.znak; delete st.zd;
         await zapiszStan(klucz, st);
         delete niewyslane[nazwa];
         if (a.uzupelnij) await a.uzupelnij(function (id) { return pobierz(G, id); }, function (props) { return G.findFile('', '', props); }).catch(function () {}); // blad-ok: optional fill step, the next sync tries again
