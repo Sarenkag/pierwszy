@@ -351,6 +351,7 @@
         var folder = await folderDanych(G), nazwaPliku = nazwa + '.json';
         var naDysku = (lista || await listaFolderu(G)).filter(function (f) { return f.name === nazwaPliku && f.mimeType !== TYP; }).sort(function (x, y) { return x.id < y.id ? -1 : 1; });
         var znak = znakPlikow(naDysku), zd = { v: 1, r: {}, p: {} }, glowny = '', zbedne = [];
+        var baza = st.b || {}; // pkt 7: wspólna wersja – tylko to, co to urządzenie faktycznie ma u siebie (przyjęte albo wysłane stąd)
         if (znak && znak === st.znak && st.zd && naDysku.length === 1) { zd = st.zd; glowny = naDysku[0].id; } // plik bez zmian od ostatniego razu: bez pobierania
         else for (var i = 0; i < naDysku.length; i++) {
           var d = await pobierzDokument(G, naDysku[i]);
@@ -358,15 +359,26 @@
           if (!glowny) { glowny = naDysku[i].id; zd = d; } else { zd = scalZdalne(zd, d); zbedne.push(naDysku[i].id); }
         }
         if (konto() !== kto) return 'konto';
-        var w = scal(st.r, lok, zd), doLok = {}, zmienione = [];
-        for (var k in w.doLokalnie) {
-          var v = w.doLokalnie[k];
-          if (v === null) { doLok[k] = null; continue; }
-          try {
-            var ref = odnosniki(v), mapa = {};
-            for (var j = 0; j < ref.length; j++) mapa[ref[j]] = moje && moje[ref[j]] || (w.zdalny.p[ref[j]] ? await pobierzPlik(G, w.zdalny.p, ref[j]) : null);
-            doLok[k] = dekoduj(v, mapa);
-          } catch (e) { if (!/SYNC_FILE/.test(String(e && e.message))) throw e; } // plik jeszcze nie dotarł na Dysk: rekord poczeka
+        var w = scal(st.r, lok, zd, baza, deps.teraz()), doLok = {}, zmienione = [], mapa = {};
+        async function naLokalne(k, v) {
+          var ref = odnosniki(v);
+          for (var j = 0; j < ref.length; j++) if (!mapa[ref[j]]) mapa[ref[j]] = moje && moje[ref[j]] || (w.zdalny.p[ref[j]] ? await pobierzPlik(G, w.zdalny.p, ref[j]) : null);
+          try { doLok[k] = dekoduj(v, mapa); } catch (e) { if (!/SYNC_FILE/.test(String(e && e.message))) throw e; delete doLok[k]; } // plik jeszcze nie dotarł na Dysk: rekord poczeka
+        }
+        for (var k in w.doLokalnie) { if (w.doLokalnie[k] === null) doLok[k] = null; else await naLokalne(k, w.doLokalnie[k]); }
+        if (Object.keys(doLok).length) {
+          // pkt 7: rekord zmieniony tutaj w trakcie tej synchronizacji nie jest nadpisywany – zmiana z innego urządzenia scalana z nim po polach
+          var moje2 = a.plikiOsobno ? {} : null, teraz = await koduj((await a.odczyt()) || {}, moje2);
+          // pliki dodane tutaj w trakcie synchronizacji idą na Dysk razem z resztą (scalony rekord może się do nich odnosić)
+          if (moje2) Object.keys(moje2).forEach(function (id) { if (!mapa[id]) mapa[id] = moje2[id]; if (moje && !moje[id]) moje[id] = moje2[id]; });
+          for (var k2 in doLok) {
+            if (stabilny(teraz[k2]) === stabilny(lok[k2])) continue;
+            if (teraz[k2] === undefined || doLok[k2] === null || lok[k2] === undefined) { delete doLok[k2]; continue; } // następna synchronizacja wyśle nowszą zmianę stąd
+            var m2 = scalPola(lok[k2], teraz[k2], w.doLokalnie[k2], true), e2 = wpisZ(m2, Math.max(deps.teraz(), (w.zdalny.r[k2] || {}).t + 1 || 0));
+            w.zdalny.r[k2] = e2;
+            w.zmienZdalny = true;
+            await naLokalne(k2, m2);
+          }
         }
         if (Object.keys(doLok).length) {
           var przyjete = await a.zapis(doLok);
@@ -388,6 +400,14 @@
         }
         // wszystko z tej różnicy jest na Dysku; zapis właściciela w tym czasie złapie następna różnica (zmiana() → jeden())
         Object.keys(w.przyjmij).forEach(function (k) { st.r[k] = w.przyjmij[k]; });
+        // baza scalania: rekord, który jest teraz tutaj w tej samej wersji co na Dysku (nieprzyjęte zapisy z innego urządzenia – bez zmian)
+        var nb = Object.assign({}, baza);
+        Object.keys(w.zdalny.r).forEach(function (k) {
+          var e = w.zdalny.r[k], L = st.r[k];
+          if (!L || L.h !== e.h || !!L.u !== !!e.u) return;
+          if (e.u || e.w === undefined) delete nb[k]; else nb[k] = { h: e.h, w: e.w };
+        });
+        st.b = nb;
         st.wyslij = 0; st.znak = nowyZnak; st.zd = nowyZnak ? w.zdalny : null;
         await zapiszStan(klucz, st);
         delete niewyslane[nazwa];
