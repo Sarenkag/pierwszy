@@ -1,0 +1,4 @@
+// pp02: plik wysłany przy Complete dostaje datę dokumentu jak attach – 5 min wcześniej, pełna minuta (przegląd 07/12/2026, pkt 3):
+// Vantify odrzuca documentDate późniejszą niż jego zegar, a zegar telefonu bywa minimalnie przed serwerem.
+const test = require("node:test"), assert = require("node:assert/strict");
+test("Complete: data pliku nie z przyszłości – 5 min wcześniej, pełna minuta (jak attach)", () => { const A = require("../www/vantify-akcje.js"), teraz = Date.now(); const t = A.built("complete", {}), b = A.complete(t, { date: new Date(teraz), files: [{ title: "Job Sheet", href: "/files/1" }] }); assert.equal(b.files.length, 1); assert.equal(b.files[0].documentDate, A.fmt(A.docDate(new Date(teraz)), t._date)); assert.equal(b.files[0].documentDate, A.attach(A.built("attach", {}), { date: new Date(teraz), href: "/files/1" }).documentDate); assert.notEqual(b.files[0].documentDate, A.fmt(new Date(teraz), t._date)); });
