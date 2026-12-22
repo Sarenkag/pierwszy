@@ -58,6 +58,17 @@ ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
   --oest-ikona-klocek: 21px;   /* ikona stanu w klocku (jak dziś) */
   --oest-linia-stanu: 50px;    /* wysokość linii stanu Wi‑Fi · HDD · MB (Grzegorz 30/11/2026: stała, bezwzględna) */
 }
+/* Jedno zaokrąglone okno (Grzegorz 22/12/2026, ui13): tło karty, ramka, promień, cień, przycisk anulowania i gradient „na zle” –
+   JEDNO miejsce dla wszystkich okien: karta (ion-modal.oest-karta), wyglądane (ion-modal[data-oest-okno]), alert, arkusz, popover, data. */
+:root:root {
+  --oest-okno-tlo: #161a34;
+  --oest-okno-ramka: rgba(255, 255, 255, .12);
+  --oest-okno-przycisk: #222746;
+  --oest-okno-przycisk-ramka: rgba(255, 255, 255, .18);
+  --oest-okno-promien: 18px;
+  --oest-okno-cien: 0 16px 40px rgba(0, 0, 0, .5);
+  --oest-okno-zle: linear-gradient(90deg, #ff5d6c, #e0405a);
+}
 /* Kolory stanów (pigułka statusu, lampki, terminy) – JEDNO miejsce dla całej apki (Grzegorz 07/11/2026): Zaległa #ef3b36, Gotowa #00d84a,
    W trakcie żółty, Wstrzymana niebieski, Nie rozpoczęta szary, Odzyskana fioletowy. Tylko zmienne palety Ionic. */
 :root:root {
@@ -80,8 +91,8 @@ ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
    Przeniesione z CSS modułów na main (moduly/przycisk .oest-ask, moduly/notatki .nt-*, .oest-rec, moduly/aparat .oest-editor / podgląd,
    moduly/ladowanie .oest-load / .oest-inline). Wyjątek od „tylko zmienne” w quality/wyjatki-ionic.json (zgoda Grzegorza). Tryb md jak reszta apki. */
 /* okienko (OESTOkna.okno z „wyglad”): wysokość z treści, bez ✕, pogrubiony tytuł */
-ion-modal[data-oest-okno] { --width: min(calc(100% - 34px), 358px); --height: auto; --max-height: calc(100% - 32px); --border-radius: 18px; --background: #161a34;
-  --border-color: rgba(255, 255, 255, .12); --border-width: 1px; --border-style: solid; --box-shadow: 0 16px 40px rgba(0, 0, 0, .5); --backdrop-opacity: .55; }
+ion-modal[data-oest-okno] { --width: min(calc(100% - 34px), 358px); --height: auto; --max-height: calc(100% - 32px); --border-radius: var(--oest-okno-promien); --background: var(--oest-okno-tlo);
+  --border-color: var(--oest-okno-ramka); --border-width: 1px; --border-style: solid; --box-shadow: var(--oest-okno-cien); --backdrop-opacity: .55; }
 ion-modal[data-oest-okno] .ion-page { position: relative; display: block; contain: content; }
 .oest-okno { padding: 18px; color: #fff; font: 15px/1.4 var(--font-body, system-ui), sans-serif; }
 .oest-okno-tytul { display: flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 650; margin-bottom: 6px; }
@@ -92,8 +103,16 @@ ion-modal[data-oest-okno] .ion-page { position: relative; display: block; contai
 ion-button.oest-okno-b { height: 48px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 15px var(--font-body, system-ui), sans-serif;
   --border-radius: 14px; --padding-start: 10px; --padding-end: 10px; --color: #fff; }
 ion-modal[data-oest-okno] ion-button.oest-okno-b:not([fill=outline]) { --box-shadow: none; }
-ion-button.oest-okno-b[fill=outline] { --background: #222746; --background-hover: #222746; --background-activated: #2a2f55; --border-width: 1px; --border-style: solid; --border-color: rgba(255, 255, 255, .18); --box-shadow: none; }
-ion-modal[data-oest-okno] ion-button.oest-okno-b[data-zle]:not([fill=outline]) { --background: linear-gradient(90deg, #ff5d6c, #e0405a); --background-hover: linear-gradient(90deg, #ff5d6c, #e0405a); --background-activated: linear-gradient(90deg, #ff5d6c, #e0405a); }
+ion-button.oest-okno-b[fill=outline] { --background: var(--oest-okno-przycisk); --background-hover: var(--oest-okno-przycisk); --background-activated: #2a2f55; --border-width: 1px; --border-style: solid; --border-color: var(--oest-okno-przycisk-ramka); --box-shadow: none; }
+ion-modal[data-oest-okno] ion-button.oest-okno-b[data-zle]:not([fill=outline]) { --background: var(--oest-okno-zle); --background-hover: var(--oest-okno-zle); --background-activated: var(--oest-okno-zle); }
+/* Jedno zaokrąglone okno – reszta (ui13): alert, arkusz wyboru, popover i modal daty biorą tło karty, ramkę i cień jak karta.
+   Ionic nie daje zmiennych na promień/cień alertowi (rogi 4 px wpisane w jego CSS) ani popoverowi (4 px) – tam zostają rogi Ionic;
+   animacja otwierania/zamykania: ionic.js (klucze konfiguracyjne Ionic, czasy z tabeli --ruch-okno-*). */
+:root ion-alert { --background: var(--oest-okno-tlo); --width: 360px; --max-width: calc(100% - 32px); --backdrop-opacity: .55; }
+:root ion-action-sheet { --background: var(--oest-okno-tlo); --backdrop-opacity: .55; }
+:root ion-popover { --background: var(--oest-okno-tlo); --box-shadow: var(--oest-okno-cien); --backdrop-opacity: .55; }
+:root ion-modal:has(ion-datetime) { --width: 360px; --max-width: calc(100% - 32px); --height: auto; --max-height: calc(100% - 32px); --border-radius: var(--oest-okno-promien); --background: var(--oest-okno-tlo);
+  --border-color: var(--oest-okno-ramka); --border-width: 1px; --border-style: solid; --box-shadow: var(--oest-okno-cien); --backdrop-opacity: .55; }
 /* treść okienek notatek (main: .nt-pop) */
 .oest-nt { display: flex; flex-direction: column; gap: 8px; font: 15px/1.4 var(--font-body, system-ui), sans-serif; color: var(--ink, #eef1ff); }
 .oest-nt-h { color: var(--muted, #9aa3cc); font-size: 13px; margin: -2px 0 2px; }
@@ -436,7 +455,7 @@ ion-item.oest-ramka-pola ion-input, ion-item.oest-ramka-pola ion-select { min-he
 /* globalne pole z moduly/wyglad (min-height var(--h-field)) nie rozpycha pola Ionic – wysokość daje ion-item */
 ion-item.oest-ramka-pola { --h-field: 0px; }
 /* okienka OESTOkna.okno – jak dawne okienko apki na main (.oest-ask): tło .55, karta 360 px na środku, wysokość według treści, odstęp 18 px */
-ion-modal.oest-karta { --width: 360px; --max-width: calc(100% - 32px); --height: auto; --max-height: calc(100% - 32px); --border-radius: 18px; --background: #161a34; --border-color: var(--line); --border-width: 1px; --border-style: solid; --backdrop-opacity: .55; --box-shadow: none; }
+ion-modal.oest-karta { --width: 360px; --max-width: calc(100% - 32px); --height: auto; --max-height: calc(100% - 32px); --border-radius: var(--oest-okno-promien); --background: var(--oest-okno-tlo); --border-color: var(--line); --border-width: 1px; --border-style: solid; --backdrop-opacity: .55; --box-shadow: var(--oest-okno-cien); }
 ion-modal.oest-karta:not(.oest-podglad) .ion-page { position: relative; display: block; contain: content; padding: 18px; color: #fff; font-size: 15px; }
 ion-modal.oest-karta ion-header { box-shadow: none; }
 ion-modal.oest-karta ion-header ion-toolbar, ion-modal.oest-karta ion-footer ion-toolbar { --background: transparent; --min-height: 0; --padding-top: 0; --padding-bottom: 0; --padding-start: 0; --padding-end: 0; --border-width: 0; }
@@ -445,7 +464,7 @@ ion-modal.oest-karta ion-title { padding: 0; margin: 0 0 6px; font-size: 17px; f
 ion-modal.oest-karta ion-footer { box-shadow: none; }
 .oest-karta-przyciski { display: flex; gap: 10px; }
 .oest-karta-przyciski ion-button { --box-shadow: none !important; flex: 1 1 0; height: 48px; margin: 0; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; --border-radius: 14px; --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
-.oest-karta-przyciski ion-button[fill=outline] { --background: #222746; --background-hover: #222746; --background-activated: #222746; --color: #fff; --border-color: rgba(255, 255, 255, .18); --border-width: 1px; --border-style: solid; }
+.oest-karta-przyciski ion-button[fill=outline] { --background: var(--oest-okno-przycisk); --background-hover: var(--oest-okno-przycisk); --background-activated: var(--oest-okno-przycisk); --color: #fff; --border-color: var(--oest-okno-przycisk-ramka); --border-width: 1px; --border-style: solid; }
 /* treść podglądu raportu (ekrany/RaportPodglad.vue) – jak .rpt-meta / .rpt-view / .rpt-pics / .rpt-drive / .rpt-to na main */
 .oest-raport-meta { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
 .oest-raport-tresc { margin: 0 0 10px; font-size: 13px; line-height: 1.35; }
