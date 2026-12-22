@@ -203,6 +203,9 @@
     },
     {
       "file": "app/tests/pp03.test.cjs"
+    },
+    {
+      "file": "app/tests/pb01.test.cjs"
     }
   ],
   "browser": [

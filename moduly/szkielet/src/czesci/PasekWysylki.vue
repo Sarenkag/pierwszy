@@ -4,9 +4,10 @@
      Wygląd piksel w piksel jak dawny pasek na main (.oest-sbar w moduly/wysylka i lampka z moduly/znacznik) – pasek jest na ~40 ekranach,
      więc ten sam układ: rząd 29 px, lampka 8 px z poświatą, kropka stanu 10 px, ▴ jako znak; style: szkielet.css (.oest-sbar*).
      Lampka „Dysk” (Grzegorz 05/12/2026: „kropka jak Dane”): synchronizacja telefon ↔ tablet (moduly/synchronizacja, OESTSynchronizacja.lampka()
-     i zdarzenie „oest:synchronizacja”): zielona = wszystko na Dysku, żółta = zmiany niewysłane (też bez sieci), czerwona = limit na dziś albo pauza przy 5% wolnego miejsca; tekst pokazuje szacunek MB do pobrania i wysłania (Grzegorz 18/12/2026). -->
+      i zdarzenie „oest:synchronizacja”): zielona = wszystko na Dysku, żółta = zmiany niewysłane (też bez sieci), czerwona = limit na dziś albo pauza przy 5% wolnego miejsca; tekst pokazuje szacunek MB do pobrania i wysłania (Grzegorz 18/12/2026). -->
+<!-- czytnik ekranu: ogłasza tylko tekst stanu wysyłki (role=status na .oest-sbar-t), nie cały pasek (przegląd 07/12/2026, 3.10) -->
 <template>
-  <div v-if="s.widoczny" id="oest-pasek-wysylki" class="oest-sbar" :class="[s.ton, s.otwarty ? 'open' : '']" role="status">
+  <div v-if="s.widoczny" id="oest-pasek-wysylki" class="oest-sbar" :class="[s.ton, s.otwarty ? 'open' : '']">
     <div v-if="s.otwarty" class="oest-sbar-m oest-rowne">
       <small v-if="s.opis">{{ s.opis }}</small>
       <ion-button v-for="b in s.przyciski" :key="b.a" :data-a="b.a" :class="b.glowny ? 'oest-sbar-go' : 'oest-sbar-b'" fill="outline" @click="akcja(b.a)">{{ b.tekst }}</ion-button>
@@ -16,7 +17,7 @@
       <span class="oest-sbar-n" :class="s.siec.stan"><span class="oest-sbar-l"></span><span>{{ s.siec.tekst }}</span></span>
       <span v-if="dysk" class="oest-sbar-n" :class="KOLOR[dysk]" data-lampka="dysk"><span class="oest-sbar-l" role="img" :aria-label="opisLampka()"></span><span>{{ tekstDysk() }}</span></span>
       <span class="oest-sbar-i"></span>
-      <span class="oest-sbar-t">{{ s.tekst }}</span>
+      <span class="oest-sbar-t" role="status">{{ s.tekst }}</span>
       <span aria-hidden="true">▴</span>
     </div>
   </div>
