@@ -57,6 +57,7 @@ ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
   --oest-ikona-kafel: 24px;    /* w kafelku */
   --oest-ikona-klocek: 21px;   /* ikona stanu w klocku (jak dziś) */
   --oest-linia-stanu: 50px;    /* wysokość linii stanu Wi‑Fi · HDD · MB (Grzegorz 30/11/2026: stała, bezwzględna) */
+  --oest-tekst-min: 13px;      /* najmniejszy tekst w apce (Grzegorz 22/12/2026, ui17) */
 }
 /* Jedno zaokrąglone okno (Grzegorz 22/12/2026, ui13): tło karty, ramka, promień, cień, przycisk anulowania i gradient „na zle” –
    JEDNO miejsce dla wszystkich okien: karta (ion-modal.oest-karta), wyglądane (ion-modal[data-oest-okno]), alert, arkusz, popover, data. */
@@ -118,13 +119,13 @@ ion-modal[data-oest-okno] ion-button.oest-okno-b[data-zle]:not([fill=outline]) {
 .oest-nt-h { color: var(--muted, #9aa3cc); font-size: 13px; margin: -2px 0 2px; }
 .oest-nt-pusto { color: var(--muted, #9aa3cc); text-align: center; padding: 14px 0; }
 .oest-nt-karta { border: 1px solid var(--line, rgba(255, 255, 255, .12)); background: rgba(255, 255, 255, .05); border-radius: 14px; padding: 10px; }
-.oest-nt-m { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted, #9aa3cc); margin-bottom: 5px; }
-.oest-nt-tag { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 1px 8px; border-radius: 9px; border: 1px solid rgba(61, 220, 132, .6); color: var(--ok, #3ddc84); }
+.oest-nt-m { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--oest-tekst-min); color: var(--muted, #9aa3cc); margin-bottom: 5px; }
+.oest-nt-tag { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: var(--oest-tekst-min); padding: 1px 8px; border-radius: 9px; border: 1px solid rgba(61, 220, 132, .6); color: var(--ok, #3ddc84); }
 .oest-nt-tag[data-kolor=warning] { border-color: rgba(255, 210, 63, .6); color: var(--warn, #ffd23f); }
 .oest-nt-tag[data-kolor=medium] { border-color: var(--line, rgba(255, 255, 255, .2)); color: var(--muted, #9aa3cc); }
 .oest-nt-en { font-size: 14.5px; }
-.oest-nt-pl { font-size: 12.5px; color: var(--muted, #9aa3cc); margin-top: 4px; font-style: italic; }
-.oest-nt-blad { font-size: 12.5px; color: var(--warn, #ffd23f); margin-top: 4px; }
+.oest-nt-pl { font-size: var(--oest-tekst-min); color: var(--muted, #9aa3cc); margin-top: 4px; font-style: italic; }
+.oest-nt-blad { font-size: var(--oest-tekst-min); color: var(--warn, #ffd23f); margin-top: 4px; }
 .oest-nt-ic { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
 .oest-nt-tabs, .oest-nt-rzad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 ion-button.oest-nt-b { height: 48px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 15px var(--font-body, system-ui), sans-serif; white-space: normal; opacity: 1;
@@ -157,7 +158,7 @@ ion-button.oest-ntp-i[data-stan=w] { --border-color: rgba(255, 210, 63, .6); }
 ion-button.oest-ntp-i[data-stan=busy] { opacity: .55; }
 ion-button.oest-ntp-i ion-icon { font-size: var(--oest-ikona-mala); margin-right: 1px; }
 ion-button.oest-ntp-i[data-nt-bar=open] { margin-left: auto; }
-.oest-ntp-n { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: rgba(124, 132, 255, .25); border: 1px solid rgba(124, 132, 255, .6); font-size: .8rem; line-height: 20px; text-align: center; }
+.oest-ntp-n { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: rgba(124, 132, 255, .25); border: 1px solid rgba(124, 132, 255, .6); font-size: var(--oest-tekst-min); line-height: 20px; text-align: center; }
 /* nagrywanie notatki (main: .oest-rec) – mikrofon 170 px z pulsowaniem, czas, postęp, podpowiedź, „Zakończ” */
 ion-modal[data-oest-czesc=Nagrywanie] { --background: rgba(10, 14, 31, .86); --backdrop-opacity: 0; }
 ion-modal[data-oest-czesc=Nagrywanie]::part(content) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -203,7 +204,7 @@ ion-button.oest-ed-b ion-spinner { width: 16px; height: 16px; margin-right: 6px;
 .oest-ed-rzad { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
 .oest-ed-rzad[data-styl] { align-items: center; }
 .oest-ed-grp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.oest-ed-grp > small { font-size: 12px; color: var(--muted, #9aa3cc); font-weight: 600; }
+.oest-ed-grp > small { font-size: var(--oest-tekst-min); color: var(--muted, #9aa3cc); font-weight: 600; }
 .oest-ed-seg { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line, rgba(255, 255, 255, .12)); }
 .oest-ed-sep { height: 1px; background: var(--line, rgba(255, 255, 255, .12)); margin: 10px 2px; }
 .oest-ed-kolory { display: flex; gap: 2px; }
@@ -274,10 +275,10 @@ ion-button.oest-dzien { flex: none; width: 50px; height: auto; margin: 0; text-t
   --padding-start: 0; --padding-end: 0; --padding-top: 7px; --padding-bottom: 5px; --border-radius: 14px; --border-width: 1px; --border-style: solid;
   --border-color: var(--line); --background: var(--panel); --background-hover: var(--panel); --color: var(--ink); --box-shadow: none; }
 ion-button.oest-dzien ion-label { text-align: center; }
-ion-button.oest-dzien small { display: block; font-size: .72rem; text-transform: uppercase; color: var(--muted); }
+ion-button.oest-dzien small { display: block; font-size: var(--oest-tekst-min); text-transform: uppercase; color: var(--muted); }
 ion-button.oest-dzien strong { display: block; font-size: 1.1rem; }
 ion-button.oest-dzien ion-icon { display: block; margin: 0 auto; height: 1.2em; font-size: var(--oest-ikona-mala); }
-ion-button.oest-dzien ion-badge { display: block; min-width: 26px; width: max-content; margin: 3px auto 0; border-radius: 7px; font-size: .72rem; --background: rgba(255,255,255,.1); --color: var(--muted); }
+ion-button.oest-dzien ion-badge { display: block; min-width: 26px; width: max-content; margin: 3px auto 0; border-radius: 7px; font-size: var(--oest-tekst-min); --background: rgba(255,255,255,.1); --color: var(--muted); }
 ion-button.oest-dzien[data-minal] { opacity: .4; }
 ion-button.oest-dzien[data-praca] { --background: linear-gradient(135deg, rgba(91,124,255,.35), rgba(163,91,255,.35)); --border-color: rgba(160,150,255,.45); }
 ion-button.oest-dzien[data-dzis] { --border-color: var(--accent); --box-shadow: 0 0 12px rgba(124,132,255,.5); }
@@ -315,7 +316,7 @@ ion-card.oest-klocek[data-szary] { --oest-grupa: #8b949e; border-color: #8b949e;
 .oest-klocek ion-icon[data-ton="ok"] { color: #21c45a; }
 .oest-klocek ion-icon[data-ton="blad"], .oest-klocek ion-icon[data-ton="danger"] { color: #ef3b36; }
 .oest-klocek ion-icon[data-ton="brak"] { color: #9097a6; }
-.oest-klocek .oest-klok { flex: none; width: 51px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.12); font-size: 11px; font-weight: 800; color: var(--steel); white-space: nowrap; overflow: hidden; }
+.oest-klocek .oest-klok { flex: none; width: 51px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.12); font-size: var(--oest-tekst-min); font-weight: 800; color: var(--steel); white-space: nowrap; overflow: hidden; }
 .oest-klocek .oest-kcz { flex: none; width: 34px; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .oest-klocek .oest-kopis { min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oest-klocek .oest-kopis ion-text { font-style: italic; }
@@ -335,14 +336,14 @@ ion-card.oest-klocek[data-szary] { --oest-grupa: #8b949e; border-color: #8b949e;
 .oest-klocek .oest-kus[data-pusty] { visibility: hidden; }
 @media (max-width: 399px) {
   .oest-klocek .oest-kr3 { gap: 3px; }
-  .oest-klocek .oest-kr3 .oest-kdt, .oest-klocek .oest-kr3 strong { font-size: 12px; }
+  .oest-klocek .oest-kr3 .oest-kdt, .oest-klocek .oest-kr3 strong { font-size: var(--oest-tekst-min); }
   .oest-klocek .oest-kr3 .oest-kdt { width: 108px; }
   .oest-klocek strong[data-rodzaj="zdjecia"] { width: 18px; }
   .oest-klocek strong[data-rodzaj="pytania"] { width: 40px; }
   .oest-klocek .oest-kus { width: 40px; }
 }
 ion-badge.oest-pigulka { flex: none; box-sizing: border-box; width: 98px; padding: 5px 6px; border-radius: 999px; border: 1px solid currentColor; --background: color-mix(in srgb, currentColor 16%, transparent); --color: currentColor;
-  font: 700 12px/1 var(--font-body, system-ui); text-align: center; white-space: nowrap; overflow: hidden;
+  font: 700 var(--oest-tekst-min)/1 var(--font-body, system-ui); text-align: center; white-space: nowrap; overflow: hidden;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.45); text-shadow: 0 1px 1px rgba(0,0,0,.4); }
 ion-badge.oest-pigulka[data-kolor="danger"] { color: #ef3b36; }
 ion-badge.oest-pigulka[data-kolor="medium"] { color: #c3c9e8; }
@@ -361,7 +362,7 @@ ion-badge.oest-pigulka[data-kolor="tertiary"] { color: #a35bff; }
 .oest-chipy ion-icon[data-grupa="mech"] { color: #3fb27f; }
 .oest-chipy ion-icon[data-grupa="sub"] { color: #a371f7; }
 .oest-kal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.oest-kal > small { font-size: .75rem; color: var(--muted); text-align: center; font-weight: 600; }
+.oest-kal > small { font-size: var(--oest-tekst-min); color: var(--muted); text-align: center; font-weight: 600; }
 .oest-cdk { position: relative; }
 ion-button.oest-cd { position: relative; display: block; width: 100%; aspect-ratio: 1; height: auto; margin: 0; font-size: .9rem; font-weight: 400; text-transform: none; letter-spacing: 0;
   --padding-start: 0; --padding-end: 0; --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: rgba(255,255,255,.24); --background: rgba(255,255,255,.08); --background-hover: rgba(255,255,255,.08); --color: var(--ink); --box-shadow: none; }
@@ -369,10 +370,10 @@ ion-button.oest-cd[data-ot] { opacity: .38; }
 ion-button.oest-cd[data-sh] { --background: linear-gradient(135deg, rgba(91,124,255,.35), rgba(163,91,255,.35)); --border-color: rgba(160,150,255,.45); }
 ion-button.oest-cd[data-td] { --box-shadow: 0 0 0 2px #b9a8ff inset; }
 ion-button.oest-cd[data-on] { --box-shadow: 0 0 14px rgba(124,132,255,.7); --border-color: #fff; }
-.oest-cdk > ion-badge { pointer-events: none; position: absolute; bottom: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 3px; line-height: 16px; font-size: 10px; border-radius: 8px; --background: #ff8a3d; --color: #1a0d00; }
+.oest-cdk > ion-badge { pointer-events: none; position: absolute; bottom: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 3px; line-height: 16px; font-size: var(--oest-tekst-min); border-radius: 8px; --background: #ff8a3d; --color: #1a0d00; }
 .oest-cdk > ion-badge[data-plan] { --background: transparent; border: 1.5px dashed #ff8a3d; --color: #ff8a3d; line-height: 13px; }
 .oest-cdk > ion-badge[data-ot] { opacity: .38; }
-.oest-legenda { display: flex; gap: 14px; margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
+.oest-legenda { display: flex; gap: 14px; margin: 10px 0 0; font-size: var(--oest-tekst-min); color: var(--muted); }
 .oest-legenda > [data-l] { display: inline-grid; grid-template-columns: auto auto; align-items: center; }
 .oest-legenda > [data-l]::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
 .oest-legenda > [data-l] > span { grid-area: 1 / 2; }
@@ -399,7 +400,7 @@ ion-card.oest-panel ion-button.oest-duzy { margin: 0; }
 .oest-sbar { display: flex; flex-direction: column; background: rgba(14, 18, 40, .96); color: var(--ink, #eef1ff); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--line, rgba(255, 255, 255, .12)); font: 13px/1.2 var(--font-body, system-ui), sans-serif; }
 .oest-sbar-r { display: flex; align-items: center; gap: 8px; height: 29px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
 .oest-sbar-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.oest-sbar-r > span:last-child { opacity: .6; font-size: 11px; will-change: opacity; }
+.oest-sbar-r > span:last-child { opacity: .6; font-size: var(--oest-tekst-min); will-change: opacity; }
 .oest-sbar-i { width: 10px; height: 10px; flex: none; border-radius: 50%; box-sizing: border-box; }
 .oest-sbar.run .oest-sbar-i { width: 12px; height: 12px; background: conic-gradient(from 0deg, rgba(124, 132, 255, 0) 0deg, rgba(124, 132, 255, .15) 120deg, #7c84ff 300deg, #c58bff 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); animation: oest-sbar-kolo .9s linear infinite; }
 @keyframes oest-sbar-kolo { to { transform: rotate(360deg); } }
@@ -412,7 +413,7 @@ ion-card.oest-panel ion-button.oest-duzy { margin: 0; }
 .oest-sbar-n.off .oest-sbar-l { background: var(--bad, #ff4d5e); box-shadow: 0 0 6px var(--bad, #ff4d5e); }
 ion-progress-bar.oest-sbar-p { height: 2px; --background: transparent; --progress-background: var(--grad); }
 .oest-sbar-m { display: flex; padding: 10px 12px 6px; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line, rgba(255, 255, 255, .12)); }
-.oest-sbar-m small { flex: 1 1 100%; opacity: .75; font-size: 12px; }
+.oest-sbar-m small { flex: 1 1 100%; opacity: .75; font-size: var(--oest-tekst-min); }
 .oest-sbar-m ion-button { height: auto; min-height: 40px; margin: 0; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: var(--line, rgba(255, 255, 255, .18)); --background: var(--panel, rgba(255, 255, 255, .06)); --color: var(--ink); --padding-top: 8px; --padding-bottom: 8px; --padding-start: 12px; --padding-end: 12px; --box-shadow: none; }
 .oest-sbar-m ion-button.oest-sbar-go { --background: var(--grad); --color: #fff; --border-color: transparent; }
 /* podgląd na cały ekran (OESTOkna.okno({ pelny: true }), np. zdjęcie) – jak dawny .zd-full na main: czarne tło .92, odstęp 12 px, treść na środku */
@@ -440,8 +441,8 @@ ion-note.oest-etykieta { display: block; font-size: 13px; line-height: 19px; col
 ion-card.oest-zdjecie { position: relative; aspect-ratio: 1; margin: 0; border: 1px solid var(--line); border-radius: 10px; box-shadow: none; --background: #222; overflow: hidden; }
 ion-card.oest-zdjecie ion-img { position: absolute; inset: 0; }
 ion-card.oest-zdjecie ion-img::part(image) { width: 100%; height: 100%; object-fit: cover; }
-ion-card.oest-zdjecie small { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font-size: .7rem; background: rgba(0, 0, 0, .6); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.oest-chmura { position: absolute; top: 4px; right: 4px; font-size: .7rem; background: rgba(0, 0, 0, .6); color: #fff; padding: 1px 5px; border-radius: 6px; }
+ion-card.oest-zdjecie small { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font-size: var(--oest-tekst-min); background: rgba(0, 0, 0, .6); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.oest-chmura { position: absolute; top: 4px; right: 4px; font-size: var(--oest-tekst-min); background: rgba(0, 0, 0, .6); color: #fff; padding: 1px 5px; border-radius: 6px; }
 /* opis pod polem / licznik (dawne .hint na main): 13 px, kolor --muted */
 ion-note.oest-opis { display: block; padding: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 /* raporty w „Moje raporty” (moduly/raporty/przegladarka.js): kolor paska z lewej jak na main – na Dysku zielony, czeka żółty, odzyskana fioletowy */
@@ -466,7 +467,7 @@ ion-modal.oest-karta ion-footer { box-shadow: none; }
 .oest-karta-przyciski ion-button { --box-shadow: none !important; flex: 1 1 0; height: 48px; margin: 0; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; --border-radius: 14px; --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
 .oest-karta-przyciski ion-button[fill=outline] { --background: var(--oest-okno-przycisk); --background-hover: var(--oest-okno-przycisk); --background-activated: var(--oest-okno-przycisk); --color: #fff; --border-color: var(--oest-okno-przycisk-ramka); --border-width: 1px; --border-style: solid; }
 /* treść podglądu raportu (ekrany/RaportPodglad.vue) – jak .rpt-meta / .rpt-view / .rpt-pics / .rpt-drive / .rpt-to na main */
-.oest-raport-meta { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.oest-raport-meta { margin: 0 0 8px; font-size: var(--oest-tekst-min); color: var(--muted); }
 .oest-raport-tresc { margin: 0 0 10px; font-size: 13px; line-height: 1.35; }
 .oest-raport-tresc p { margin: 0 0 6px; }
 .oest-raport-zdjecia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 0; }
@@ -477,7 +478,7 @@ ion-button.oest-link { height: auto; min-height: 0; margin: 6px 0 0; font-size: 
 ion-item.oest-adresat { --background: transparent; --min-height: 20px; --padding-start: 0; --inner-padding-end: 0; --inner-border-width: 0; font-size: 14px; }
 ion-item.oest-adresat ion-checkbox { --size: 17px; --border-radius: 4px; --border-width: 1px; --border-color: rgba(255, 255, 255, .55); --checkbox-background: transparent; --checkbox-background-checked: var(--accent); --border-color-checked: var(--accent); margin: 0; min-height: 0; }
 ion-item.oest-adresat ion-checkbox::part(label) { margin-inline-start: 10px; }
-ion-item.oest-adresat small { font-size: 11.67px; color: var(--muted); }
+ion-item.oest-adresat small { font-size: var(--oest-tekst-min); color: var(--muted); }
 ion-item.oest-adresat ion-checkbox { height: 20px; }
 ion-item.oest-adresat ion-checkbox.checkbox-disabled { opacity: 1; }
 ion-item.oest-adresat ion-checkbox.checkbox-disabled::part(label), ion-item.oest-adresat ion-checkbox.checkbox-disabled::part(container) { opacity: 1; }
