@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),F=require('../../inspekcje/flush.js');
+global.window={};global.localStorage={getItem(){return null},setItem(){}};require('../www/ppm.js');
+const P=window.OEST_PPM;
+test('Water Feature: pH i brom jako liczba z zerem na końcu (7.50, 7.00) przechodzą format X.XX',()=>{ const W=P.forms.flush.WF.tydzien,daty=F.dni(new Date(2026,11,4),7); const r=F.kartka(W,'[{"date":"04.12.26","c1":"yes","c2":"yes","c3":"yes","c4":7.50,"c5":7.00,"c6":12.4,"c7":"yes"}]',daty); assert.deepEqual(r[6].map(x=>x.v),['yes','yes','yes','7.50','7.00','12','yes']); assert.ok(r[6].every(x=>!x.sprawdz)); });
