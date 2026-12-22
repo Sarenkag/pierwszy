@@ -143,6 +143,46 @@
     Object.keys(b.r || {}).forEach(function (k) { var x = out.r[k], y = b.r[k]; if (!x || (!rowne(y, x) && wygrywa(y, x))) out.r[k] = y; });
     return out;
   }
+  // ---------- scalanie po polach (przegląd 07/12/2026, pkt 7): ten sam rekord zmieniony na dwóch urządzeniach ----------
+  // b = wersja, którą oba urządzenia ostatnio miały wspólnie (ostatni znany stan Dysku), l = tutaj, r = z innego urządzenia.
+  // Pole zmienione tylko po jednej stronie bierze tę zmianę; to samo pole zmienione po obu stronach – nowsza zmiana (lWygrywa).
+  // Obiekty – po kluczach; tablice elementów z niepowtarzalną tożsamością (id, zid – zdjęcia, questionId – pytania) – po niej (kolejność też względem bazy); tablice bez tożsamości (odpowiedzi
+  // na pytania: pozycja = pytanie) tej samej długości – po pozycji; tablice z tożsamością tylko u części elementów i pliki ($oest…) – w całości.
+  function zwykly(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).some(function (k) { return k.charAt(0) === '$'; }); }
+  function tozsamosc(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    var k = ['id', 'zid', 'questionId'].filter(function (y) { return typeof x[y] === 'string' || typeof x[y] === 'number'; })[0];
+    return k ? k + ':' + x[k] : null;
+  }
+  // po tożsamości tylko, gdy każdy element ją ma i żadna się nie powtarza (wspólne pole relacji, np. shiftId, nie jest tożsamością)
+  function zIdami(a) { if (!Array.isArray(a)) return false; var byl = {}; return a.every(function (x) { var t = tozsamosc(x); if (t === null || byl[t]) return false; byl[t] = 1; return true; }); }
+  function bezIdow(a) { return Array.isArray(a) && a.every(function (x) { return tozsamosc(x) === null; }); }
+  function scalPola(b, l, r, lWygrywa) {
+    var sl = stabilny(l), sr = stabilny(r), sb = stabilny(b);
+    if (sl === sr || sr === sb) return l;
+    if (sl === sb) return r;
+    if (zwykly(b) && zwykly(l) && zwykly(r)) {
+      var o = {}, k = {};
+      [b, l, r].forEach(function (x) { Object.keys(x).forEach(function (y) { k[y] = 1; }); });
+      Object.keys(k).forEach(function (y) { var v = scalPola(b[y], l[y], r[y], lWygrywa); if (v !== undefined) o[y] = v; });
+      return o;
+    }
+    if (zIdami(b) && zIdami(l) && zIdami(r)) {
+      var mapa = function (a) { var m = {}; a.forEach(function (x) { m[tozsamosc(x)] = x; }); return m; };
+      var mb = mapa(b), ml = mapa(l), mr = mapa(r), out = [], byl = {};
+      // kolejność też po bazie: przestawiona tylko po jednej stronie – bierze tę stronę; po obu – nowsza zmiana
+      var przestawiona = function (a, ma) { return a.map(tozsamosc).filter(function (t) { return t in mb; }).join('\n') !== b.map(tozsamosc).filter(function (t) { return t in ma; }).join('\n'); };
+      var pl = przestawiona(l, ml), pr = przestawiona(r, mr), lPierwsza = pl && !pr ? true : pr && !pl ? false : lWygrywa;
+      (lPierwsza ? l.concat(r) : r.concat(l)).forEach(function (x) {
+        var id = tozsamosc(x); if (byl[id]) return; byl[id] = 1;
+        var v = scalPola(mb[id], ml[id], mr[id], lWygrywa); if (v !== undefined && v !== null) out.push(v);
+      });
+      return out;
+    }
+    if (bezIdow(b) && bezIdow(l) && bezIdow(r) && l.length === b.length && r.length === b.length) return l.map(function (x, i) { return scalPola(b[i], x, r[i], lWygrywa); });
+    return lWygrywa ? l : r;
+  }
+  function wpisZ(v, t) { var s = stabilny(v); return { h: odcisk(s), t: t, n: s.length, w: v }; }
   /* Serce synchronizacji (bez sieci, do testów): meta = wpisy tego urządzenia, lok = zakodowane wartości, zd = dokument z Dysku.
      Zwraca: doLokalnie { klucz: wartość|null }, przyjmij { klucz: wpis } (meta po zapisie lokalnym), zdalny (nowy dokument), zmienZdalny. */
   function scal(meta, lok, zd) {
@@ -466,6 +506,6 @@
     return api;
   }
 
-  return { create: create, createBrowser: createBrowser, scal: scal, roznice: roznice, rozloz: rozloz, zloz: zloz, wygrywa: wygrywa, stabilny: stabilny, koduj: koduj, dekoduj: dekoduj,
+  return { create: create, createBrowser: createBrowser, scal: scal, scalPola: scalPola, roznice: roznice, rozloz: rozloz, zloz: zloz, wygrywa: wygrywa, stabilny: stabilny, koduj: koduj, dekoduj: dekoduj,
     zaIle: zaIle, dolicz: dolicz, ponadLimit: ponadLimit, znakPlikow: znakPlikow, ODSTEP: ODSTEP, LIMIT: LIMIT };
 });
