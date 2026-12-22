@@ -212,6 +212,9 @@
     },
     {
       "file": "app/tests/pb03.test.cjs"
+    },
+    {
+      "file": "app/tests/pb04.test.cjs"
     }
   ],
   "browser": [
