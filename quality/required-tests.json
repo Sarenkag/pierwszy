@@ -230,6 +230,9 @@
     },
     {
       "file": "app/tests/ps03.test.cjs"
+    },
+    {
+      "file": "app/tests/ps04.test.cjs"
     }
   ],
   "browser": [

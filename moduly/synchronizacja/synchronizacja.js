@@ -57,6 +57,7 @@
   var CISZA = 2000; // ms po ostatnim zapisie, zanim zmiany pójdą na Dysk (seria zapisów = jedna synchronizacja)
   var ODSTEP = 30000; // ms: najmniejszy odstęp między synchronizacjami (bezpiecznik, Grzegorz 05/12/2026)
   var LIMIT = 200 * 1024 * 1024; // bajtów danych na dzień (Grzegorz 18/12/2026: „Chcę je zwiększyć do 200"): wysłane i pobrane z Dysku na każdej sieci; stop tylko na sieci taryfowej (dane komórkowe, Wi-Fi oznaczone taryfowa), na zwykłym Wi-Fi bez limitu
+  var CZESCI = 16; // magazyn na Dysku w tylu plikach (przegląd 07/12/2026, pkt 1); rekord zawsze w tej samej części na każdym urządzeniu
 
   // ---------- wartości: JSON z plikami w środku (Blob, bajty, daty) – takie same na każdym urządzeniu ----------
   function stabilny(v) {
@@ -65,6 +66,7 @@
     return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + stabilny(v[k]); }).join(',') + '}';
   }
   function odcisk(tekst) { return N().skrot(tekst) + '.' + tekst.length; }
+  function czesc(k) { var n = parseInt(N().skrot(String(k)), 36) % CZESCI; return (n < 10 ? '0' : '') + n; }
   function bajty(v) { return v instanceof Uint8Array ? v : ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v); }
   // pliki: gdy podany (magazyn z plikiOsobno: Klucze, Power trace), Blob nie idzie w JSON, tylko jako odnośnik { $oestPlik: id } –
   // plik leci osobno (raz) do folderu „pliki”; id = sha256 treści, więc ten sam plik ma to samo id na każdym urządzeniu
@@ -536,5 +538,5 @@
   }
 
   return { create: create, createBrowser: createBrowser, scal: scal, scalPola: scalPola, roznice: roznice, rozloz: rozloz, zloz: zloz, wygrywa: wygrywa, stabilny: stabilny, koduj: koduj, dekoduj: dekoduj,
-    zaIle: zaIle, dolicz: dolicz, ponadLimit: ponadLimit, znakPlikow: znakPlikow, ODSTEP: ODSTEP, LIMIT: LIMIT };
+    zaIle: zaIle, dolicz: dolicz, ponadLimit: ponadLimit, znakPlikow: znakPlikow, ODSTEP: ODSTEP, LIMIT: LIMIT, czesc: czesc, CZESCI: CZESCI };
 });
