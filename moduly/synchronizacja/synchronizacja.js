@@ -183,20 +183,29 @@
     return lWygrywa ? l : r;
   }
   function wpisZ(v, t) { var s = stabilny(v); return { h: odcisk(s), t: t, n: s.length, w: v }; }
-  /* Serce synchronizacji (bez sieci, do testów): meta = wpisy tego urządzenia, lok = zakodowane wartości, zd = dokument z Dysku.
+  /* Serce synchronizacji (bez sieci, do testów): meta = wpisy tego urządzenia, lok = zakodowane wartości, zd = dokument z Dysku,
+     baza = rekordy dokumentu z Dysku z poprzedniej synchronizacji tego urządzenia (wspólna wersja do scalania po polach), teraz = ms.
      Zwraca: doLokalnie { klucz: wartość|null }, przyjmij { klucz: wpis } (meta po zapisie lokalnym), zdalny (nowy dokument), zmienZdalny. */
-  function scal(meta, lok, zd) {
+  function scal(meta, lok, zd, baza, teraz) {
     var klucze = {}, doLokalnie = {}, przyjmij = {}, nowe = {}, zmien = false;
+    baza = baza || {};
     Object.keys(meta).forEach(function (k) { klucze[k] = 1; }); Object.keys(zd.r || {}).forEach(function (k) { klucze[k] = 1; });
     Object.keys(klucze).forEach(function (k) {
-      var L = meta[k], R = (zd.r || {})[k];
+      var L = meta[k], R = (zd.r || {})[k], B = baza[k];
+      // zmiana po obu stronach od wspólnej wersji: scalenie po polach, wynik nowszy od obu
+      if (L && R && !L.u && !R.u && !rowne(R, L) && B && !B.u && B.w !== undefined && R.w !== undefined && lok[k] !== undefined && L.h !== B.h && R.h !== B.h) {
+        var m = scalPola(B.w, lok[k], R.w, !wygrywa(R, L)), e = wpisZ(m, Math.max(teraz || 0, L.t + 1, R.t + 1));
+        nowe[k] = e; zmien = true;
+        if (e.h !== L.h) doLokalnie[k] = m; else przyjmij[k] = wpis(e);
+        return;
+      }
       if (R && (!L || (!rowne(R, L) && wygrywa(R, L)))) { // nowsza zmiana z innego urządzenia
         nowe[k] = R;
         if (R.u) { if (L && !L.u) doLokalnie[k] = null; else przyjmij[k] = wpis(R); }
         else if (R.w !== undefined) doLokalnie[k] = R.w;
       } else if (L && (!R || !rowne(R, L))) { // nowsza zmiana tutaj (albo Dysk jeszcze jej nie ma)
-        var e = wpis(L); if (!L.u) e.w = lok[k];
-        nowe[k] = e; zmien = true;
+        var e2 = wpis(L); if (!L.u) e2.w = lok[k];
+        nowe[k] = e2; zmien = true;
       } else if (L && R) { // ta sama treść: wspólny, późniejszy czas
         var t = Math.max(L.t, R.t);
         nowe[k] = R.t === t ? R : Object.assign({}, R, { t: t });
