@@ -11,7 +11,7 @@
      Zdarzenie „stuk” (true): jedno stuknięcie w okienko je zamyka (lista kroków na końcu, Grzegorz 05/12/2026); stuknięcie obok zamyka zawsze. -->
 <template>
   <div v-if="wyglad" class="oest-okno" @click="stuk && zamknij(true)">
-    <b class="oest-okno-tytul"><ion-icon v-if="IKONY[wyglad]" :icon="IKONY[wyglad]" aria-hidden="true"></ion-icon>{{ naglowek }}</b>
+    <b class="oest-okno-tytul" :id="idTytulu"><ion-icon v-if="IKONY[wyglad]" :icon="IKONY[wyglad]" aria-hidden="true"></ion-icon>{{ naglowek }}</b>
     <div class="oest-okno-tresc">
       <component :is="komponent" v-bind="wlasciwosci || {}" :T="t" @dane="v => (dane = v)" @zamknij="v => zamknij(v !== false)" @przyciski="v => (przyciski = v !== false)" @stuk="v => (stuk = !!v)"></component>
     </div>
@@ -26,7 +26,7 @@
   <template v-else-if="karta">
     <ion-header>
       <ion-toolbar>
-        <ion-title>{{ naglowek }}</ion-title>
+        <ion-title :id="idTytulu">{{ naglowek }}</ion-title>
         <ion-buttons v-if="bezPrzyciskow" slot="end"><ion-button data-okno="zamknij" @click="zamknij(false)" :aria-label="t('Zamknij', 'Close')"><ion-icon slot="icon-only" :icon="close"></ion-icon></ion-button></ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -43,7 +43,7 @@
   <template v-else>
     <ion-header>
       <ion-toolbar>
-        <ion-title>{{ naglowek }}</ion-title>
+        <ion-title :id="idTytulu">{{ naglowek }}</ion-title>
         <ion-buttons slot="end"><ion-button data-okno="zamknij" @click="zamknij(false)" :aria-label="t('Zamknij', 'Close')"><ion-icon slot="icon-only" :icon="close"></ion-icon></ion-button></ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -65,7 +65,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent, IonFooter, modalController } from '@ionic/vue';
 import { close, documentText, sparkles, search } from 'ionicons/icons';
-const props = defineProps({ T: Function, tytul: [String, Function], komponent: Object, wlasciwosci: Object, ok: String, anuluj: [String, Boolean], niebezpieczne: Boolean, bezPrzyciskow: Boolean, wyglad: String, pelny: Boolean, karta: Boolean });
+const props = defineProps({ T: Function, tytul: [String, Function], komponent: Object, wlasciwosci: Object, ok: String, anuluj: [String, Boolean], niebezpieczne: Boolean, bezPrzyciskow: Boolean, wyglad: String, pelny: Boolean, karta: Boolean, idTytulu: String });
 // ikona przed tytułem w miejscu dawnego emoji (📝 Notatki / Nowa notatka, ✨ Połącz notatki, 🔍 Odczyt ze zdjęcia)
 const IKONY = { NotatkiOkno: documentText, NotatkaNowa: documentText, NotatkiPropozycja: sparkles, OdczytArkusz: search };
 const dane = ref(null), przyciski = ref(true), stuk = ref(false); // stuk: treść mówi „stuknięcie w okienko zamyka” (lista kroków po skończonej pracy)

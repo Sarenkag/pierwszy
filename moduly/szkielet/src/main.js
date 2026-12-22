@@ -56,6 +56,7 @@ function przykryj() {
   return () => pod.forEach(u => { if (!--u.nad) u.el.classList.remove('overlay-hidden'); });
 }
 let powiadomienie = null, numerPowiadomienia = 0;
+let nrOkna = 0; // id tytułu okienka dla aria-labelledby (przegląd 07/12/2026, 3.13)
 const OESTOkna = {
   async toast(tekst) {
     const numer = ++numerPowiadomienia;
@@ -107,7 +108,8 @@ const OESTOkna = {
   //   pelny: podgląd na cały ekran bez paska tytułu (ciemne tło, treść na środku) – jak dawny podgląd zdjęcia; karta: karta na środku jak dawne okienko apki (szkielet.css, .oest-karta)
   async okno(o) {
     const { ustepuje, ...p } = o || {};
-    const m = await modalController.create({ component: Okno, componentProps: { ...p, T }, htmlAttributes: p.wyglad ? { 'data-oest-okno': p.wyglad } : undefined, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : p.karta ? 'oest-karta' : undefined });
+    const idTytulu = 'oest-okno-t' + (++nrOkna);
+    const m = await modalController.create({ component: Okno, componentProps: { ...p, T, idTytulu }, htmlAttributes: { 'aria-labelledby': idTytulu, ...(p.wyglad ? { 'data-oest-okno': p.wyglad } : {}) }, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : p.karta ? 'oest-karta' : undefined });
     const zwolnij = OESTOkna.open(() => { m.dismiss(undefined, 'cancel'); }); // zmiana ekranu zamyka też to okienko (R4)
     const u = ustepuje ? { el: m, nad: 0 } : null;
     if (u) ustepujace.push(u); // dopiero po open(): okienko nie chowa samego siebie
