@@ -150,7 +150,7 @@ ion-button.oest-ntp-b[data-nt-bar=rec] { --background: rgba(255, 77, 94, .12); -
 ion-button.oest-ntp-b ion-icon { font-size: var(--oest-ikona-mala); }
 ion-button.oest-ntp-b ion-icon + ion-icon { font-size: var(--oest-ikona-mala); margin-left: -3px; margin-right: 3px; }
 .oest-ntp-ikony { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; }
-ion-button.oest-ntp-i { flex: none; height: 36px; min-width: 52px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 14px var(--font-body, system-ui), sans-serif;
+ion-button.oest-ntp-i { flex: none; height: 44px; min-width: 52px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 14px var(--font-body, system-ui), sans-serif;
   --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: var(--line, rgba(255, 255, 255, .18)); --background: rgba(255, 255, 255, .05);
   --background-hover: rgba(255, 255, 255, .05); --color: var(--ink, #fff); --padding-start: 10px; --padding-end: 10px; --box-shadow: none; }
 ion-button.oest-ntp-i[data-stan=w] { --border-color: rgba(255, 210, 63, .6); }
@@ -472,7 +472,7 @@ ion-modal.oest-karta ion-footer { box-shadow: none; }
 .oest-raport-zdjecia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 0; }
 .oest-raport-zdjecia ion-img::part(image) { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
 ion-button.oest-szeroki { width: 100%; margin: 10px 0 0; }
-ion-button.oest-link { height: auto; min-height: 0; margin: 6px 0 0; font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; text-decoration: underline; --padding-start: 0; --padding-end: 0; --padding-top: 0; --padding-bottom: 0; --color: var(--accent); --background-hover: transparent; }
+ion-button.oest-link { height: auto; min-height: 0; margin: 6px 0 0; font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; text-decoration: underline; --padding-start: 0; --padding-end: 0; --padding-top: 15px; --padding-bottom: 15px; --color: var(--accent); --background-hover: transparent; }
 .oest-adresaci { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 0; }
 ion-item.oest-adresat { --background: transparent; --min-height: 20px; --padding-start: 0; --inner-padding-end: 0; --inner-border-width: 0; font-size: 14px; }
 ion-item.oest-adresat ion-checkbox { --size: 17px; --border-radius: 4px; --border-width: 1px; --border-color: rgba(255, 255, 255, .55); --checkbox-background: transparent; --checkbox-background-checked: var(--accent); --border-color-checked: var(--accent); margin: 0; min-height: 0; }
@@ -587,13 +587,14 @@ ion-item[data-ui~=naglowek] { --background: rgba(110, 110, 255, .12); --min-heig
 ion-item[data-ui~=naglowek] ion-thumbnail { --size: 38px; --border-radius: 11px; border-radius: 11px; background: linear-gradient(135deg, #6a7dff, #a35bff); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; }
 ion-item[data-ui~=naglowek] ion-label h2 { font-weight: 700; }
 ion-item[data-ui~=wiersz] { --min-height: 48px; }
-ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --border-color: var(--oest-ramka-mocna); --border-radius: 10px; --background: rgba(124, 132, 255, .18); --color: var(--ink); --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 36px; height: 36px; margin: 0 0 0 6px; }
+ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --border-color: var(--oest-ramka-mocna); --border-radius: 10px; --background: rgba(124, 132, 255, .18); --color: var(--ink); --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 44px; height: 44px; margin: 0 0 0 4px; }
 /* wiersz pytania (czesci/Pytanie.vue): przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
 /* pytania na zmianę z jaśniejszym tłem (lista „w paski”) – pytania nie zlewają się w jedną listę (Grzegorz 04/12/2026) */
 div[data-pytanie]:nth-of-type(even) ion-item { --background: rgba(255, 255, 255, .06); }
+div[data-pytanie] ion-item:has(> ion-grid[data-ui~=pytanie-przyciski]) { --padding-start: 12px; --inner-padding-end: 12px; }
 /* zielona obwódka: są zdjęcia (aparat, Podgląd zdjęć) / jest notatka (Grzegorz 04/12/2026) */
 ion-button[data-ui~=kwadrat][data-dodane] { --border-color: var(--ion-color-success); }
-ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
+ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 2px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 44px; height: 44px; margin: 0; }
 /* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;
    4 zakładki Reactive bez szerokich odstępów Ionic, żeby „ZAMKNIĘCIE” mieściło się w swojej ćwiartce. */
