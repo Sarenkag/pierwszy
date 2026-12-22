@@ -10,10 +10,10 @@
             <ion-label>{{ q.kod }}</ion-label>
             <ion-note>{{ q.nazwa }} · {{ q.rozmiar }}<template v-if="q.blad"> · {{ q.blad }}</template></ion-note>
             <ion-list v-if="q.pdf || q.potwierdz || q.usun">
-              <ion-button v-if="q.pdf" size="small" fill="outline" :href="q.pdf" target="_blank" rel="noopener" data-akcja="pdf">PDF</ion-button>
-              <ion-button v-if="q.potwierdz" size="small" fill="outline" :data-ok="q.id" data-akcja="potwierdz-wyslane" @click="k.akcja('potwierdz', q.id)">{{ T('Potwierdzam, wysłane', 'Confirm sent') }}</ion-button>
-              <ion-button v-if="q.potwierdz" size="small" fill="outline" :data-again="q.id" data-akcja="wyslij-ponownie" @click="k.akcja('ponow', q.id)">{{ T('Wyślij ponownie', 'Send again') }}</ion-button>
-              <ion-button v-if="q.usun" size="small" fill="outline" :data-del="q.id" data-akcja="usun-z-kolejki" @click="k.akcja('usun', q.id)">{{ T('Usuń', 'Delete') }}</ion-button>
+              <ion-button v-if="q.pdf" fill="outline" :href="q.pdf" target="_blank" rel="noopener" data-akcja="pdf">PDF</ion-button>
+              <ion-button v-if="q.potwierdz" fill="outline" :data-ok="q.id" data-akcja="potwierdz-wyslane" @click="k.akcja('potwierdz', q.id)">{{ T('Potwierdzam, wysłane', 'Confirm sent') }}</ion-button>
+              <ion-button v-if="q.potwierdz" fill="outline" :data-again="q.id" data-akcja="wyslij-ponownie" @click="k.akcja('ponow', q.id)">{{ T('Wyślij ponownie', 'Send again') }}</ion-button>
+              <ion-button v-if="q.usun" fill="outline" :data-del="q.id" data-akcja="usun-z-kolejki" @click="k.akcja('usun', q.id)">{{ T('Usuń', 'Delete') }}</ion-button>
             </ion-list>
           </ion-label>
           <ion-note slot="end" :data-ton="q.ton || undefined">{{ q.stan }}</ion-note>

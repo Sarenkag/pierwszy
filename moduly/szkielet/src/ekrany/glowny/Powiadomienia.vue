@@ -4,7 +4,7 @@
     <ion-item v-for="n in q.lista" :key="n.cel" button :detail="true" :data-hgo="n.cel" @click="idz(n.cel)">
       <ion-icon slot="start" :icon="POWIADOMIENIA[n.ikona]" color="primary" aria-hidden="true"></ion-icon>
       <ion-label class="ion-text-wrap"><h2>{{ n.tytul }}</h2><p>{{ n.opis }}</p></ion-label>
-      <ion-button v-if="n.pozniej" slot="end" fill="outline" size="small" data-akcja="pozniej" @click.stop="pozniej">{{ q.pozniej }}</ion-button>
+      <ion-button v-if="n.pozniej" slot="end" fill="outline" data-akcja="pozniej" @click.stop="pozniej">{{ q.pozniej }}</ion-button>
     </ion-item>
   </ion-list>
   <ion-note v-else>{{ q.pusto }}</ion-note>
