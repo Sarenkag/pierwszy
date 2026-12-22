@@ -1,6 +1,6 @@
 // Pobranie listy zleceń z Vantify bez klikania (Grzegorz 10/11/2026: „Zacznij od automatycznego updatu”).
 // Skrypt wstrzykuje VantifyPlugin.sync() do ukrytego okna Vantify (tylko strony *.vantify.com). Okno korzysta z
-// zalogowania Grzegorza zapamiętanego w WebView (logowanie ważne 24 h); apka nie zna loginu ani hasła (PROD-035).
+// zalogowania Grzegorza zapamiętanego w WebView (logowanie ważne 24 h); gdy logowanie wygaśnie, apka podaje zapisany w Ustawieniach login i hasło (opis niżej).
 // Jak to działa (zapisy „Zbadaj” 10/11/2026):
 //  1. strona Vantify sama wywołuje swoje API – przechwytujemy nagłówek Authorization (tylko w pamięci tej strony)
 //     i adres listy zleceń GET https://<firma>-api.cafm.vantify.com/users/<id>/jobs?… (filtr ustawiony w Vantify),
