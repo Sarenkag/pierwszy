@@ -1,6 +1,7 @@
 {
  "name": "oest",
  "root": "C:\\Users\\Godziu\\oest-podglad\\calosc",
+ "branch": "claude/project-thread-ahbfgc",
  "tasks_dir": "kolejka/zadania",
  "writable": [
   "docs",
