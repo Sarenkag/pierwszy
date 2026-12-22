@@ -165,3 +165,16 @@ test('folder danych z OESTDysk: „Smart Managed Solutions/OEST App/Backup” je
   assert.strictEqual(tworzone, 0, 'createFolder nigdy nie wywołane');
   assert.deepStrictEqual(pobrane, ['t1'], 'plik OEST-settings-x.json nie jest pobierany, tylko plik magazynu');
 });
+
+test('uszkodzony plik magazynu na Dysku: nie jest nadpisany – treść zostaje pod nazwą „test.uszkodzony-rrrr-mm-dd.json”, nowy plik magazynu idzie na Dysk', async () => {
+  var disk = fakeDysk([{ id: 'f1', name: 'test.json', mimeType: 'application/json', size: '10', modifiedTime: '2026-12-18T09:00:00Z', md5Checksum: 'c1' }]);
+  disk.downloadFile = function () { return Promise.resolve('{"v":1,"r":'); };
+  var aktualizowane = [];
+  disk.updateFile = function (id, blob, nazwa) { aktualizowane.push({ id: id, nazwa: nazwa }); return Promise.resolve({ id: 'w', modifiedTime: '2026-12-18T11:00:00Z', md5Checksum: 'm9' }); };
+  var s = sroda({ dysk: disk, urzadzenie: { wolne: null, calkowite: null, taryfowa: false } });
+  await s.api.teraz();
+  assert.strictEqual(aktualizowane.length, 1, 'uszkodzony plik trafia na Dysk raz, pod nową nazwą');
+  assert.strictEqual(aktualizowane[0].id, 'f1');
+  assert.strictEqual(aktualizowane[0].nazwa, 'test.uszkodzony-' + DZIEN + '.json');
+  assert.ok(disk.wyslane.indexOf('test.json') >= 0, 'nowy plik magazynu zapisuje się na Dysk');
+});

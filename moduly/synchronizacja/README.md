@@ -7,7 +7,8 @@ Jedno miejsce synchronizacji danych apki między urządzeniami tego samego konta
 
 - Dysk: folder **„OEST App/Backup”** — ścieżkę i foldery daje `moduly/dysk/dysk.js` (zakres `drive.file`, bez nowych
   uprawnień), w nim jeden plik JSON na magazyn (`reactive.json`, `notatki.json`, …) i podfolder **„pliki”** na nagrania
-  i pliki zleceń.
+  i pliki zleceń. Uszkodzony plik magazynu (nie jest poprawnym JSON) nie jest nadpisany: zostaje na Dysku pod nazwą
+  `<magazyn>.uszkodzony-rrrr-mm-dd.json`, a nowy plik magazynu zapisuje się pod zwykłą nazwą; z Dysku nic nie znika.
 - Każdy rekord ma czas ostatniej zmiany. Czas trzyma moduł (baza `oest-synchronizacja` w telefonie: odcisk i czas każdego
   rekordu), a nie dane właściciela – właściciel tylko zgłasza zapis (`zmiana(nazwa)`), więc kształt danych się nie zmienia.
 - Kiedy: start apki, powrót do apki, powrót sieci, po każdym zapisie (2 s ciszy), wyjście z apki (zaległe zmiany od razu,

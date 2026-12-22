@@ -268,9 +268,9 @@
     // 5% wolnego miejsca (SYNC_MIEJSCE), pobrane w przebiegu dorastają do pobraneTeraz
     async function pobierz(G, id) { if (maloMiejsca(0)) throw Error('SYNC_MIEJSCE'); var b = await G.downloadFile(id); pobraneTeraz += rozmiar(b); await policz(rozmiar(b)); return b; }
     function tekst(b) { return typeof b === 'string' ? b : new TextDecoder().decode(bajty(b)); }
-    async function pobierzDokument(G, id) {
-      try { var b = await pobierz(G, id); var d = JSON.parse(tekst(b)); return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} }; }
-      catch (e) { if (/404/.test(String(e && e.message))) return null; if (e instanceof SyntaxError) return { v: 1, r: {}, p: {} }; throw e; }
+    // null = pliku nie ma (404) albo jest uszkodzony (przegląd 07/12/2026, pkt 8): uszkodzonego nie nadpisujemy – zostaje na Dysku pod nazwą „….uszkodzony-rrrr-mm-dd.json”, magazyn idzie dalej z pozostałymi plikami
+    async function pobierzDokument(G, f) {
+      var b, d; try { b = await pobierz(G, f.id); } catch (e) { if (/404/.test(String(e && e.message))) return null; throw e; } try { d = JSON.parse(tekst(b)); } catch (e) { if (!(e instanceof SyntaxError)) throw e; pilnuj(); var t = new Blob([b], { type: 'application/json' }); await G.updateFile(f.id, t, String(f.name || 'dane').replace(/\.json$/, '') + '.uszkodzony-' + dzis() + '.json'); await policz(t.size); return null; } return d && d.v === 1 && d.r && typeof d.r === 'object' ? { v: 1, r: d.r, p: d.p || {} } : { v: 1, r: {}, p: {} };
     }
     // jeden plik do folderu „pliki” – raz: najpierw szukamy pliku z tym znacznikiem na Dysku, potem wysyłamy; id zapisane w indeksie p
     async function wyslijPlik(G, p, id, blob) {
@@ -304,7 +304,7 @@
         var znak = znakPlikow(naDysku), zd = { v: 1, r: {}, p: {} }, glowny = '', zbedne = [];
         if (znak && znak === st.znak && st.zd && naDysku.length === 1) { zd = st.zd; glowny = naDysku[0].id; } // plik bez zmian od ostatniego razu: bez pobierania
         else for (var i = 0; i < naDysku.length; i++) {
-          var d = await pobierzDokument(G, naDysku[i].id);
+          var d = await pobierzDokument(G, naDysku[i]);
           if (!d) continue;
           if (!glowny) { glowny = naDysku[i].id; zd = d; } else { zd = scalZdalne(zd, d); zbedne.push(naDysku[i].id); }
         }
