@@ -603,6 +603,15 @@
       ],
       "powod": "Duża czcionka – całość: zakładki Reactive szerokie jak ich napis, z marginesem kart; karty w równych grupach z mniejszymi odstępami, żeby słowa nie łamały się w środku; lampki linii stanu w drugiej linijce zamiast ucięcia.",
       "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHTPK2W7Jga6FdMCvKJyyBHjg"
+    },
+    {
+      "co": [
+        "css:ion-button:where(:not([fill=outline])):where(:not([fill=clear])):where(:not(.in-buttons))",
+        "css:ion-button:where([fill=outline], [fill=clear])",
+        "css:ion-button:where([data-ui~=kwadrat]), ion-toolbar ion-buttons ion-button.oest-ikona:where(.in-buttons), ion-button:where([data-ui~=kafel-zdjecia])"
+      ],
+      "powod": "Trzy rodzaje przycisków w całej apce (główny, drugi, ikonowy), zdefiniowane w jednym miejscu w szkielet.css (Grzegorz 22/12/2026).",
+      "zgoda": "cmsg_01XEAk2s9PJV8mCFfCy1yHHT7b1iU2jbFih8xP6SfZzmVv"
     }
   ]
 }
