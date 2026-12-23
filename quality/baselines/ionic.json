@@ -96,13 +96,6 @@
       "usuwa": "przeniesienie ekranu"
     },
     {
-      "id": "IONIC|ekran|soon",
-      "rule": "IONIC",
-      "detail": "Ekran soon (Wkrótce) jest jeszcze poza Ionic/Vue – przenieść według moduly/szkielet/PRZEPIS.md.",
-      "punkt": "Ionic",
-      "usuwa": "przeniesienie ekranu"
-    },
-    {
       "id": "IONIC|modul-ui|checkbox",
       "rule": "IONIC",
       "detail": "moduly/checkbox rysuje własny interfejs (HTML z kodu) – do zastąpienia komponentami Ionic.",
