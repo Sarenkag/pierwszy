@@ -68,13 +68,6 @@
       "usuwa": "przeniesienie ekranu"
     },
     {
-      "id": "IONIC|ekran|konto-stare",
-      "rule": "IONIC",
-      "detail": "Ekran konto-stare (Konto (stary ekran)) jest jeszcze poza Ionic/Vue – przenieść według moduly/szkielet/PRZEPIS.md.",
-      "punkt": "Ionic",
-      "usuwa": "przeniesienie ekranu"
-    },
-    {
       "id": "IONIC|ekran|powertrace",
       "rule": "IONIC",
       "detail": "Ekran powertrace (Power trace) jest jeszcze poza Ionic/Vue – przenieść według moduly/szkielet/PRZEPIS.md.",
