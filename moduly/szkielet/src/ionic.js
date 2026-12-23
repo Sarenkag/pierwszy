@@ -39,10 +39,31 @@ function oknoAnimacja(baseEl, selektor, we, slupka) {
   return createAnimation().addElement(baseEl).easing(r.krzywa).duration(we ? r.otwarcie : r.zamkniecie)
     .addAnimation([tloKlatki(baseEl, r, we), oknoKlatki(wnetrze(baseEl, selektor), r, we, slupka)]);
 }
+// Części na pełny ekran (data-oest-czesc: aparat, edycja zdjęcia, nagrywanie, odczyt) są ekranami, nie oknami:
+// zachowują ruch Ionic sprzed ui13 (translateY(40px) + wyblknięcie, 280/200 ms); rośnięcie/zwinięcie z 0.86
+// jest tylko dla okien pop-up (Grzegorz 22/12/2026). Ograniczony ruch → samo wyblknięcie.
+function czescAnimacja(baseEl, we) {
+  const r = ruch();
+  const a = createAnimation().addElement(baseEl)
+    .easing(we ? 'cubic-bezier(0.36,0.66,0.04,1)' : 'cubic-bezier(0.47,0,0.745,0.715)')
+    .duration(we ? 280 : 200);
+  const tlo = wnetrze(baseEl, 'ion-backdrop');
+  if (tlo) a.addAnimation(createAnimation().addElement(tlo).fromTo('opacity', we ? 0.01 : 'var(--backdrop-opacity)', we ? 'var(--backdrop-opacity)' : 0));
+  const w = wnetrze(baseEl, '.modal-wrapper');
+  if (w) {
+    const wa = createAnimation().addElement(w);
+    if (r.redukcja) wa.fromTo('opacity', we ? 0.01 : 1, we ? 1 : 0);
+    else wa.keyframes(we ? [{ offset: 0, opacity: '0.01', transform: 'translateY(40px)' }, { offset: 1, opacity: '1', transform: 'translateY(0px)' }]
+      : [{ offset: 0, opacity: '1', transform: 'translateY(0px)' }, { offset: 1, opacity: '0', transform: 'translateY(40px)' }]);
+    a.addAnimation(wa);
+  }
+  return a;
+}
 const KONFIG = { mode: 'md', hardwareBackButton: true, animated: true, swipeBackEnabled: false,
   alertEnter: b => oknoAnimacja(b, '.alert-wrapper', true), alertLeave: b => oknoAnimacja(b, '.alert-wrapper', false),
   actionSheetEnter: b => oknoAnimacja(b, '.action-sheet-wrapper', true, true), actionSheetLeave: b => oknoAnimacja(b, '.action-sheet-wrapper', false, true),
-  modalEnter: b => oknoAnimacja(b, '.modal-wrapper', true), modalLeave: b => oknoAnimacja(b, '.modal-wrapper', false) };
+  modalEnter: b => b.hasAttribute('data-oest-czesc') ? czescAnimacja(b, true) : oknoAnimacja(b, '.modal-wrapper', true),
+  modalLeave: b => b.hasAttribute('data-oest-czesc') ? czescAnimacja(b, false) : oknoAnimacja(b, '.modal-wrapper', false) };
 let wystartowal = false;
 export function uzyjIonic(app) {
   if (wystartowal) return;
