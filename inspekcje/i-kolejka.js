@@ -180,11 +180,6 @@
       return cur.mode + ":" + NZ.skrot(str) + ":" + str.length; // odcisk: moduly/narzedzia
     } catch (e) { return ""; }
   }
-  function mailSame(st) {
-    if (!st || !st.mail || !st.mailSig || st.s === "queued" || st.s === "sent" || st.s === "done") return false;
-    if (!queue.some(function (q) { return q.id === st.mailId; })) return false; // raport usunięty z kolejki: trzeba wysłać od nowa
-    return st.mailSig === formSig();
-  }
   var lastMailHint = "";
   // lista kroków wysyłki (OESTLadowanie.kroki, Grzegorz 29/11/2026: „tabelka… kręci kółeczko… zielony tik… sukces”): sprawdzenie sieci i dostępu,
   // raport, kolejka, potem prawdziwa wysyłka z modułu wysyłki (stan raportu w kolejce – nic nie udajemy)
