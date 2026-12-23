@@ -139,7 +139,7 @@
       if (a === "pole") wybor[k] = !!v; else if (a === "jak") wybor.one = String(k) === "1"; // „jak”: wartość radia przychodzi jako k (Wysylka.vue: akcja('jak', e.detail.value))
     } };
     ctrl.na = window.OESTCzesci.sluchacze(ctrl.dane).na;
-    window.OESTCzesci.okno("inspekcja/wysylka", ctrl, { wyglad: "", tytul: window.OESTT("Ustawienia wysyłki", "Sending settings"), ok: window.OESTT("Zapisz jako domyślne", "Save as default"), anuluj: window.OESTT("Zamknij", "Close") }).then(function (r) {
+    window.OESTCzesci.okno("inspekcja/wysylka", ctrl, { wyglad: "", karta: true, tytul: window.OESTT("Ustawienia wysyłki", "Sending settings"), ok: window.OESTT("Zapisz jako domyślne", "Save as default"), anuluj: window.OESTT("Zamknij", "Close") }).then(function (r) {
       if (!r || !r.ok || !cur.ppm || !PPM.setNeeds) return;
       var patch = {};
       sekcje.forEach(function (s) { s.pola.forEach(function (p) { if (!p.radio && !p.blokada) patch[p.klucz] = p.wybrane; }); }); // start: pole niezablokowane ze swoją wartością z n
