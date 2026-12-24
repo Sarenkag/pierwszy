@@ -27,10 +27,11 @@ import KolejkaInsp from './czesci/KolejkaInsp.vue';
 import RozmiarZdjec from './czesci/RozmiarZdjec.vue';
 import PodgladUpdate from './czesci/PodgladUpdate.vue'; // podgląd przed wysłaniem do Vantify (Reactive, 26/11/2026)
 import WynikVantify from './czesci/WynikVantify.vue'; // wynik zakładania w Vantify w wierszach (Reactive, 27/11/2026)
+import FormularzVantify from './czesci/FormularzVantify.vue'; // formularz zakładania zlecenia w Vantify (Reactive, 22/12/2026)
 import Kroki from './czesci/Kroki.vue'; // lista kroków dłuższej operacji (Grzegorz 29/11/2026)
 import { WIDOKI_INSPEKCJI } from './ekrany/index.js';
 
-const CZESCI = { Aparat, EdytorZdjec, Notatki, NotatkiOkno, NotatkiPropozycja, NotatkaNowa, Nagrywanie, Ladowanie, OdczytArkusz, OdczytKartki, KolejkaInsp, RozmiarZdjec, PodgladUpdate, WynikVantify, Kroki };
+const CZESCI = { Aparat, EdytorZdjec, Notatki, NotatkiOkno, NotatkiPropozycja, NotatkaNowa, Nagrywanie, Ladowanie, OdczytArkusz, OdczytKartki, KolejkaInsp, RozmiarZdjec, PodgladUpdate, WynikVantify, FormularzVantify, Kroki };
 void IonSpinner; // <ion-spinner> zdefiniowany także dla napisów starego kodu (OESTLadowanie.ring())
 
 export function zainstaluj(w, OESTOkna, T) {

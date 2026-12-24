@@ -178,15 +178,6 @@ input[type=text], input[type=email], input[type=date], select {
   </section>
 
   <!-- Ustawienia aplikacji -->
-  <section class="view" id="v-appset" hidden>
-    <div class="top"><button class="back" type="button" data-nav="up" aria-label="Wstecz" data-en-aria-label="Back">‹</button>
-      <div class="t"><h1 data-en="App settings">Ustawienia aplikacji</h1></div></div>
-    <div class="panel">
-      <div class="who"><img id="accPic" alt="" hidden><div><b id="accName">—</b><div class="sub" id="accMail"></div></div></div>
-      <button class="btn" type="button" id="logoutBtn" data-en="Sign out">Wyloguj</button>
-      <p class="hint" data-en="Signing out does not remove the profile, inspections or the report queue from the phone.">Wylogowanie nie usuwa profilu, inspekcji ani kolejki raportów z telefonu.</p>
-    </div>
-  </section>
 
     <section class="view" id="v-powertrace" hidden></section>
   <section class="view" id="v-keys" hidden></section>
@@ -300,7 +291,6 @@ input[type=text], input[type=email], input[type=date], select {
     if (v === "keys") window.OESTKeys.open(keysRoute);
     if (v === "powertrace") window.OESTPowerTrace.open(powerRoute);
     if (v === "zdjecia" && window.OESTZdjeciaUI) window.OESTZdjeciaUI.open();
-    if (v === "appset") renderAccount();
     renderedRoute = powerRoute && v === "powertrace" ? powerRoute : keysRoute && v === "keys" ? keysRoute : handoverRoute && v === "handover" ? handoverRoute : settingsRoute && v === "settings" ? settingsRoute : v;
     window.OESTEkrany.naGore();
   }
@@ -325,20 +315,6 @@ input[type=text], input[type=email], input[type=date], select {
 
   // ---------- konto (logowanie raz; potem apka otwiera się bez sieci) ----------
   function account() { return window.OESTKonto.get(); } // moduly/konto
-
-  $("logoutBtn").addEventListener("click", function () {
-    var a = account();
-    if (Social && a && a.provider === "google") Social.logout({ provider: "google" }).catch(function () {}); // blad-ok: the local logout goes on without the SDK call
-    window.OESTGoogle.disconnect();
-    window.OESTKonto.clear();
-    window.OESTEkrany.go("start");
-  });
-  function renderAccount() {
-    var a = account() || {};
-    $("accName").textContent = a.name || (a.provider === "local" ? "Bez logowania" : "—");
-    $("accMail").textContent = a.email || "";
-    $("accPic").hidden = !a.pic; if (a.pic) $("accPic").src = a.pic;
-  }
 
   function seedProfile() {
     window.OESTSettings.get();

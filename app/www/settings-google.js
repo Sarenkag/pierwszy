@@ -1,4 +1,4 @@
-/* Explicit, on-demand Google operations. Tokens stay in memory; no timers, background scans or auto-send.
+/* Explicit, on-demand Google operations. The sign-in session is kept in sessionStorage (oest.gsess) for this app session only; no timers, background scans or auto-send.
  * 03/11: expired token (401) or no network → after a recent tap ask „Połącz ponownie / Anuluj”, reconnect, retry once. */
 (function(root,factory){
   var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;

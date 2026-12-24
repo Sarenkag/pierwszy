@@ -38,15 +38,50 @@ ion-content::part(scroll) { overscroll-behavior: none; } /* bez rozciągania na 
 .oest-rowne:has(ion-card-subtitle:not(:empty)) ion-card { min-height: 200px; }
 .oest-rowne:has(ion-card-subtitle:not(:empty)) ion-card-title { min-height: 2lh; }
 .oest-rowne:has(ion-card-subtitle:not(:empty)) ion-card-subtitle { min-height: 2lh; }
-/* Przyciski: gradient z poświatą Grzegorza („Szkło i poświata”, jak dawne .btn.go) – decyzja 23/11/2026 (cmsg_01XEAk2s9PJV8mCFfCy1yHHTL8zCmDhBv4XZ6N7ZTQxy2m).
-   Tylko zmienne ion-button, jedno miejsce dla całej apki; przyciski outline/clear i przyciski paska (ion-buttons) zostają standardowe. */
-ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
+/* Trzy rodzaje przycisków w całej apce (Grzegorz 22/12/2026, obrazek por-przyciski.png): główny (gradient z poświatą),
+   drugi (ciemny, z ramką), ikonowy (min. 44 px). Trzy reguły bazowe dla każdego ion-button; wyjątek bramki w quality/wyjatki-ionic.json. */
+ion-button:where(:not([fill=outline])):where(:not([fill=clear])):where(:not(.in-buttons)) {
   --background: var(--grad);
   --background-hover: var(--grad);
   --background-activated: var(--grad);
   --background-focused: var(--grad);
   --box-shadow: 0 8px 24px rgba(120, 90, 255, .4);
-  --border-radius: 14px;
+  --border-radius: var(--oest-przycisk-promien);
+  --color: #fff;
+  height: var(--oest-przycisk-wys);
+  text-transform: none;
+  letter-spacing: 0;
+  font: 600 15px var(--font-body, system-ui), sans-serif;
+}
+/* Destrukywny główny (color="danger" / data-zle) = czerwony gradient ze zmiennych okna; tylko zmienne --, więc bez wyjątku. */
+ion-button:where([color=danger], [data-zle]):where(:not([fill=outline])):where(:not([fill=clear])) {
+  --background: var(--oest-okno-zle);
+  --background-hover: var(--oest-okno-zle);
+  --background-activated: var(--oest-okno-zle);
+}
+ion-button:where([fill=outline], [fill=clear]) {
+  --background: var(--oest-przycisk-drugi-tlo);
+  --background-hover: var(--oest-przycisk-drugi-tlo);
+  --background-activated: var(--oest-przycisk-drugi-tlo);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--line);
+  --box-shadow: none;
+  --color: #fff;
+  height: var(--oest-przycisk-wys);
+  --border-radius: var(--oest-przycisk-promien);
+  text-transform: none;
+  letter-spacing: 0;
+  font: 600 15px var(--font-body, system-ui), sans-serif;
+}
+ion-button:where([data-ui~=kwadrat]), ion-toolbar ion-buttons ion-button.oest-ikona:where(.in-buttons), ion-button:where([data-ui~=kafel-zdjecia]) {
+  min-width: var(--oest-ikona-przycisk-bok);
+  min-height: var(--oest-ikona-przycisk-bok);
+  --background: var(--oest-przycisk-drugi-tlo);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--line);
+  --border-radius: var(--oest-ikona-przycisk-promien);
 }
 /* Rozmiary ikon – JEDNO miejsce dla całej apki (Grzegorz 27/11/2026: „wszystkie kwadraty, wszystkie ikony powinny mieć reguły wielkości”).
    Ekrany biorą tylko z tych zmiennych. Poza listą: mikrofon nagrywania (cały ekran) i kółka c1–c3 edytora (rosną z przyciskiem). */
@@ -57,6 +92,21 @@ ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
   --oest-ikona-kafel: 24px;    /* w kafelku */
   --oest-ikona-klocek: 21px;   /* ikona stanu w klocku (jak dziś) */
   --oest-linia-stanu: 50px;    /* wysokość linii stanu Wi‑Fi · HDD · MB (Grzegorz 30/11/2026: stała, bezwzględna) */
+  --oest-tekst-min: 13px;      /* najmniejszy tekst w apce (Grzegorz 22/12/2026, ui17) */
+  --oest-przycisk-wys: 48px;   /* wysokość przycisków głównego i drugiego (Grzegorz 22/12/2026, ui18) */
+  --oest-przycisk-promien: 14px; /* promień naroży przycisków głównego i drugiego */
+  --oest-przycisk-drugi-tlo: #222746; /* tło przycisku drugiego i ikonowego */
+  --oest-ikona-przycisk-bok: 44px; /* bok min. przycisku ikonowego */
+  --oest-ikona-przycisk-promien: 12px; /* promień naroży przycisku ikonowego */
+}
+/* Jedno zaokrąglone okno (Grzegorz 22/12/2026, ui13): tło karty, ramka, promień, cień i gradient „na zle” –
+   JEDNO miejsce dla wszystkich okien: karta (ion-modal.oest-karta), wyglądane (ion-modal[data-oest-okno]), alert, arkusz, popover, data. */
+:root:root {
+  --oest-okno-tlo: #161a34;
+  --oest-okno-ramka: var(--line);
+  --oest-okno-promien: 18px;
+  --oest-okno-cien: 0 16px 40px rgba(0, 0, 0, .5);
+  --oest-okno-zle: linear-gradient(90deg, #ff5d6c, #e0405a);
 }
 /* Kolory stanów (pigułka statusu, lampki, terminy) – JEDNO miejsce dla całej apki (Grzegorz 07/11/2026): Zaległa #ef3b36, Gotowa #00d84a,
    W trakcie żółty, Wstrzymana niebieski, Nie rozpoczęta szary, Odzyskana fioletowy. Tylko zmienne palety Ionic. */
@@ -80,8 +130,8 @@ ion-button:not([fill=outline]):not([fill=clear]):not(.in-buttons) {
    Przeniesione z CSS modułów na main (moduly/przycisk .oest-ask, moduly/notatki .nt-*, .oest-rec, moduly/aparat .oest-editor / podgląd,
    moduly/ladowanie .oest-load / .oest-inline). Wyjątek od „tylko zmienne” w quality/wyjatki-ionic.json (zgoda Grzegorza). Tryb md jak reszta apki. */
 /* okienko (OESTOkna.okno z „wyglad”): wysokość z treści, bez ✕, pogrubiony tytuł */
-ion-modal[data-oest-okno] { --width: min(calc(100% - 34px), 358px); --height: auto; --max-height: calc(100% - 32px); --border-radius: 18px; --background: #161a34;
-  --border-color: rgba(255, 255, 255, .12); --border-width: 1px; --border-style: solid; --box-shadow: 0 16px 40px rgba(0, 0, 0, .5); --backdrop-opacity: .55; }
+ion-modal[data-oest-okno] { --width: min(calc(100% - 34px), 358px); --height: auto; --max-height: calc(100% - 32px); --border-radius: var(--oest-okno-promien); --background: var(--oest-okno-tlo);
+  --border-color: var(--oest-okno-ramka); --border-width: 1px; --border-style: solid; --box-shadow: var(--oest-okno-cien); --backdrop-opacity: .55; }
 ion-modal[data-oest-okno] .ion-page { position: relative; display: block; contain: content; }
 .oest-okno { padding: 18px; color: #fff; font: 15px/1.4 var(--font-body, system-ui), sans-serif; }
 .oest-okno-tytul { display: flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 650; margin-bottom: 6px; }
@@ -89,56 +139,55 @@ ion-modal[data-oest-okno] .ion-page { position: relative; display: block; contai
 .oest-okno-tresc { max-height: 62vh; overflow: auto; margin: 0 0 14px; }
 .oest-okno-rzad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .oest-okno-rzad[data-jeden] { grid-template-columns: 1fr; }
-ion-button.oest-okno-b { height: 48px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 15px var(--font-body, system-ui), sans-serif;
-  --border-radius: 14px; --padding-start: 10px; --padding-end: 10px; --color: #fff; }
+ion-button.oest-okno-b { margin: 0; --padding-start: 10px; --padding-end: 10px; }
 ion-modal[data-oest-okno] ion-button.oest-okno-b:not([fill=outline]) { --box-shadow: none; }
-ion-button.oest-okno-b[fill=outline] { --background: #222746; --background-hover: #222746; --background-activated: #2a2f55; --border-width: 1px; --border-style: solid; --border-color: rgba(255, 255, 255, .18); --box-shadow: none; }
-ion-modal[data-oest-okno] ion-button.oest-okno-b[data-zle]:not([fill=outline]) { --background: linear-gradient(90deg, #ff5d6c, #e0405a); --background-hover: linear-gradient(90deg, #ff5d6c, #e0405a); --background-activated: linear-gradient(90deg, #ff5d6c, #e0405a); }
+/* Jedno zaokrąglone okno – reszta (ui13): alert, arkusz wyboru, popover i modal daty biorą tło karty, ramkę i cień jak karta.
+   Ionic nie daje zmiennych na promień/cień alertowi (rogi 4 px wpisane w jego CSS) ani popoverowi (4 px) – tam zostają rogi Ionic;
+   animacja otwierania/zamykania: ionic.js (klucze konfiguracyjne Ionic, czasy z tabeli --ruch-okno-*). */
+:root ion-alert { --background: var(--oest-okno-tlo); --width: 360px; --max-width: calc(100% - 32px); --backdrop-opacity: .55; }
+:root ion-action-sheet { --background: var(--oest-okno-tlo); --backdrop-opacity: .55; }
+:root ion-popover { --background: var(--oest-okno-tlo); --box-shadow: var(--oest-okno-cien); --backdrop-opacity: .55; }
+:root ion-modal:has(ion-datetime) { --width: 360px; --max-width: calc(100% - 32px); --height: auto; --max-height: calc(100% - 32px); --border-radius: var(--oest-okno-promien); --background: var(--oest-okno-tlo);
+  --border-color: var(--oest-okno-ramka); --border-width: 1px; --border-style: solid; --box-shadow: var(--oest-okno-cien); --backdrop-opacity: .55; }
 /* treść okienek notatek (main: .nt-pop) */
 .oest-nt { display: flex; flex-direction: column; gap: 8px; font: 15px/1.4 var(--font-body, system-ui), sans-serif; color: var(--ink, #eef1ff); }
 .oest-nt-h { color: var(--muted, #9aa3cc); font-size: 13px; margin: -2px 0 2px; }
 .oest-nt-pusto { color: var(--muted, #9aa3cc); text-align: center; padding: 14px 0; }
 .oest-nt-karta { border: 1px solid var(--line, rgba(255, 255, 255, .12)); background: rgba(255, 255, 255, .05); border-radius: 14px; padding: 10px; }
-.oest-nt-m { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted, #9aa3cc); margin-bottom: 5px; }
-.oest-nt-tag { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 1px 8px; border-radius: 9px; border: 1px solid rgba(61, 220, 132, .6); color: var(--ok, #3ddc84); }
+.oest-nt-m { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--oest-tekst-min); color: var(--muted, #9aa3cc); margin-bottom: 5px; }
+.oest-nt-tag { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: var(--oest-tekst-min); padding: 1px 8px; border-radius: 9px; border: 1px solid rgba(61, 220, 132, .6); color: var(--ok, #3ddc84); }
 .oest-nt-tag[data-kolor=warning] { border-color: rgba(255, 210, 63, .6); color: var(--warn, #ffd23f); }
 .oest-nt-tag[data-kolor=medium] { border-color: var(--line, rgba(255, 255, 255, .2)); color: var(--muted, #9aa3cc); }
 .oest-nt-en { font-size: 14.5px; }
-.oest-nt-pl { font-size: 12.5px; color: var(--muted, #9aa3cc); margin-top: 4px; font-style: italic; }
-.oest-nt-blad { font-size: 12.5px; color: var(--warn, #ffd23f); margin-top: 4px; }
+.oest-nt-pl { font-size: var(--oest-tekst-min); color: var(--muted, #9aa3cc); margin-top: 4px; font-style: italic; }
+.oest-nt-blad { font-size: var(--oest-tekst-min); color: var(--warn, #ffd23f); margin-top: 4px; }
 .oest-nt-ic { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
 .oest-nt-tabs, .oest-nt-rzad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-ion-button.oest-nt-b { height: 48px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 15px var(--font-body, system-ui), sans-serif; white-space: normal; opacity: 1;
-  --border-radius: 14px; --border-width: 1px; --border-style: solid; --border-color: rgba(255, 255, 255, .18); --background: #222746;
-  --background-hover: #222746; --background-activated: #2a2f55; --color: #fff; --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
+ion-button.oest-nt-b { margin: 0; white-space: normal; opacity: 1; --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
 ion-button.oest-nt-b[data-on] { --background: rgba(124, 132, 255, .25); --border-color: rgba(124, 132, 255, .7); }
 ion-button.oest-nt-b[data-nt=del] { --color: var(--bad, #ff4d5e); }
 ion-button.oest-nt-b[data-nt=del][data-pewne] { --background: rgba(255, 77, 94, .18); --border-color: rgba(255, 77, 94, .7); }
-ion-modal[data-oest-okno] ion-button.oest-nt-b[data-nt=save]:not([fill=outline]) { --border-width: 0; --box-shadow: none; }
+ion-modal[data-oest-okno] ion-button.oest-nt-b[data-nt=save]:not([fill=outline]) { --box-shadow: none; }
 ion-button.oest-nt-b ion-icon { font-size: var(--oest-ikona-mala); margin-right: 4px; }
 ion-button.oest-nt-b ion-icon[slot=icon-only] { margin: 0; }
-.oest-nt ion-item { --background: rgba(255, 255, 255, .07); --border-radius: 12px; --border-color: rgba(255, 255, 255, .12); --border-width: 1px; --border-style: solid;
+.oest-nt ion-item { --background: rgba(255, 255, 255, .07); --border-radius: 12px; --border-color: var(--line); --border-width: 1px; --border-style: solid;
   --inner-border-width: 0; --highlight-height: 0; --padding-start: 10px; --inner-padding-end: 10px; --min-height: 108px; }
 .oest-nt ion-item ion-textarea { font: 15px/21px var(--font-body, system-ui), sans-serif; --padding-top: 10px; --padding-bottom: 10px; min-height: 108px; }
 .oest-nt-warn { color: var(--warn, #ffd23f); font-size: 13px; min-height: 1.4em; }
 /* pasek notatek w ekranie (main: .nt-bar) – przyciski ze „szkła”, nagrywanie podbarwione na czerwono, ponumerowane ikonki, „Notatki N” */
 .oest-ntp-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-ion-button.oest-ntp-b { height: 48px; min-width: 0; margin: 0; text-transform: none; letter-spacing: 0; font: 600 15px var(--font-body, system-ui), sans-serif; white-space: nowrap;
-  --border-radius: 14px; --border-width: 1px; --border-style: solid; --border-color: var(--line, rgba(255, 255, 255, .12)); --background: var(--panel, rgba(255, 255, 255, .06));
-  --background-hover: var(--panel, rgba(255, 255, 255, .06)); --background-activated: rgba(255, 255, 255, .1); --color: var(--ink, #eef1ff); --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
+ion-button.oest-ntp-b { min-width: 0; margin: 0; white-space: nowrap; --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
 ion-button.oest-ntp-b::part(native) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 ion-button.oest-ntp-b[data-nt-bar=rec] { --background: rgba(255, 77, 94, .12); --background-hover: rgba(255, 77, 94, .12); --border-color: rgba(255, 77, 94, .7); touch-action: none; -webkit-user-select: none; user-select: none; }
 ion-button.oest-ntp-b ion-icon { font-size: var(--oest-ikona-mala); }
 ion-button.oest-ntp-b ion-icon + ion-icon { font-size: var(--oest-ikona-mala); margin-left: -3px; margin-right: 3px; }
 .oest-ntp-ikony { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; }
-ion-button.oest-ntp-i { flex: none; height: 36px; min-width: 52px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 14px var(--font-body, system-ui), sans-serif;
-  --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: var(--line, rgba(255, 255, 255, .18)); --background: rgba(255, 255, 255, .05);
-  --background-hover: rgba(255, 255, 255, .05); --color: var(--ink, #fff); --padding-start: 10px; --padding-end: 10px; --box-shadow: none; }
+ion-button.oest-ntp-i { flex: none; min-width: 52px; margin: 0; --padding-start: 10px; --padding-end: 10px; --box-shadow: none; }
 ion-button.oest-ntp-i[data-stan=w] { --border-color: rgba(255, 210, 63, .6); }
 ion-button.oest-ntp-i[data-stan=busy] { opacity: .55; }
 ion-button.oest-ntp-i ion-icon { font-size: var(--oest-ikona-mala); margin-right: 1px; }
 ion-button.oest-ntp-i[data-nt-bar=open] { margin-left: auto; }
-.oest-ntp-n { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: rgba(124, 132, 255, .25); border: 1px solid rgba(124, 132, 255, .6); font-size: .8rem; line-height: 20px; text-align: center; }
+.oest-ntp-n { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: rgba(124, 132, 255, .25); border: 1px solid rgba(124, 132, 255, .6); font-size: var(--oest-tekst-min); line-height: 20px; text-align: center; }
 /* nagrywanie notatki (main: .oest-rec) – mikrofon 170 px z pulsowaniem, czas, postęp, podpowiedź, „Zakończ” */
 ion-modal[data-oest-czesc=Nagrywanie] { --background: rgba(10, 14, 31, .86); --backdrop-opacity: 0; }
 ion-modal[data-oest-czesc=Nagrywanie]::part(content) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -147,9 +196,9 @@ ion-modal[data-oest-czesc=Nagrywanie]::part(content) { -webkit-backdrop-filter: 
 .oest-rec-mic { width: 170px; height: 170px; border-radius: 50%; background: #e53935; display: flex; align-items: center; justify-content: center; animation: oestPulse 1s ease-in-out infinite; }
 .oest-rec-mic ion-icon { font-size: 84px; color: #fff; }
 .oest-rec-t { font-size: 34px; font-variant-numeric: tabular-nums; }
-.oest-rec ion-progress-bar { width: 70%; height: 8px; border-radius: 4px; --background: rgba(255, 255, 255, .12); --progress-background: linear-gradient(90deg, #5b7cff, #a35bff); }
+.oest-rec ion-progress-bar { width: 70%; height: 8px; border-radius: 4px; --background: rgba(255, 255, 255, .12); --progress-background: var(--grad); }
 .oest-rec-h { font-weight: 400; font-size: 16px; color: var(--muted, #9aa3cc); text-align: center; padding: 0 24px; }
-ion-button.oest-rec-b { height: 52px; margin: 0; text-transform: none; letter-spacing: 0; font: 650 18px var(--font-body, system-ui), sans-serif; --padding-start: 40px; --padding-end: 40px; --border-radius: 14px; }
+ion-button.oest-rec-b { margin: 0; --padding-start: 40px; --padding-end: 40px; }
 @keyframes oestPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(229, 57, 53, .7); } 50% { transform: scale(1.08); box-shadow: 0 0 0 30px rgba(229, 57, 53, 0); } }
 @media (prefers-reduced-motion: reduce) { .oest-rec-mic { animation: none; } }
 /* podgląd zdjęcia (main: .oest-review) – zdjęcie na środku, komunikat, Powtórz · Edytuj · OK */
@@ -159,9 +208,9 @@ ion-modal[data-oest-czesc=Aparat] { --background: #05070c; }
 .oest-podglad-scena img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
 .oest-podglad-msg { margin: 0; padding: 0 16px; color: #f3c76b; font: 500 14px system-ui; min-height: 18px; }
 .oest-podglad-rzad { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 12px 16px max(56px, calc(16px + var(--ion-safe-area-bottom, 0px))); }
-ion-button.oest-podglad-b { height: 56px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 16px system-ui; --border-radius: 14px; --padding-start: 4px; --padding-end: 4px; --color: #fff; }
-ion-button.oest-podglad-b[fill=outline] { --background: #151a22; --background-hover: #151a22; --background-activated: #1d232d; --border-width: 1px; --border-style: solid; --border-color: #3a4152; --box-shadow: none; }
-ion-modal[data-oest-czesc=Aparat] ion-button.oest-podglad-b:not([fill=outline]) { font-weight: 700; --box-shadow: none; }
+ion-button.oest-podglad-b { margin: 0; --padding-start: 4px; --padding-end: 4px; }
+ion-button.oest-podglad-b[fill=outline] { --box-shadow: none; }
+ion-modal[data-oest-czesc=Aparat] ion-button.oest-podglad-b:not([fill=outline]) { --box-shadow: none; }
 ion-button.oest-podglad-b ion-icon { font-size: var(--oest-ikona-mala); margin-right: 4px; }
 /* edytor zdjęć (main: .oest-editor) – Anuluj (tekst) · Cofnij (szkło) · Zapisz (gradient), panel ze szkła z ramkami grup, kropki kolorów i grubości */
 ion-modal[data-oest-czesc=EdytorZdjec] { --background: var(--bg, #0a0e1f); }
@@ -169,10 +218,9 @@ ion-modal[data-oest-czesc=EdytorZdjec] { --background: var(--bg, #0a0e1f); }
   background: var(--bg, #0a0e1f); color: var(--ink, #eef1ff); font-family: var(--font-body, system-ui); }
 .oest-ed-top { display: flex; gap: 8px; align-items: center; padding: max(44px, calc(10px + var(--oest-gora, env(safe-area-inset-top, 0px)))) 12px 8px; }
 .oest-ed-top > span { flex: 1; }
-ion-button.oest-ed-b { height: 44px; margin: 0; text-transform: none; letter-spacing: 0; font: 600 15px var(--font-body, system-ui); --border-radius: 14px; --padding-start: min(16px, 3.6vw); --padding-end: min(16px, 3.6vw);
-  --border-width: 1px; --border-style: solid; --border-color: transparent; --color: var(--ink, #eef1ff); }
-/* wąski ekran (≤ 340 px): Anuluj / Cofnij / Zapisz mniejszą czcionką i z mniejszym marginesem bocznym, wysokość 44 px bez zmian (Grzegorz 25.11.2026) */
-@media (max-width: 340px) { ion-button.oest-ed-b { font-size: 13px; --padding-start: 9px; --padding-end: 9px; } }
+ion-button.oest-ed-b { margin: 0; --padding-start: min(16px, 3.6vw); --padding-end: min(16px, 3.6vw); }
+/* wąski ekran (≤ 340 px): mniejszy margines boczny (Grzegorz 25.11.2026) */
+@media (max-width: 340px) { ion-button.oest-ed-b { --padding-start: 9px; --padding-end: 9px; } }
 ion-button.oest-ed-b[data-a=cancel] { --background: transparent; --background-hover: transparent; --color: var(--muted, #9aa3cc); --box-shadow: none; }
 ion-button.oest-ed-b[data-a=undo] { --background: var(--panel, rgba(255, 255, 255, .06)); --background-hover: var(--panel, rgba(255, 255, 255, .06)); --border-color: var(--line, rgba(255, 255, 255, .12)); --box-shadow: none; }
 ion-button.oest-ed-b[data-a=save] { font-weight: 700; --color: #fff; --padding-start: min(20px, 4.5vw); --padding-end: min(20px, 4.5vw); --box-shadow: 0 4px 18px rgba(124, 132, 255, .35); }
@@ -184,7 +232,7 @@ ion-button.oest-ed-b ion-spinner { width: 16px; height: 16px; margin-right: 6px;
 .oest-ed-rzad { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
 .oest-ed-rzad[data-styl] { align-items: center; }
 .oest-ed-grp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.oest-ed-grp > small { font-size: 12px; color: var(--muted, #9aa3cc); font-weight: 600; }
+.oest-ed-grp > small { font-size: var(--oest-tekst-min); color: var(--muted, #9aa3cc); font-weight: 600; }
 .oest-ed-seg { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line, rgba(255, 255, 255, .12)); }
 .oest-ed-sep { height: 1px; background: var(--line, rgba(255, 255, 255, .12)); margin: 10px 2px; }
 .oest-ed-kolory { display: flex; gap: 2px; }
@@ -230,14 +278,13 @@ ion-modal[data-oest-okno=OdczytArkusz] .oest-okno-tytul { font-size: 19px; font-
 ion-modal[data-oest-okno=OdczytArkusz] .oest-okno-tytul ion-icon { font-size: var(--oest-ikona-mala); }
 ion-modal[data-oest-okno=OdczytArkusz] .oest-okno-tresc { max-height: none; margin: 0; }
 ion-modal[data-oest-okno=OdczytArkusz] .oest-okno-rzad { margin-top: 16px; }
-ion-modal[data-oest-okno=OdczytArkusz] ion-button.oest-okno-b[data-okno=ok] { height: 56px; font: 700 18px system-ui; --background: #fff; --background-hover: #fff; --background-activated: #e8e8e8; --color: #14202a; --box-shadow: none; }
+ion-modal[data-oest-okno=OdczytArkusz] ion-button.oest-okno-b[data-okno=ok] { --box-shadow: none; }
 .oest-ocr ion-item { --background: #0d161d; --border-radius: 10px; --border-width: 1px; --border-style: solid; --border-color: rgba(255, 255, 255, .3); --min-height: 46px; }
 .oest-ocr img { display: block; width: 100%; max-height: 28vh; object-fit: contain; border-radius: 10px; background: #000; }
 .oest-ocr-hint { opacity: .7; font-size: 14px; margin: 0 0 10px; }
 .oest-ocr-lbl { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin: 14px 0 6px; }
 .oest-ocr-chipy { display: flex; flex-wrap: wrap; gap: 8px; }
-ion-button.oest-ocr-b { height: auto; margin: 0; text-transform: none; letter-spacing: 0; font: 600 16px var(--font-body, system-ui); --padding-top: 10px; --padding-bottom: 10px; --padding-start: 12px; --padding-end: 12px;
-  --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: rgba(255, 255, 255, .3); --background: rgba(255, 255, 255, .06); --background-hover: rgba(255, 255, 255, .06); --color: #fff; --box-shadow: none; }
+ion-button.oest-ocr-b { margin: 0; --padding-top: 10px; --padding-bottom: 10px; --padding-start: 12px; --padding-end: 12px; --box-shadow: none; }
 ion-button.oest-ocr-b[data-liczba] { font-family: ui-monospace, monospace; }
 ion-button.oest-ocr-b[data-on] { --background: #2e7d32; --border-color: #2e7d32; }
 ion-toggle { --track-background-checked: #7c84ff; }
@@ -255,10 +302,10 @@ ion-button.oest-dzien { flex: none; width: 50px; height: auto; margin: 0; text-t
   --padding-start: 0; --padding-end: 0; --padding-top: 7px; --padding-bottom: 5px; --border-radius: 14px; --border-width: 1px; --border-style: solid;
   --border-color: var(--line); --background: var(--panel); --background-hover: var(--panel); --color: var(--ink); --box-shadow: none; }
 ion-button.oest-dzien ion-label { text-align: center; }
-ion-button.oest-dzien small { display: block; font-size: .72rem; text-transform: uppercase; color: var(--muted); }
+ion-button.oest-dzien small { display: block; font-size: var(--oest-tekst-min); text-transform: uppercase; color: var(--muted); }
 ion-button.oest-dzien strong { display: block; font-size: 1.1rem; }
 ion-button.oest-dzien ion-icon { display: block; margin: 0 auto; height: 1.2em; font-size: var(--oest-ikona-mala); }
-ion-button.oest-dzien ion-badge { display: block; min-width: 26px; width: max-content; margin: 3px auto 0; border-radius: 7px; font-size: .72rem; --background: rgba(255,255,255,.1); --color: var(--muted); }
+ion-button.oest-dzien ion-badge { display: block; min-width: 26px; width: max-content; margin: 3px auto 0; border-radius: 7px; font-size: var(--oest-tekst-min); --background: rgba(255,255,255,.1); --color: var(--muted); }
 ion-button.oest-dzien[data-minal] { opacity: .4; }
 ion-button.oest-dzien[data-praca] { --background: linear-gradient(135deg, rgba(91,124,255,.35), rgba(163,91,255,.35)); --border-color: rgba(160,150,255,.45); }
 ion-button.oest-dzien[data-dzis] { --border-color: var(--accent); --box-shadow: 0 0 12px rgba(124,132,255,.5); }
@@ -273,7 +320,7 @@ ion-button.oest-dzien[data-wybrany] { --border-color: #fff; --box-shadow: 0 0 14
 ion-header.oest-glowny ion-toolbar { --background: transparent; --padding-start: 16px; --padding-end: 16px; --padding-top: 6px; --padding-bottom: 6px; }
 ion-avatar.oest-logo { width: 46px; height: 46px; margin-right: 10px; --border-radius: 14px; }
 ion-avatar.oest-logo .oest-inicjaly { border-radius: 14px; font-size: .85rem; }
-ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 44px; height: 44px; min-width: 44px; margin-left: 6px; --padding-start: 4px; --padding-end: 4px; --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: var(--line); --background: var(--panel); overflow: visible; }
+ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 44px; margin-left: 6px; --padding-start: 4px; --padding-end: 4px; overflow: visible; }
 ion-button.oest-ikona ion-badge { position: absolute; top: -8px; right: -8px; border-radius: 10px; }
 .oest-lampki { display: flex; align-items: center; flex-wrap: nowrap; box-sizing: border-box; height: var(--oest-linia-stanu); overflow: hidden; padding: 4px 10px 14px; } /* stała wysokość, zawsze jedna linia (Grzegorz 30/11/2026); za długi napis kończy się „…” */
 .oest-lampki ion-chip, .oest-lampki ion-chip.ion-color { min-width: 0; flex: 0 1 auto; --background: transparent; background: transparent; margin: 0 4px; padding: 0 6px; border: 0; font-size: .85rem; }
@@ -296,7 +343,7 @@ ion-card.oest-klocek[data-szary] { --oest-grupa: #8b949e; border-color: #8b949e;
 .oest-klocek ion-icon[data-ton="ok"] { color: #21c45a; }
 .oest-klocek ion-icon[data-ton="blad"], .oest-klocek ion-icon[data-ton="danger"] { color: #ef3b36; }
 .oest-klocek ion-icon[data-ton="brak"] { color: #9097a6; }
-.oest-klocek .oest-klok { flex: none; width: 51px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.12); font-size: 11px; font-weight: 800; color: var(--steel); white-space: nowrap; overflow: hidden; }
+.oest-klocek .oest-klok { flex: none; width: 51px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.12); font-size: var(--oest-tekst-min); font-weight: 800; color: var(--steel); white-space: nowrap; overflow: hidden; }
 .oest-klocek .oest-kcz { flex: none; width: 34px; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .oest-klocek .oest-kopis { min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oest-klocek .oest-kopis ion-text { font-style: italic; }
@@ -316,14 +363,14 @@ ion-card.oest-klocek[data-szary] { --oest-grupa: #8b949e; border-color: #8b949e;
 .oest-klocek .oest-kus[data-pusty] { visibility: hidden; }
 @media (max-width: 399px) {
   .oest-klocek .oest-kr3 { gap: 3px; }
-  .oest-klocek .oest-kr3 .oest-kdt, .oest-klocek .oest-kr3 strong { font-size: 12px; }
+  .oest-klocek .oest-kr3 .oest-kdt, .oest-klocek .oest-kr3 strong { font-size: var(--oest-tekst-min); }
   .oest-klocek .oest-kr3 .oest-kdt { width: 108px; }
   .oest-klocek strong[data-rodzaj="zdjecia"] { width: 18px; }
   .oest-klocek strong[data-rodzaj="pytania"] { width: 40px; }
   .oest-klocek .oest-kus { width: 40px; }
 }
 ion-badge.oest-pigulka { flex: none; box-sizing: border-box; width: 98px; padding: 5px 6px; border-radius: 999px; border: 1px solid currentColor; --background: color-mix(in srgb, currentColor 16%, transparent); --color: currentColor;
-  font: 700 12px/1 var(--font-body, system-ui); text-align: center; white-space: nowrap; overflow: hidden;
+  font: 700 var(--oest-tekst-min)/1 var(--font-body, system-ui); text-align: center; white-space: nowrap; overflow: hidden;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.45); text-shadow: 0 1px 1px rgba(0,0,0,.4); }
 ion-badge.oest-pigulka[data-kolor="danger"] { color: #ef3b36; }
 ion-badge.oest-pigulka[data-kolor="medium"] { color: #c3c9e8; }
@@ -342,7 +389,7 @@ ion-badge.oest-pigulka[data-kolor="tertiary"] { color: #a35bff; }
 .oest-chipy ion-icon[data-grupa="mech"] { color: #3fb27f; }
 .oest-chipy ion-icon[data-grupa="sub"] { color: #a371f7; }
 .oest-kal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.oest-kal > small { font-size: .75rem; color: var(--muted); text-align: center; font-weight: 600; }
+.oest-kal > small { font-size: var(--oest-tekst-min); color: var(--muted); text-align: center; font-weight: 600; }
 .oest-cdk { position: relative; }
 ion-button.oest-cd { position: relative; display: block; width: 100%; aspect-ratio: 1; height: auto; margin: 0; font-size: .9rem; font-weight: 400; text-transform: none; letter-spacing: 0;
   --padding-start: 0; --padding-end: 0; --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: rgba(255,255,255,.24); --background: rgba(255,255,255,.08); --background-hover: rgba(255,255,255,.08); --color: var(--ink); --box-shadow: none; }
@@ -350,15 +397,15 @@ ion-button.oest-cd[data-ot] { opacity: .38; }
 ion-button.oest-cd[data-sh] { --background: linear-gradient(135deg, rgba(91,124,255,.35), rgba(163,91,255,.35)); --border-color: rgba(160,150,255,.45); }
 ion-button.oest-cd[data-td] { --box-shadow: 0 0 0 2px #b9a8ff inset; }
 ion-button.oest-cd[data-on] { --box-shadow: 0 0 14px rgba(124,132,255,.7); --border-color: #fff; }
-.oest-cdk > ion-badge { pointer-events: none; position: absolute; bottom: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 3px; line-height: 16px; font-size: 10px; border-radius: 8px; --background: #ff8a3d; --color: #1a0d00; }
+.oest-cdk > ion-badge { pointer-events: none; position: absolute; bottom: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 3px; line-height: 16px; font-size: var(--oest-tekst-min); border-radius: 8px; --background: #ff8a3d; --color: #1a0d00; }
 .oest-cdk > ion-badge[data-plan] { --background: transparent; border: 1.5px dashed #ff8a3d; --color: #ff8a3d; line-height: 13px; }
 .oest-cdk > ion-badge[data-ot] { opacity: .38; }
-.oest-legenda { display: flex; gap: 14px; margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
+.oest-legenda { display: flex; gap: 14px; margin: 10px 0 0; font-size: var(--oest-tekst-min); color: var(--muted); }
 .oest-legenda > [data-l] { display: inline-grid; grid-template-columns: auto auto; align-items: center; }
 .oest-legenda > [data-l]::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
 .oest-legenda > [data-l] > span { grid-area: 1 / 2; }
 .oest-legenda > [data-l] > [aria-hidden] { visibility: hidden; }
-.oest-legenda [data-l="sh"]::before { background: linear-gradient(135deg, #5b7cff, #a35bff); }
+.oest-legenda [data-l="sh"]::before { background: var(--grad); }
 .oest-legenda [data-l="dn"]::before { background: #ff8a3d; border-radius: 50%; }
 .oest-legenda [data-l="pl"]::before { background: transparent; border: 1.5px dashed #ff8a3d; border-radius: 50%; }
 ion-button.oest-podpowiedz { height: auto; margin: 12px 0 0; white-space: normal; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .85rem; text-align: left;
@@ -374,13 +421,13 @@ ion-item.oest-wybrane { --background: var(--field); --border-color: var(--accent
 ion-item.oest-wybrane ion-label { margin: 10px 0; white-space: normal; }
 ion-progress-bar.oest-licznik { --background: rgba(127, 127, 127, .25); --progress-background: var(--accent); height: 10px; border-radius: 6px; overflow: hidden; width: auto; }
 ion-progress-bar.oest-licznik.oest-pelny { --progress-background: #e5484d; }
-ion-button.oest-duzy { --border-radius: 14px; min-height: 52px; text-transform: none; font-size: 16px; font-weight: 700; letter-spacing: 0; margin: 14px 0; }
+ion-button.oest-duzy { margin: 14px 0; }
 ion-card.oest-panel ion-button.oest-duzy { margin: 0; }
 /* pasek wysyłki (czesci/PasekWysylki.vue) – piksel w piksel jak dawny .oest-sbar na main (moduly/wysylka + lampka z moduly/znacznik) */
 .oest-sbar { display: flex; flex-direction: column; background: rgba(14, 18, 40, .96); color: var(--ink, #eef1ff); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--line, rgba(255, 255, 255, .12)); font: 13px/1.2 var(--font-body, system-ui), sans-serif; }
 .oest-sbar-r { display: flex; align-items: center; gap: 8px; height: 29px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
 .oest-sbar-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.oest-sbar-r > span:last-child { opacity: .6; font-size: 11px; will-change: opacity; }
+.oest-sbar-r > span:last-child { opacity: .6; font-size: var(--oest-tekst-min); will-change: opacity; }
 .oest-sbar-i { width: 10px; height: 10px; flex: none; border-radius: 50%; box-sizing: border-box; }
 .oest-sbar.run .oest-sbar-i { width: 12px; height: 12px; background: conic-gradient(from 0deg, rgba(124, 132, 255, 0) 0deg, rgba(124, 132, 255, .15) 120deg, #7c84ff 300deg, #c58bff 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); animation: oest-sbar-kolo .9s linear infinite; }
 @keyframes oest-sbar-kolo { to { transform: rotate(360deg); } }
@@ -391,11 +438,11 @@ ion-card.oest-panel ion-button.oest-duzy { margin: 0; }
 .oest-sbar-l { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #3ddc84); box-shadow: 0 0 6px var(--ok, #3ddc84); transition: background .3s, box-shadow .3s; }
 .oest-sbar-n.mid .oest-sbar-l { background: var(--warn, #ffd23f); box-shadow: 0 0 6px var(--warn, #ffd23f); }
 .oest-sbar-n.off .oest-sbar-l { background: var(--bad, #ff4d5e); box-shadow: 0 0 6px var(--bad, #ff4d5e); }
-ion-progress-bar.oest-sbar-p { height: 2px; --background: transparent; --progress-background: var(--grad, linear-gradient(90deg, #5b7cff, #a35bff)); }
+ion-progress-bar.oest-sbar-p { height: 2px; --background: transparent; --progress-background: var(--grad); }
 .oest-sbar-m { display: flex; padding: 10px 12px 6px; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line, rgba(255, 255, 255, .12)); }
-.oest-sbar-m small { flex: 1 1 100%; opacity: .75; font-size: 12px; }
-.oest-sbar-m ion-button { height: auto; min-height: 40px; margin: 0; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; --border-radius: 12px; --border-width: 1px; --border-style: solid; --border-color: var(--line, rgba(255, 255, 255, .18)); --background: var(--panel, rgba(255, 255, 255, .06)); --color: var(--ink); --padding-top: 8px; --padding-bottom: 8px; --padding-start: 12px; --padding-end: 12px; --box-shadow: none; }
-.oest-sbar-m ion-button.oest-sbar-go { --background: var(--grad, linear-gradient(90deg, #5b7cff, #a35bff)); --color: #fff; --border-color: transparent; }
+.oest-sbar-m small { flex: 1 1 100%; opacity: .75; font-size: var(--oest-tekst-min); }
+.oest-sbar-m ion-button { margin: 0; --padding-top: 8px; --padding-bottom: 8px; --padding-start: 12px; --padding-end: 12px; --box-shadow: none; }
+.oest-sbar-m ion-button.oest-sbar-go { --background: var(--grad); --color: #fff; --border-color: transparent; }
 /* podgląd na cały ekran (OESTOkna.okno({ pelny: true }), np. zdjęcie) – jak dawny .zd-full na main: czarne tło .92, odstęp 12 px, treść na środku */
 ion-modal.oest-karta.oest-podglad { --width: 100%; --height: 100%; --max-width: none; --max-height: none; --border-radius: 0; --border-width: 0; --background: rgba(0, 0, 0, .92); --backdrop-opacity: 0; }
 ion-modal.oest-podglad ion-content { --background: transparent; --color: #fff; --padding-start: 12px; --padding-end: 12px; --padding-top: 12px; --padding-bottom: 12px; padding: 0; }
@@ -405,7 +452,7 @@ ion-modal.oest-podglad ion-content::part(scroll) { display: flex; flex-direction
 .oest-podglad-tresc p { margin: 15px 0; line-height: 1.45; }
 .oest-podpis { font-size: 13px; color: var(--muted); }
 .oest-akcje { display: flex; gap: 10px; margin-top: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-ion-button.oest-szary { --background: var(--panel); --background-activated: var(--panel); --background-hover: var(--panel); --color: var(--ink); --border-radius: 14px; --border-color: var(--line); --border-width: 1px; --border-style: solid; --padding-start: 16px; --padding-end: 16px; --box-shadow: none; margin: 0; height: 48px; min-width: 120px; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+ion-button.oest-szary { --padding-start: 16px; --padding-end: 16px; --box-shadow: none; margin: 0; min-width: 120px; }
 /* Zdjęcia (ekrany/Zdjecia.vue) – jak dawny #v-zdjecia na main */
 .oest-panele > ion-card.oest-panel { margin-bottom: 14px; }
 ion-note.oest-opis.oest-rezerwa { display: grid; }
@@ -413,7 +460,7 @@ ion-note.oest-opis.oest-rezerwa { display: grid; }
 .oest-rezerwa > span + span { visibility: hidden; } /* niewidoczny tekst w drugim języku trzyma wysokość: PL/EN nie przesuwa treści (jak rezerwa OESTBledy na main) */
 .oest-panele { padding-bottom: 34px; } /* jak main: 34 px od ostatniego panelu do paska wysyłki */
 .oest-panele ion-list-header.oest-tytul { font-size: 15px; font-weight: 700; line-height: 22px; }
-.oest-panele ion-button.oest-duzy { min-height: 48px; height: 48px; font-size: 15px; font-weight: 600; margin: 0; }
+.oest-panele ion-button.oest-duzy { margin: 0; }
 .oest-pole-blok { display: flex; flex-direction: column; gap: 6px; }
 ion-note.oest-etykieta { display: block; font-size: 13px; line-height: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oest-dzien-zdjec { margin-top: 6px; }
@@ -421,8 +468,8 @@ ion-note.oest-etykieta { display: block; font-size: 13px; line-height: 19px; col
 ion-card.oest-zdjecie { position: relative; aspect-ratio: 1; margin: 0; border: 1px solid var(--line); border-radius: 10px; box-shadow: none; --background: #222; overflow: hidden; }
 ion-card.oest-zdjecie ion-img { position: absolute; inset: 0; }
 ion-card.oest-zdjecie ion-img::part(image) { width: 100%; height: 100%; object-fit: cover; }
-ion-card.oest-zdjecie small { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font-size: .7rem; background: rgba(0, 0, 0, .6); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.oest-chmura { position: absolute; top: 4px; right: 4px; font-size: .7rem; background: rgba(0, 0, 0, .6); color: #fff; padding: 1px 5px; border-radius: 6px; }
+ion-card.oest-zdjecie small { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font-size: var(--oest-tekst-min); background: rgba(0, 0, 0, .6); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.oest-chmura { position: absolute; top: 4px; right: 4px; font-size: var(--oest-tekst-min); background: rgba(0, 0, 0, .6); color: #fff; padding: 1px 5px; border-radius: 6px; }
 /* opis pod polem / licznik (dawne .hint na main): 13 px, kolor --muted */
 ion-note.oest-opis { display: block; padding: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 /* raporty w „Moje raporty” (moduly/raporty/przegladarka.js): kolor paska z lewej jak na main – na Dysku zielony, czeka żółty, odzyskana fioletowy */
@@ -436,7 +483,7 @@ ion-item.oest-ramka-pola ion-input, ion-item.oest-ramka-pola ion-select { min-he
 /* globalne pole z moduly/wyglad (min-height var(--h-field)) nie rozpycha pola Ionic – wysokość daje ion-item */
 ion-item.oest-ramka-pola { --h-field: 0px; }
 /* okienka OESTOkna.okno – jak dawne okienko apki na main (.oest-ask): tło .55, karta 360 px na środku, wysokość według treści, odstęp 18 px */
-ion-modal.oest-karta { --width: 360px; --max-width: calc(100% - 32px); --height: auto; --max-height: calc(100% - 32px); --border-radius: 18px; --background: #161a34; --border-color: var(--line); --border-width: 1px; --border-style: solid; --backdrop-opacity: .55; --box-shadow: none; }
+ion-modal.oest-karta { --width: 360px; --max-width: calc(100% - 32px); --height: auto; --max-height: calc(100% - 32px); --border-radius: var(--oest-okno-promien); --background: var(--oest-okno-tlo); --border-color: var(--line); --border-width: 1px; --border-style: solid; --backdrop-opacity: .55; --box-shadow: var(--oest-okno-cien); }
 ion-modal.oest-karta:not(.oest-podglad) .ion-page { position: relative; display: block; contain: content; padding: 18px; color: #fff; font-size: 15px; }
 ion-modal.oest-karta ion-header { box-shadow: none; }
 ion-modal.oest-karta ion-header ion-toolbar, ion-modal.oest-karta ion-footer ion-toolbar { --background: transparent; --min-height: 0; --padding-top: 0; --padding-bottom: 0; --padding-start: 0; --padding-end: 0; --border-width: 0; }
@@ -444,21 +491,20 @@ ion-modal.oest-karta ion-title { padding: 0; margin: 0 0 6px; font-size: 17px; f
 .oest-karta-tresc { max-height: 60vh; overflow: auto; margin: 0 0 14px; }
 ion-modal.oest-karta ion-footer { box-shadow: none; }
 .oest-karta-przyciski { display: flex; gap: 10px; }
-.oest-karta-przyciski ion-button { --box-shadow: none !important; flex: 1 1 0; height: 48px; margin: 0; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; --border-radius: 14px; --padding-start: 6px; --padding-end: 6px; --box-shadow: none; }
-.oest-karta-przyciski ion-button[fill=outline] { --background: #222746; --background-hover: #222746; --background-activated: #222746; --color: #fff; --border-color: rgba(255, 255, 255, .18); --border-width: 1px; --border-style: solid; }
+.oest-karta-przyciski ion-button { --box-shadow: none !important; flex: 1 1 0; margin: 0; --padding-start: 6px; --padding-end: 6px; }
 /* treść podglądu raportu (ekrany/RaportPodglad.vue) – jak .rpt-meta / .rpt-view / .rpt-pics / .rpt-drive / .rpt-to na main */
-.oest-raport-meta { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.oest-raport-meta { margin: 0 0 8px; font-size: var(--oest-tekst-min); color: var(--muted); }
 .oest-raport-tresc { margin: 0 0 10px; font-size: 13px; line-height: 1.35; }
 .oest-raport-tresc p { margin: 0 0 6px; }
 .oest-raport-zdjecia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 0; }
 .oest-raport-zdjecia ion-img::part(image) { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
 ion-button.oest-szeroki { width: 100%; margin: 10px 0 0; }
-ion-button.oest-link { height: auto; min-height: 0; margin: 6px 0 0; font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; text-decoration: underline; --padding-start: 0; --padding-end: 0; --padding-top: 0; --padding-bottom: 0; --color: var(--accent); --background-hover: transparent; }
+ion-button.oest-link { height: auto; min-height: 0; margin: 6px 0 0; font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; text-decoration: underline; --padding-start: 0; --padding-end: 0; --padding-top: 15px; --padding-bottom: 15px; --color: var(--accent); --background-hover: transparent; }
 .oest-adresaci { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 0; }
 ion-item.oest-adresat { --background: transparent; --min-height: 20px; --padding-start: 0; --inner-padding-end: 0; --inner-border-width: 0; font-size: 14px; }
 ion-item.oest-adresat ion-checkbox { --size: 17px; --border-radius: 4px; --border-width: 1px; --border-color: rgba(255, 255, 255, .55); --checkbox-background: transparent; --checkbox-background-checked: var(--accent); --border-color-checked: var(--accent); margin: 0; min-height: 0; }
 ion-item.oest-adresat ion-checkbox::part(label) { margin-inline-start: 10px; }
-ion-item.oest-adresat small { font-size: 11.67px; color: var(--muted); }
+ion-item.oest-adresat small { font-size: var(--oest-tekst-min); color: var(--muted); }
 ion-item.oest-adresat ion-checkbox { height: 20px; }
 ion-item.oest-adresat ion-checkbox.checkbox-disabled { opacity: 1; }
 ion-item.oest-adresat ion-checkbox.checkbox-disabled::part(label), ion-item.oest-adresat ion-checkbox.checkbox-disabled::part(container) { opacity: 1; }
@@ -471,10 +517,8 @@ ion-item.oest-adresat ion-checkbox.checkbox-disabled::part(label), ion-item.oest
 .oest-ekran ion-label { white-space: normal; }
 .oest-rzad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0; }
 .oest-rzad > * { min-width: 0; }
-.oest-ekran ion-button { margin: 0; height: auto; min-height: 46px; text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 600; }
+.oest-ekran ion-button { margin: 0; }
 .oest-ekran ion-button.oest-pelny { grid-column: 1 / -1; }
-.oest-ekran ion-button.button-solid { --background: var(--grad); --color: #fff; --border-radius: 14px; --box-shadow: 0 8px 24px rgba(120, 90, 255, .4); }
-.oest-ekran ion-button.button-outline { --background: var(--panel); --color: var(--ink); --border-color: var(--line); --border-width: 1px; --border-radius: 14px; --box-shadow: none; }
 .oest-ekran ion-button.button-clear { --color: var(--muted); }
 .oest-ekran ion-toggle { --track-background-checked: #7c84ff; }
 /* pola: etykieta nad polem, pole = zaokrąglone pudełko z ramką (jak .field + input w theme.css) */
@@ -520,14 +564,13 @@ ion-item.oest-adresat ion-checkbox.checkbox-disabled::part(label), ion-item.oest
 .oest-rx-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .oest-rx-ph { position: relative; }
 .oest-rx-ph > img { display: block; width: 100%; height: 64px; object-fit: cover; border-radius: 10px; }
-.oest-ekran .oest-rx-ph ion-button { position: absolute; right: 4px; top: 4px; width: 30px; min-height: 30px; height: 30px; margin: 0; --padding-start: 0; --padding-end: 0; --border-radius: 50%; --background: rgba(10, 16, 20, .72); --color: #fff; font-size: .95rem; }
+.oest-ekran .oest-rx-ph ion-button { position: absolute; right: 4px; top: 4px; width: 30px; margin: 0; --padding-start: 0; --padding-end: 0; }
 .oest-ekran .oest-rx-ph ion-button.oest-rx-ed { top: auto; bottom: 4px; }
 .oest-rx-foto { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; }
 /* dawne nagrania */
 .oest-rx-voice { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 .oest-rx-odstep { flex: 1; }
-.oest-ekran .oest-rx-voice ion-button.oest-rx-tx { min-height: 40px; font-size: 15px; }
-.oest-ekran .oest-rx-voice ion-button.oest-rx-vdel { width: 40px; min-height: 40px; --padding-start: 0; --padding-end: 0; --border-radius: 50%; --background: #e53935; --box-shadow: none; font-size: 22px; font-weight: 700; }
+.oest-ekran .oest-rx-voice ion-button.oest-rx-vdel { width: 40px; --padding-start: 0; --padding-end: 0; --box-shadow: none; }
 .oest-rx-vt { margin: -2px 0 8px; }
 /* kreator */
 /* kolory pasków klocka Reactive: zlecenie otwarte i szkic (reszta stanów = kolory grup) */
@@ -552,7 +595,7 @@ ion-grid[data-ui~=photos]:empty, ion-grid[data-ui~=photo-head]:has(> ion-text:em
 /* rząd przycisków ekranu w treści (czesci/AkcjeEkranu.vue, Grzegorz 25.11.2026): bez własnego tła paska – tło ekranu prześwituje, jak na main */
 ion-content ion-toolbar { --background: transparent; --border-width: 0; --min-height: 40px; } /* rząd ⋮ nad treścią niższy (Grzegorz 25.11.2026) */
 /* kafelki zdjęć inspekcji (czesci/KafelZdjecia.vue, Grzegorz 25.11.2026): jak na main – jasny napis, zaokrąglone rogi, wąskie boki; kolor obwódki z koloru Ionic */
-ion-button[data-ui~=kafel-zdjecia] { --color: var(--ink); --border-color: var(--oest-ramka-mocna); --border-width: 1.5px; --border-radius: 14px; --background: var(--oest-tlo-kafla); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; --ionicon-stroke-width: 1.8px; }
+ion-button[data-ui~=kafel-zdjecia] { --color: var(--ink); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; --ionicon-stroke-width: 1.8px; }
 /* napis zmniejsza się z szerokością kafelka, żeby najdłuższe słowo („Formularz”) weszło całe (Grzegorz 27/11/2026: „Formularz” ucięty) */
 ion-button[data-ui~=kafel-zdjecia] ion-label.ion-text-wrap { font-size: min(13px, 15cqi); font-weight: 600; }
 ion-button[data-ui~=kafel-zdjecia] ion-icon { font-size: var(--oest-ikona-przycisk); }
@@ -561,20 +604,21 @@ ion-button[data-ui~=kafel-zdjecia][data-alarm] { --border-color: var(--ion-color
 
 /* Ekran inspekcji jednolicie (Grzegorz 28/11/2026, propozycja v2 „profesjonalnie”): góra, grupy pytań i Wysyłka to ta sama karta z tym samym nagłówkiem
    (czesci/NaglowekKarty.vue); kwadraciki (⚙ ⋮ kalendarz aparat notatka) i kafelki – jeden wygląd, mocniejsza ramka i kreski między wierszami. */
-:root { --oest-ramka-mocna: rgba(160, 168, 255, .75); --oest-tlo-kafla: linear-gradient(180deg, rgba(124, 132, 255, .26), rgba(124, 132, 255, .12)); --oest-cien-kafla: 0 3px 8px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .18); }
+:root { --oest-cien-kafla: 0 3px 8px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .18); }
 ion-card[data-ui~=karta] { margin-inline: 0; border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
-ion-card[data-ui~=karta] ion-item { --border-color: rgba(255, 255, 255, .18); }
+ion-card[data-ui~=karta] ion-item { --border-color: var(--line); }
 ion-item[data-ui~=naglowek] { --background: rgba(110, 110, 255, .12); --min-height: 60px; }
 ion-item[data-ui~=naglowek] ion-thumbnail { --size: 38px; --border-radius: 11px; border-radius: 11px; background: linear-gradient(135deg, #6a7dff, #a35bff); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; }
 ion-item[data-ui~=naglowek] ion-label h2 { font-weight: 700; }
 ion-item[data-ui~=wiersz] { --min-height: 48px; }
-ion-button[data-ui~=kwadrat] { --border-width: 1.5px; --border-style: solid; --border-color: var(--oest-ramka-mocna); --border-radius: 10px; --background: rgba(124, 132, 255, .18); --color: var(--ink); --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 36px; height: 36px; margin: 0 0 0 6px; }
+ion-button[data-ui~=kwadrat] { --padding-start: 6px; --padding-end: 6px; --box-shadow: 0 2px 6px rgba(0, 0, 0, .35); min-width: 44px; margin: 0 0 0 4px; }
 /* wiersz pytania (czesci/Pytanie.vue): przełącznik ✓ ✗ – w jednej ciemnej ramce jak na obrazku B */
 /* pytania na zmianę z jaśniejszym tłem (lista „w paski”) – pytania nie zlewają się w jedną listę (Grzegorz 04/12/2026) */
 div[data-pytanie]:nth-of-type(even) ion-item { --background: rgba(255, 255, 255, .06); }
+div[data-pytanie] ion-item:has(> ion-grid[data-ui~=pytanie-przyciski]) { --padding-start: 12px; --inner-padding-end: 12px; }
 /* zielona obwódka: są zdjęcia (aparat, Podgląd zdjęć) / jest notatka (Grzegorz 04/12/2026) */
 ion-button[data-ui~=kwadrat][data-dodane] { --border-color: var(--ion-color-success); }
-ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 3px; }
+ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 2px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 44px; height: 44px; margin: 0; }
 /* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;
    4 zakładki Reactive bez szerokich odstępów Ionic, żeby „ZAMKNIĘCIE” mieściło się w swojej ćwiartce. */

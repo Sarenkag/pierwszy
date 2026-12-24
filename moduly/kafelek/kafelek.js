@@ -8,7 +8,7 @@
     "html body .kf{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;" +
     "min-height:108px!important;padding:14px 10px!important;border-radius:18px!important;box-sizing:border-box;width:100%;min-width:0;color:var(--ink);font:inherit;cursor:pointer;" +
     "background:var(--panel)!important;border:1px solid var(--line)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}" +
-    "html body .kf .kf-ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--grad,linear-gradient(90deg,#5b7cff,#a35bff));" +
+    "html body .kf .kf-ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--grad);" +
     "box-shadow:0 6px 16px rgba(110,90,255,.35),inset 0 1px 0 rgba(255,255,255,.35);color:#fff;font-size:22px;line-height:1}" +
     "html body .kf .kf-ic svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;padding:0;background:none;box-sizing:border-box}" +
     "html body .kf b{display:block;font-family:var(--font-body)!important;font-size:15px!important;font-weight:650!important;line-height:1.2;text-transform:none!important;letter-spacing:0!important;overflow-wrap:anywhere}" +

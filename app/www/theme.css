@@ -2,8 +2,8 @@
    Ładowany jako ostatni: nadpisuje kolory i wygląd wszystkich modułów. */
 :root:root:root{
   --bg:#0a0e1f;--panel:rgba(255,255,255,.06);--panel-solid:#151a33;--field:rgba(255,255,255,.07);
-  --ink:#eef1ff;--muted:#9aa3cc;--line:rgba(255,255,255,.12);--steel:#b9c2f0;
-  --accent:#7c84ff;--accent-2:#a35bff;--accent-ink:#fff;--grad:linear-gradient(90deg,#5b7cff,#a35bff);
+  --ink:#eef1ff;--muted:#9aa3cc;--line:rgba(255,255,255,.35);--steel:#b9c2f0;
+  --accent:#7c84ff;--accent-2:#a35bff;--accent-ink:#fff;--grad:linear-gradient(90deg,#4a63e0,#8340e0);
   --ok:#3ddc84;--warn:#ffd23f;--bad:#ff4d5e;--good:#3ddc84;--acceptable:#ffd23f;--attention:#ff8a3d;--defect:#ff4d5e;--na:#8a93a3;
   --font-display:Inter,Roboto,"Segoe UI",system-ui,sans-serif;--font-body:Inter,Roboto,"Segoe UI",system-ui,sans-serif;
   color-scheme:dark;
@@ -63,7 +63,7 @@ input[type=text]:not(:where(.native-input)),input[type=email]:not(:where(.native
 .cd.td{box-shadow:0 0 0 2px #b9a8ff inset}.cd.on{box-shadow:0 0 14px rgba(124,132,255,.7);border-color:#fff}
 .callegend{display:flex;gap:14px;font-size:.8rem;color:var(--muted)}
 .callegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.callegend .sh::before{background:linear-gradient(135deg,#5b7cff,#a35bff)}.callegend .dn::before{background:#ff8a3d;border-radius:50%}
+.callegend .sh::before{background:var(--grad)}.callegend .dn::before{background:#ff8a3d;border-radius:50%}
 .callegend .dn.pl::before{background:transparent;border:1.5px dashed #ff8a3d;color:#ff8a3d}
 .prow.plan{opacity:.6}
 .calhint{display:block;width:100%;margin:8px 0 0;padding:10px 12px;border-radius:10px;border:1px dashed var(--line,#444);background:transparent;color:var(--muted);text-align:left;font:inherit;font-size:.85rem}

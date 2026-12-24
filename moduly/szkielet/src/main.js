@@ -105,11 +105,11 @@ const OESTOkna = {
   // okienko z własną treścią (komponent Vue): OESTOkna.okno({ tytul, komponent, wlasciwosci, ok, anuluj, niebezpieczne, bezPrzyciskow, wyglad, pelny, karta, ustepuje }) → Promise<{ ok, dane }>
   //   ustepuje: okienko chowa się, gdy nad nim otworzy się inne okienko (lista kroków), i wraca po jego zamknięciu
   // wyglad (opcjonalnie): nazwa wyglądu okienka w szkielet.css (data-oest-okno), np. wspólne moduły jako małe okienko na środku jak dawniej
-  //   pelny: podgląd na cały ekran bez paska tytułu (ciemne tło, treść na środku) – jak dawny podgląd zdjęcia; karta: karta na środku jak dawne okienko apki (szkielet.css, .oest-karta)
+  //   pelny: podgląd na cały ekran bez paska tytułu (ciemne tło, treść na środku) – jak dawny podgląd zdjęcia; karta (domyślna od ui13): karta na środku jak dawne okienko apki (szkielet.css, .oest-karta)
   async okno(o) {
     const { ustepuje, ...p } = o || {};
     const idTytulu = 'oest-okno-t' + (++nrOkna);
-    const m = await modalController.create({ component: Okno, componentProps: { ...p, T, idTytulu }, htmlAttributes: { 'aria-labelledby': idTytulu, ...(p.wyglad ? { 'data-oest-okno': p.wyglad } : {}) }, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : p.karta ? 'oest-karta' : undefined });
+    const m = await modalController.create({ component: Okno, componentProps: { ...p, T, idTytulu }, htmlAttributes: { 'aria-labelledby': idTytulu, ...(p.wyglad ? { 'data-oest-okno': p.wyglad } : {}) }, cssClass: p.wyglad ? undefined : p.pelny ? 'oest-karta oest-podglad' : 'oest-karta' });
     const zwolnij = OESTOkna.open(() => { m.dismiss(undefined, 'cancel'); }); // zmiana ekranu zamyka też to okienko (R4)
     const u = ustepuje ? { el: m, nad: 0 } : null;
     if (u) ustepujace.push(u); // dopiero po open(): okienko nie chowa samego siebie

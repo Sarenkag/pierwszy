@@ -40,5 +40,6 @@
   }
   // Tymczasowe wejście, dopóki nie ma identyfikatora Google (żeby dało się sprawdzić resztę apki)
   function pomin() { w.OESTKonto.set({ provider: "local", id: "", email: "", name: "", t: Date.now() }); cfg.wejdz(); }
-  w.OESTStart = { init: init, dane: dane, google: google, pomin: pomin, blad: blad };
+  function wyloguj() { var a = w.OESTKonto.get(); if (cfg.social && a && a.provider === "google") cfg.social.logout({ provider: "google" }).catch(function () {}); } // blad-ok: the local logout goes on without the SDK call
+  w.OESTStart = { init: init, dane: dane, google: google, pomin: pomin, blad: blad, wyloguj: wyloguj };
 })(window);

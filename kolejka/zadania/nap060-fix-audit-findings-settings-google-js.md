@@ -8,7 +8,6 @@ Needs nap059.
 
 ## Change / create
 - `app/www/settings-google.js`
-- `app/tests/nap060.test.cjs` (NEW, only when the fix is in a function node can load)
 
 ## What to do
 - Fix these findings from `docs/audyt/WERYFIKACJA.md` in `app/www/settings-google.js`. They were checked against the code: CONFIRMED means the problem is real; for PARTLY fix only the part the reason says is real.
@@ -16,7 +15,8 @@ Needs nap059.
 - First read the lines named and check the problem is still there: earlier tasks fixed some places (empty catch blocks now have a message or a `blad-ok` comment, a report without a PDF no longer stops the upload). A finding that is already fixed: change nothing for it and say so in the summary.
 - Make the smallest change that removes the problem. Follow the safety rules at the end of `kolejka/PROJECT-RULES.md`: state is saved only after the work succeeded, a failure is shown to the person in Polish and English the way this file already shows errors, a counter is never left old or NaN, every wait has a time limit, a module is read through a guard.
 - Do not change what the person sees when nothing goes wrong. Do not delete data, add a library, or touch any other file.
-- `app/tests/nap060.test.cjs`: write it only when the fixed code is a function that node can load with `require` (as the files in `app/tests` do); the test shows the old problem is gone. If the code runs only in the browser or on Android, do not create the test.
+- Only the first comment line changes, so there is no test for this task: do not create `app/tests/nap060.test.cjs`.
+- The earlier attempt was rolled back by shared rule 15 (no keys, passwords or tokens in added lines; the check flags `token`, `key`, `secret` or `password` followed by `:` or `=` and a quoted string). In the new comment do not write any of these words followed by `:` or `=`, and add no quoted strings. Suggested wording for line 1: `Explicit, on-demand Google operations. The sign-in session is kept in sessionStorage (oest.gsess) for this app session only; no timers, background scans or auto-send.`
 - At the end write one line per finding: fixed, already fixed, or not changed and why.
 
 ## Done when

@@ -56,7 +56,7 @@
   /* sync: czas ostatniej synchronizacji telefon ↔ tablet przez Dysk (moduly/synchronizacja), „dd/mm/rrrr gg:mm” albo „—” (Grzegorz 05/12/2026) */
   function kontoDane(){var a=w.OESTKonto.get()||{},Sy=w.OESTSynchronizacja,t=Sy?Sy.ostatnia():'';return {email:a.email||L('Podgląd lokalny','Local preview'),sync:t?w.OESTNarzedzia.dmmrrrrhmm(t):'—'};}
   function kontoRozlacz(){google.disconnect();return {tekst:L('Rozłączono sesje aplikacji. Uprawnienia konta odwołasz w ustawieniach Google.','App sessions disconnected. Revoke account permissions in Google settings.'),blad:false};}
-  function kontoWyloguj(){if(!canLeave())return;google.disconnect();var b=document.getElementById('logoutBtn');if(b)b.click();}
+  function kontoWyloguj(){if(!canLeave())return;google.disconnect();if(w.OESTStart&&w.OESTStart.wyloguj)w.OESTStart.wyloguj();if(w.OESTKonto)w.OESTKonto.clear();if(w.OESTEkrany)w.OESTEkrany.go('start');}
   /* Google Drive i kopia (moduly/szkielet/src/ekrany/Dysk.vue): dane i akcje; ekran Vue tylko je pokazuje. */
   function dyskDane(){var s=state();return {folderId:s.drive.folderId||'',folderName:s.drive.folderName||''};}
   function dyskFoldery(){return akcja(async function(){var folders=await google.folders();return {foldery:folders.map(function(f){return {id:f.id,name:f.name};}),tekst:folders.length?'':L('Brak dostępnych folderów. Możesz utworzyć nowy folder aplikacji.','No accessible folders. You can create a new app folder.'),blad:false};});}

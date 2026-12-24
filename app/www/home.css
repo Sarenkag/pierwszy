@@ -6,7 +6,7 @@
 .wrap:has(>#v-home:not([hidden])),.wrap:has(>#v-start:not([hidden])){padding-top:max(14px,var(--oest-gora))}
 #v-home{flex:1;min-height:0}
 .hm-head{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
-.hm-logo{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:.8rem;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#5b7cff,#a35bff);box-shadow:0 6px 18px rgba(120,90,255,.45)}
+.hm-logo{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:.8rem;letter-spacing:.05em;color:#fff;background:var(--grad);box-shadow:0 6px 18px rgba(120,90,255,.45)}
 .hm-name{flex:1;min-width:0}
 .hm-name>b{display:block;font-size:.95rem;letter-spacing:.06em;white-space:nowrap}
 .hm-name>span{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);white-space:nowrap}

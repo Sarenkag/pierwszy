@@ -118,15 +118,25 @@
     /* zdjęcia przed zebrane przed oknem i przed zapisem „zakładam”: brak zdjęcia = błąd, karta zostaje bez zmian (przegląd Codex #166) */
     const files = x.photos ? await x.photos('before') : [];
     if (!w.OESTNarzedzia?.esc) return x.message(L('Moduł narzędzi apki jest niedostępny – nie mogę pokazać okna Vantify.', 'The app tools module is unavailable – I cannot show the Vantify window.'));
-    const node = document.createElement('div');
     /* zdjęcia przed idą razem z opisem (Grzegorz 20/11/2026: „przy zakładaniu zdjęcie i opis, Job Sheet po wykonaniu”) */
     const nBefore = files.length;
-    node.innerHTML = '<label class="field"><span>Summary</span><input class="rx-vt-sum" maxlength="250" value="' + esc(sum) + '"></label><label class="field"><span>Description</span><textarea class="rx-vt-desc rx-info-t" rows="6">' + esc(desc) + '</textarea></label>' + (pick ? '<label class="field"><span>' + esc(L('Priorytet', 'Priority')) + '</span><select class="rx-vt-prio">' + pr.list.map(p => '<option value="' + esc(p.href) + '"' + (p.href === pick ? ' selected' : '') + '>' + esc(p.name + (p.label ? ' – ' + p.label : p.days ? ' – ' + p.days + L(' dni', ' days') : '')) + '</option>').join('') + '</select></label>' : '') + (pickG ? '<label class="field"><span>Job Group</span><select class="rx-vt-group">' + jg.list.map(g => '<option value="' + esc(g.href) + '"' + (g.href === pickG ? ' selected' : '') + '>' + esc(g.parent ? g.parent + ' › ' + g.name : g.name) + '</option>').join('') + '</select></label>' : '') + '<p class="rx-sub rx-vt-photos">' + esc(nBefore ? L('Zdjęcia przed: ', 'Before photos: ') + nBefore : L('Brak zdjęć', 'No photos')) + '</p>';
+    /* formularz zakładania jako wspólna część Vue (czesci/FormularzVantify.vue) w oknie ze szkieletu (OESTCzesci.okno, jak inspekcje/kartka.js):
+       wartości trzyma kontroler, część je pokazuje i odsyła akcją, a po zamknięciu czytam je ze stanu */
+    const stan = {
+      summary: sum, description: desc, etSummary: 'Summary', etDescription: 'Description',
+      priorytety: pick ? pr.list.map(p => ({ wartosc: p.href, tekst: p.name + (p.label ? ' – ' + p.label : p.days ? ' – ' + p.days + L(' dni', ' days') : '') })) : [],
+      priorytet: pick, etPriorytet: L('Priorytet', 'Priority'),
+      grupy: pickG ? jg.list.map(g => ({ wartosc: g.href, tekst: g.parent ? g.parent + ' › ' + g.name : g.name })) : [],
+      grupa: pickG, etGrupa: 'Job Group',
+      zdjecia: nBefore ? L('Zdjęcia przed: ', 'Before photos: ') + nBefore : L('Brak zdjęć', 'No photos')
+    };
+    const sl = w.OESTCzesci.sluchacze(() => stan), ctrl = { dane: () => stan, na: sl.na, akcja: (a, k, v) => { if (a !== 'ustaw') return; stan[k] = String(v == null ? '' : v); sl.emit(); } };
     x.message('');
-    if (!await ask({ title: 'Open Vantify', node, ok: L('Załóż zlecenie', 'Create the job'), cancel: L('Wróć', 'Back') })) return;
-    const summary = node.querySelector('.rx-vt-sum').value.trim(), description = node.querySelector('.rx-vt-desc').value.trim();
-    const prioEl = node.querySelector('.rx-vt-prio'), priority = prioEl ? prioEl.value : '', prioName = prioEl ? prioEl.selectedOptions[0]?.textContent || '' : '';
-    const grEl = node.querySelector('.rx-vt-group'), jobgroup = grEl ? grEl.value : '', groupName = grEl ? grEl.selectedOptions[0]?.textContent || '' : '';
+    const formularz = await w.OESTCzesci.okno('FormularzVantify', ctrl, { wyglad: '', tytul: 'Open Vantify', ok: L('Załóż zlecenie', 'Create the job'), anuluj: L('Wróć', 'Back') });
+    if (!formularz || !formularz.ok) return;
+    const summary = stan.summary.trim(), description = stan.description.trim();
+    const priority = stan.priorytet, prioName = (stan.priorytety.find(p => p.wartosc === priority) || {}).tekst || '';
+    const jobgroup = stan.grupa, groupName = (stan.grupy.find(g => g.wartosc === jobgroup) || {}).tekst || '';
     if (!summary || !description) return x.message(L('Summary i Description nie mogą być puste.', 'Summary and Description cannot be empty.'));
     if (!W.create) {
       await ask({ title: 'Open Vantify', text: L('Pierwszy raz: załóż zlecenie w oknie Vantify, jak zwykle. Summary i Description są gotowe do skopiowania (przyciski u góry), zdjęcie przed dodaj przy Upload. Apka zapamięta ustawienia i numer zlecenia, a następne założy sama.', 'First time: create the job in the Vantify window as usual. Summary and Description are ready to copy (buttons at the top); add the before photo at Upload. The app remembers the settings and the job number and creates the next ones by itself.'), alert: true });

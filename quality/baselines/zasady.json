@@ -70,8 +70,8 @@
     {
       "id": "JM|naglowek|index.html",
       "rule": "JM",
-      "detail": "index.html: własny nagłówek ekranu (class=\"top\") poza modułem nagłówka – 5× poza właścicielem (moduly/naglowek/naglowek.js).",
-      "maks": 3,
+      "detail": "index.html: własny nagłówek ekranu (class=\"top\") poza modułem nagłówka – 2× poza właścicielem (moduly/naglowek/naglowek.js).",
+      "maks": 2,
       "punkt": "D11",
       "usuwa": "C1",
       "reason": "Zastany stan main przy wprowadzeniu zasad (P0-1, 19/11/2026). Usuwa go PR z kolumny „usuwa” (plan naprawy architektury)."
@@ -142,8 +142,8 @@
     {
       "id": "ZNACZNIK|brak|index.html",
       "rule": "ZNACZNIK",
-      "detail": "index.html: 26 klikalnych elementów bez dokładnie jednego znacznika data-nav/data-okno/data-akcja.",
-      "maks": 2,
+      "detail": "index.html: 1 klikalnych elementów bez dokładnie jednego znacznika data-nav/data-okno/data-akcja.",
+      "maks": 1,
       "punkt": "R26/D12",
       "usuwa": "N1–N3",
       "reason": "Zastany stan main przy wprowadzeniu zasad (P0-1, 19/11/2026). Usuwa go PR z kolumny „usuwa” (plan naprawy architektury)."
@@ -153,15 +153,6 @@
       "rule": "ZNACZNIK",
       "detail": "keys.js: 5 klikalnych elementów bez dokładnie jednego znacznika data-nav/data-okno/data-akcja.",
       "maks": 5,
-      "punkt": "R26/D12",
-      "usuwa": "N1–N3",
-      "reason": "Zastany stan main przy wprowadzeniu zasad (P0-1, 19/11/2026). Usuwa go PR z kolumny „usuwa” (plan naprawy architektury)."
-    },
-    {
-      "id": "ZNACZNIK|brak|moduly/przycisk/przycisk.js",
-      "rule": "ZNACZNIK",
-      "detail": "moduly/przycisk/przycisk.js: 2 klikalnych elementów bez dokładnie jednego znacznika data-nav/data-okno/data-akcja.",
-      "maks": 2,
       "punkt": "R26/D12",
       "usuwa": "N1–N3",
       "reason": "Zastany stan main przy wprowadzeniu zasad (P0-1, 19/11/2026). Usuwa go PR z kolumny „usuwa” (plan naprawy architektury)."

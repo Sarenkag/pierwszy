@@ -125,8 +125,7 @@
     var n = needsNow(); if (!n || !window.OESTPrzycisk) return;
     var sp = sendParts(), to = recipientsFor({ sp: 1, sm: 1, se: 1, sg: 1 });
     function cb(k, label, dis, note) { return { klucz: k, tekst: label, blokada: !!dis, wybrane: !!(n[k] && !dis), uwaga: note }; }
-    var box = document.createElement("ion-list");
-    widokInspekcji(box, "wysylka", { sekcje: [
+    var sekcje = [
       { tytul: window.OESTT("Co wysłać", "What to send"), pola: [cb("f", window.OESTT("Zdjęcia formularza (całość, strona po stronie)", "Form photos (whole form, page by page)")), cur.type.flush && cur.type.flush.tydzien ? { klucz: "q", tekst: sp.qLabel, blokada: true, wybrane: true } : cb("q", sp.qLabel, !sp.q), /* lista tygodnia zawsze w raporcie (P.needs) */ cb("p", window.OESTT("Zdjęcia z inspekcji (ogólne)", "Inspection photos (general)")), cb("t", window.OESTT("Zdjęcia do pytań (z nazwą punktu)", "Question photos (with the point name)"), !sp.t)] },
       { tytul: window.OESTT("Jak", "How"), pola: [
         { radio: true, wartosc: "1", wybrane: !!n.one, tekst: window.OESTT("Scalone w jeden dokument", "Merged into one document") },
@@ -134,15 +133,21 @@
       ] },
       { tytul: window.OESTT("Format", "Format"), pola: [cb("xp", "PDF"), cb("xw", "Word", false, window.OESTT("(tylko raport; zdjęcia zawsze w PDF)", "(report only; photos always PDF)"))] },
       { tytul: window.OESTT("Do kogo", "To"), pola: [cb("sp", window.OESTT("Mój prywatny e-mail", "My private email"), !to.priv, to.priv || window.OESTT("brak adresu w Mój profil", "no address in My Profile")), cb("sm", window.OESTT("Mój firmowy e-mail", "My work email"), !to.me, to.me || window.OESTT("brak adresu w Mój profil", "no address in My Profile")), cb("se", window.OESTT("Inżynier", "Engineer"), !to.eng, to.eng || window.OESTT("ustaw w Ustawienia → Wysyłka", "set in Settings → Mail")), cb("sg", window.OESTT("Manager", "Manager"), !to.man, to.man || window.OESTT("ustaw w Ustawienia → Wysyłka", "set in Settings → Mail"))] }
-    ] });
-    OESTPrzycisk.ask({ title: window.OESTT("Ustawienia wysyłki", "Sending settings"), node: box, ok: window.OESTT("Zapisz jako domyślne", "Save as default"), cancel: window.OESTT("Zamknij", "Close") }).then(function (save) {
-      if (!save || !cur.ppm || !PPM.setNeeds) return;
-      var patch = {}; box.querySelectorAll("ion-checkbox[data-sn]:not([disabled])").forEach(function (el) { patch[el.getAttribute("data-sn")] = el.checked; });
-      var r = box.querySelector('ion-radio-group'); patch.one = !r || String(r.value) === "1"; // jedyna grupa w oknie: „Jak” (Wysylka.vue)
+    ];
+    var wybor = {}; // okno odmontuje część po zamknięciu: stuknięcia w tick boxy i „Jak” dochodzą tu kontrolerem (jak w kartka.js)
+    var ctrl = { dane: function () { return { sekcje: sekcje }; }, na: null, akcja: function (a, k, v) {
+      if (a === "pole") wybor[k] = !!v; else if (a === "jak") wybor.one = String(k) === "1"; // „jak”: wartość radia przychodzi jako k (Wysylka.vue: akcja('jak', e.detail.value))
+    } };
+    ctrl.na = window.OESTCzesci.sluchacze(ctrl.dane).na;
+    window.OESTCzesci.okno("inspekcja/wysylka", ctrl, { wyglad: "", karta: true, tytul: window.OESTT("Ustawienia wysyłki", "Sending settings"), ok: window.OESTT("Zapisz jako domyślne", "Save as default"), anuluj: window.OESTT("Zamknij", "Close") }).then(function (r) {
+      if (!r || !r.ok || !cur.ppm || !PPM.setNeeds) return;
+      var patch = {};
+      sekcje.forEach(function (s) { s.pola.forEach(function (p) { if (!p.radio && !p.blokada) patch[p.klucz] = p.wybrane; }); }); // start: pole niezablokowane ze swoją wartością z n
+      Object.assign(patch, wybor); patch.one = "one" in wybor ? wybor.one : !!n.one; // „Jak”: stuknięte w oknie, albo jak było
       var qWas = !!n.q; PPM.setNeeds(cur.ppm, patch);
       if (patch.q != null && patch.q !== qWas && !cur.type.flush) formMode();
       applyNeeds(patch.q && !qWas); ppmTrack(false); try { suggestOverall(); } catch (e) {} /* blad-ok: the suggestion is best-effort, the form still updates */ updateFormHint(); scheduleDraft();
-    }).catch(function (e) { OESTPrzycisk.alert(window.OESTT("Nie udało się zapisać ustawień wysyłki (", "Could not save the sending settings (") + (window.OESTBledy ? OESTBledy.text(e) : (e && e.message) ? e.message : String(e)) + window.OESTT("). Nic nie zmieniono — otwórz ⚙ i spróbuj jeszcze raz.", "). Nothing was changed — open ⚙ and try again.")); }).finally(function () { if (box.__oestCzesc) box.__oestCzesc.unmount(); });
+    }).catch(function (e) { OESTPrzycisk.alert(window.OESTT("Nie udało się zapisać ustawień wysyłki (", "Could not save the sending settings (") + (window.OESTBledy ? OESTBledy.text(e) : (e && e.message) ? e.message : String(e)) + window.OESTT("). Nic nie zmieniono — otwórz ⚙ i spróbuj jeszcze raz.", "). Nothing was changed — open ⚙ and try again.")); });
   });
   // dodane zdjęcie = chcę je w raporcie: odznaczona kategoria zaznacza się sama (Grzegorz 04/11 11:28)
   function needOn(k) { var n = needsNow(); if (n && !n[k] && cur.ppm && PPM.setNeeds) { var p = {}; p[k] = true; PPM.setNeeds(cur.ppm, p); applyNeeds(); } }

@@ -36,7 +36,7 @@
         </ion-label>
       </ion-item>
       <ion-item lines="none">
-        <ion-button fill="clear" size="small" @click="kopiuj">{{ T('Kopiuj', 'Copy') }}</ion-button>
+        <ion-button fill="clear" @click="kopiuj">{{ T('Kopiuj', 'Copy') }}</ion-button>
       </ion-item>
     </ion-card>
   </div>

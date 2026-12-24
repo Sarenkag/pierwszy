@@ -16,8 +16,8 @@
         </ion-label>
       </ion-item>
       <ion-item v-if="m.kto !== 'ja'" lines="none">
-        <ion-button fill="clear" size="small" @click="kopiuj(m.tekst)">{{ T('Kopiuj', 'Copy') }}</ion-button>
-        <ion-button fill="clear" size="small" @click="udostepnij(m.tekst)">{{ T('Udostępnij', 'Share') }}</ion-button>
+        <ion-button fill="clear" @click="kopiuj(m.tekst)">{{ T('Kopiuj', 'Copy') }}</ion-button>
+        <ion-button fill="clear" @click="udostepnij(m.tekst)">{{ T('Udostępnij', 'Share') }}</ion-button>
       </ion-item>
     </ion-card>
     <ion-item v-if="pisze" lines="none">
