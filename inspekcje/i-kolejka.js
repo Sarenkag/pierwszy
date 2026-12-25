@@ -270,8 +270,8 @@
 
   // „shared” = przekazany do Gmaila przez Udostępnij, wysłania nikt nie potwierdził (audyt 19/11, P0): nie wychodzi drugi raz sam,
   // pliki zostają, PPM nie jest „wysłane” – dopiero „Potwierdzam, wysłane” (jak Reactive i Handover)
-  function pending() { return queue.filter(function (q) { return q.status !== "sent" && q.status !== "shared"; }); }
-  function unconfirmed() { return queue.filter(function (q) { return q.status === "shared"; }); }
+  function pending() { return queue.filter(function (q) { return q.status !== "sent" && q.status !== "shared" && (!window.OESTSender || !OESTSender.mine || OESTSender.mine(q)); }); }
+  function unconfirmed() { return queue.filter(function (q) { return q.status === "shared" && (!window.OESTSender || !OESTSender.mine || OESTSender.mine(q)); }); }
   function renderNet() {
     var n = pending().length, off = !online();
     $("netTxt").color = off ? "danger" : "primary";
