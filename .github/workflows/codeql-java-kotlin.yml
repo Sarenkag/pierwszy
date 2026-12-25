@@ -2,7 +2,7 @@
 # JavaScript, Python i workflowy skanuje gotowe ustawienie GitHuba (default setup). Javę z Kotlinem ono pomija, bo Kotlina
 # trzeba skompilować, a projekt Gradle nie leży w głównym katalogu. Tu jest sama kompilacja: bez APK, bez podpisu, bez sekretów.
 # Przy włączonym default setup GitHub nie przyjmuje wyników z osobnego workflow (upload: never), więc uwagi są w podsumowaniu
-# przebiegu i przebieg jest wtedy czerwony. Nie jest to wymagany status, więc niczego nie blokuje.
+# przebiegu, a uwaga w naszym kodzie daje czerwony wynik. Nie jest to wymagany status, więc niczego nie blokuje.
 name: CodeQL Java i Kotlin
 
 on:
@@ -75,8 +75,11 @@ jobs:
               f.write(f"## CodeQL Java i Kotlin: uwag {len(uwagi)}\n\n")
               for plik, linia, regula, tekst in uwagi:
                   f.write(f"- {plik}:{linia} ({regula}): {tekst}\n")
-          for plik, linia, regula, tekst in uwagi:
-              print(f"::error file={plik},line={linia},title={regula}::{tekst}")
-          print(f"Uwag: {len(uwagi)}")
-          sys.exit(1 if uwagi else 0)
+          # Kod bibliotek (node_modules) poprawiają ich autorzy: widać go jako ostrzeżenie, czerwony wynik daje tylko nasz kod.
+          nasze = [u for u in uwagi if "node_modules/" not in u[0]]
+          for u in uwagi:
+              plik, linia, regula, tekst = u
+              print(f"::{'error' if u in nasze else 'warning'} file={plik},line={linia},title={regula}::{tekst}")
+          print(f"Uwag: {len(uwagi)}, w naszym kodzie: {len(nasze)}")
+          sys.exit(1 if nasze else 0)
           PY
