@@ -1,0 +1,17 @@
+# Pełny Quality Gate (z testami przeglądarkowymi G2) po każdym wysłaniu gałęzi kolejki Qwena, nie dopiero przy PR
+# (Grzegorz 25/12/2026, „Tak, włącz”). Przy PR 298 błędy z 20 zadań wyszły dopiero przy scalaniu.
+# Osobny plik, bo push w quality-gate.yml pomija zmiany w app/**, inspekcje/** i moduly/** (na main sprawdza je android.yml),
+# a zadania kolejki zmieniają głównie te ścieżki.
+# Plik musi być na gałęzi kolejki: GitHub czyta workflow z wysłanego commita. Nic nie wydaje i niczego nie blokuje.
+name: Testy po zadaniu
+
+on:
+  push:
+    branches: [claude/project-thread-ahbfgc]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    uses: ./.github/workflows/quality-gate.yml

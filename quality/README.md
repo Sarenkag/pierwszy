@@ -40,6 +40,8 @@ node --test quality/tests/*.test.cjs
 
 ## Wydanie APK (wariant A, 07/11/2026)
 
+`testy-po-zadaniu.yml` na push gałęzi kolejki (`claude/project-thread-ahbfgc`): cały Quality Gate (`workflow_call`) po każdym zadaniu, bez wydania.
+
 `android.yml` na push do `main`: job `gate` wywołuje cały Quality Gate (`workflow_call`) na tym samym SHA, job `apk` buduje jak dotąd,
 a job `release` (jedyny z `contents: write`) publikuje APK w Releases tylko gdy `gate` = success i SHA APK = SHA bramki. W PR APK powstaje jako artefakt, bez wydania.
 
