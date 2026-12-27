@@ -100,7 +100,7 @@ const SPRAWDZENIE = /\b(?:assert(?:\.[a-zA-Z]+)?|expect|check|zasadaFail|fail|ok
 // sam kod wykonywalny (bez komentarzy, treści napisów i RegExp) – jeden moduł: quality/kod.cjs
 const { kodWykonywalny: bezKomentarzy } = require('./kod.cjs');
 const sprawdzenia = t => (bezKomentarzy(t).match(SPRAWDZENIE) || []).length;
-const linieSprawdzen = t => bezKomentarzy(t).split('\n').flatMap(l => Array((l.match(SPRAWDZENIE) || []).length).fill(l.trim()));
+const linieSprawdzen = t => t.split('\n').flatMap(l => Array((bezKomentarzy(l).match(SPRAWDZENIE) || []).length).fill(l.trim()));
 const dodane = changes.filter(c => c[0] === 'A' && /^(app|quality)\/tests\/.+\.c?js$/.test(c[1])).map(c => c[1]);
 for (const [st, a, b] of changes) {
   const now = b || a;

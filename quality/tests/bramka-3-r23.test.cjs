@@ -37,7 +37,8 @@ test('Ratchet R23 przy podziale pliku testu: każde sprawdzenie ze starego pliku
     ["assert.equal(a, 1);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\nassert.ok(e);\n" }, 1],
     ["assert.equal(a, 1);\n", { [T + 'b.test.cjs']: "assert.match(b, /x/);\nassert.ok(e);\n", [T + 'c.test.cjs']: "if (!c) throw Error('c');\n" }, 1],
     ["assert.equal(a, 2);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\n" }, 1],
-    ["assert.equal(a, 1);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\nassert.ok(e);\n" }, 1]
+    ["assert.equal(a, 1);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\nassert.ok(e);\n" }, 1],
+    ["assert.equal(a, 1);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('d');\nassert.ok(d);\n" }, 1]
   ]) {
     const { d, g } = repo(M, []); write(d, { [T + 'a.test.cjs']: stary }); g('add', '-A'); g('commit', '-qm', 'base2'); g('branch', '-f', 'main', 'HEAD');
     write(d, { [T + 'a.test.cjs']: teraz, ...nowe }); g('add', '-A'); g('commit', '-qm', 'pr');
