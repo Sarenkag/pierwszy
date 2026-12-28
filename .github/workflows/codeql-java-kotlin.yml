@@ -1,0 +1,85 @@
+# CodeQL dla części w Javie i Kotlinie (app/android). Grzegorz 25/12/2026: dokończyć darmowe skanery GitHuba.
+# JavaScript, Python i workflowy skanuje gotowe ustawienie GitHuba (default setup). Javę z Kotlinem ono pomija, bo Kotlina
+# trzeba skompilować, a projekt Gradle nie leży w głównym katalogu. Tu jest sama kompilacja: bez APK, bez podpisu, bez sekretów.
+# Przy włączonym default setup GitHub nie przyjmuje wyników z osobnego workflow (upload: never), więc uwagi są w podsumowaniu
+# przebiegu, a uwaga w naszym kodzie daje czerwony wynik. Nie jest to wymagany status, więc niczego nie blokuje.
+name: CodeQL Java i Kotlin
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/android/**", "app/package-lock.json", ".github/workflows/codeql-java-kotlin.yml"]
+  pull_request:
+    paths: ["app/android/**", "app/package-lock.json", ".github/workflows/codeql-java-kotlin.yml"]
+  schedule:
+    - cron: "23 4 * * 1" # raz w tygodniu: nowe reguły CodeQL dla niezmienionego kodu
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-java-kotlin-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analiza:
+    name: CodeQL – Java i Kotlin
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK 36 (jak w android.yml)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Strona apki i wtyczki Capacitora
+        working-directory: app
+        run: |
+          npm ci
+          npm run sync
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+      - name: Kompilacja (bez APK)
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --no-build-cache :app:compileDebugKotlin :app:compileDebugJavaWithJavac
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: ${{ runner.temp }}/codeql
+      - name: Wynik (każda uwaga = czerwony)
+        run: |
+          python3 - "$RUNNER_TEMP/codeql" <<'PY'
+          import glob, json, os, sys
+          pliki = glob.glob(sys.argv[1] + "/**/*.sarif", recursive=True)
+          if not pliki:
+              sys.exit("Brak pliku z wynikami CodeQL.")
+          uwagi = []
+          for p in pliki:
+              for run in json.load(open(p, encoding="utf-8"))["runs"]:
+                  for r in run.get("results", []):
+                      m = r["locations"][0]["physicalLocation"]
+                      uwagi.append((m["artifactLocation"]["uri"], m.get("region", {}).get("startLine", 1), r["ruleId"], " ".join(r["message"]["text"].split())))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(f"## CodeQL Java i Kotlin: uwag {len(uwagi)}\n\n")
+              for plik, linia, regula, tekst in uwagi:
+                  f.write(f"- {plik}:{linia} ({regula}): {tekst}\n")
+          # Kod bibliotek (node_modules) poprawiają ich autorzy: widać go jako ostrzeżenie, czerwony wynik daje tylko nasz kod.
+          nasze = [u for u in uwagi if "node_modules/" not in u[0]]
+          for u in uwagi:
+              plik, linia, regula, tekst = u
+              print(f"::{'error' if u in nasze else 'warning'} file={plik},line={linia},title={regula}::{tekst}")
+          print(f"Uwag: {len(uwagi)}, w naszym kodzie: {len(nasze)}")
+          sys.exit(1 if nasze else 0)
+          PY
