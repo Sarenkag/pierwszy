@@ -144,24 +144,25 @@
   var pending = null, pendingErr = null, capture = null, started = null; // started: miejsce i kontekst z chwili rozpoczęcia nagrania
   // nagranie → nowa notatka; tekst powstaje w tle (kolejka: jedno rozpoznawanie naraz)
   function addAudio(scope, ctx, media) {
+    var t0 = Date.now(); // pomiar czasu dyktowania, brakujące kroki (Grzegorz 28/12/2026)
     var id = 'n' + crypto.randomUUID(), aid = id + '-a1';
     var n = { id: id, scope: scope, at: Date.now(), seq: ++seq, ctx: ctx || '', ms: media.ms || 0, audio: [aid], pl: '', en: '', st: 'busy', err: '' };
     return audioPut(aid, media.blob).then(function () { return put(n); }).then(function () {
       running[id] = 1;
-      queue(function () { return transcribe(n, media.blob); }).catch(function () {}).then(function () { delete running[id]; }); // blad-ok: keeps the queue alive, the note result is recorded inside
+      queue(function () { return transcribe(n, media.blob, t0); }).catch(function () {}).then(function () { delete running[id]; }); // blad-ok: keeps the queue alive, the note result is recorded inside
       return n;
     });
   }
   // rozpoznawanie rusza dopiero, gdy nagrywanie całkiem się zamknęło (OESTVoice nie zamienia w trakcie nagrania)
   function idle(v) { return new Promise(function (r) { (function t() { if (!v || !v.busy) r(); else setTimeout(t, 50); })(); }); }
-  function transcribe(n, blob) {
+  function transcribe(n, blob, t0) {
     var v = vc();
     var p = native() && v ? idle(v).then(function () { return v.transcribe(blob); }).then(function (r) { return fix(r && r.text, 'pl'); }) : Promise.reject(Error(w.OESTT('Zamiana nagrania na tekst działa w apce na telefonie. Możesz wpisać tekst w „Popraw”.', 'Turning a recording into text works in the phone app. You can type the text in “Edit”.')));
     return p.then(function (pl) {
       n.pl = pl; n.err = pl ? '' : w.OESTT('Nie rozpoznano słów. Odsłuchaj nagranie i wpisz tekst w „Popraw”.', 'No words recognised. Listen to the recording and type the text in “Edit”.');
       return english(pl, n.ctx, 'glos'); // tekst z nagrania: agent „Notatka głosowa” (30/11/2026)
     }).then(function (en) { n.en = en || ''; }, function (e) { n.err = e && e.message || String(e); })
-      .then(function () { n.st = ''; return keep(n); });
+      .then(function () { n.st = ''; return keep(n).then(function (x) { if (t0) console.info('OEST-czas notatki ms=' + (Date.now() - t0)); return x; }); }); // pomiar czasu dyktowania, brakujące kroki (Grzegorz 28/12/2026)
   }
   // wynik zamiany zapisujemy tylko, gdy notatka nadal istnieje (usunięta albo „Wyczyść inspekcję” w trakcie – nie wraca)
   // miejsce (scope) bierzemy z zapisanego rekordu: notatka przeniesiona w trakcie do archiwum terminu zostaje w archiwum

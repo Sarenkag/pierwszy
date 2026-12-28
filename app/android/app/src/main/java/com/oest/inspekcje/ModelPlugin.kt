@@ -58,6 +58,7 @@ class ModelPlugin : Plugin() {
 
     @PluginMethod fun status(call: PluginCall) {
         try {
+            val t0 = android.os.SystemClock.elapsedRealtime()
             val name = safeName(call.getString("name", "")!!)
             val isShared = Modele.ok(name)
             val file = fileFor(name)
@@ -89,6 +90,8 @@ class ModelPlugin : Plugin() {
                     } else prefs().edit().remove("dl:$name").apply()
                 }
             }
+            val ms = android.os.SystemClock.elapsedRealtime() - t0
+            android.util.Log.i("OEST-czas", "model status ms=$ms") // pomiar czasu dyktowania, brakujące kroki (Grzegorz 28/12/2026)
             call.resolve(out)
         } catch (e: Throwable) { call.reject("MODEL_STATUS: " + e.message) }
     }
@@ -166,13 +169,17 @@ class ModelPlugin : Plugin() {
                 val image = image64?.let { jpeg(Base64.decode(it, Base64.DEFAULT)) }
                 // pomiar czasu dyktowania Gemma: samo sendMessage (Grzegorz 17/12/2026)
                 var ms = 0L
+                var convMs = 0L
+                val convStart = android.os.SystemClock.elapsedRealtime()
                 val text = eng.createConversation(cfg).use { conv ->
                     val start = android.os.SystemClock.elapsedRealtime()
+                    convMs = start - convStart
                     val t = withDeadline { if (image != null) conv.sendMessage(Contents.of(Content.ImageBytes(image), Content.Text(prompt))) else conv.sendMessage(prompt) }.toString()
                     ms = android.os.SystemClock.elapsedRealtime() - start
                     t
                 }
                 android.util.Log.i("OEST-czas", "gemma generate ms=$ms znaki=${text.trim().length}")
+                android.util.Log.i("OEST-czas", "gemma conversation ms=$convMs") // pomiar czasu dyktowania, brakujące kroki (Grzegorz 28/12/2026)
                 val out = JSObject(); out.put("text", text.trim()); out.put("ms", ms); call.resolve(out)
             } catch (e: Throwable) {
                 call.reject("MODEL_FAILED: " + (e.message ?: e.javaClass.simpleName))
