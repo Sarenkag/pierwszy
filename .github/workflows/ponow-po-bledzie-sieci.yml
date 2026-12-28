@@ -6,7 +6,7 @@ name: Ponów po błędzie sieci GitHuba
 
 on:
   workflow_run:
-    workflows: ["Quality Gate", "Testy po zadaniu", "Android APK", "PDF z Worda – emulator"]
+    workflows: ["Quality Gate", "Testy po zadaniu", "CodeQL Java i Kotlin", "Android APK", "PDF z Worda – emulator"]
     types: [completed]
 
 permissions:
