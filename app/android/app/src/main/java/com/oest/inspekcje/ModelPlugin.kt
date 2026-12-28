@@ -251,6 +251,17 @@ class ModelPlugin : Plugin() {
     private fun load(file: File): Engine {
         engine?.let { if (engineFile == file.path) return it }
         closeEngine()
+        // Gemma na GPU, przy błędzie CPU jak dotąd (Grzegorz 28/12/2026)
+        val g = Engine(EngineConfig(modelPath = file.path, backend = Backend.GPU(), visionBackend = Backend.GPU(), cacheDir = context.cacheDir.path))
+        try {
+            withDeadline { g.initialize() }
+            engine = g; engineFile = file.path
+            android.util.Log.i("OEST-czas", "gemma backend=GPU")
+            return g
+        } catch (t: Throwable) {
+            try { g.close() } catch (_: Throwable) {}
+            android.util.Log.w("OEST-czas", "GPU off: ${t.message}")
+        }
         // visionBackend: Gemma 4 E2B/E4B widzi zdjęcia (opis zdjęcia, Grzegorz 28/11/2026)
         // MTP: speculativeDecodingConfig ON; telefon/model bez MTP – silnik zamykamy i ładujemy jak dotąd (Grzegorz 17/12/2026)
         val e = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path, speculativeDecodingConfig = SpeculativeDecodingConfig(SpeculativeDecodingMode.ON)))
@@ -262,9 +273,11 @@ class ModelPlugin : Plugin() {
             val fallback = Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = context.cacheDir.path))
             withDeadline { fallback.initialize() }
             engine = fallback; engineFile = file.path
+            android.util.Log.i("OEST-czas", "gemma backend=CPU") // CPU jak dotąd (Grzegorz 28/12/2026)
             return fallback
         }
         engine = e; engineFile = file.path
+        android.util.Log.i("OEST-czas", "gemma backend=CPU") // CPU jak dotąd (Grzegorz 28/12/2026)
         return e
     }
 
