@@ -61,6 +61,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # pamięć Gradle między buildami, testy bez zmian (Grzegorz 28/12/2026)
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Android SDK 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
