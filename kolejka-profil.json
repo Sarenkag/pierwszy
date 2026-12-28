@@ -17,7 +17,7 @@
   ".github"
  ],
  "check_command": "npm --prefix app test && npm --prefix app run copy-web && node quality/check-architecture.cjs",
- "model_minutes": 120,
+ "model_minutes": 30,
  "check_minutes": 20,
  "rules_file": "kolejka/PROJECT-RULES.md",
  "rule_files": ["kolejka/straz.py", "quality/check-architecture.cjs", "quality/zasady.cjs", "quality/kod.cjs", "quality/strona-inspekcji.cjs", "quality/jedno-miejsce.json", "app/scripts/check-lang.js", "app/package.json"],

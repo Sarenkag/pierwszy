@@ -18,7 +18,8 @@ function zaladuj(){
   return {S:w.OESTVantifyImport,ANCHOR,ADRESY};
 }
 
-test('udostepnij bez pluginu: pobieranie w przeglądarce działa jak dotąd (kotwica z nazwą pliku, klik)',()=>{
+test('udostepnij bez pluginu: pobieranie w przeglądarce działa jak dotąd (kotwica z nazwą pliku, klik)',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});/* zegar zwolnienia adresu (10 s) nie trzyma procesu po teście */
   const {S,ANCHOR,ADRESY}=zaladuj();
   S.udostepnij();
   assert.equal(ADRESY.utworzone.length,1);

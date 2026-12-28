@@ -393,6 +393,28 @@ test('Ratchet R23: zmieniony test z mniejszą liczbą sprawdzeń (usunięte albo
     const r = ratchet(d); assert.equal(r.code, kod, r.out); if (kod) assert.match(r.out, /mniej sprawdzeń niż na main \(3 → 2\)/);
   }
 });
+test('Ratchet R23 przy podziale pliku testu: każde sprawdzenie ze starego pliku bez zmian w nowych plikach i równa suma → PASS; usunięte, zmienione albo dodane sprawdzenie → FAIL, także gdy w innym pliku jedno przybędzie', () => {
+  const T = 'app/tests/';
+  const stary = "assert.equal(a, 1);\nassert.match(b, /x/);\nif (!c) throw Error('c');\nassert.ok(d);\n";
+  for (const [teraz, nowe, kod] of [
+    ["assert.equal(a, 1);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\n" }, 0],
+    ["assert.equal(a, 1);\n", { [T + 'b.test.cjs']: "assert.match(b, /x/);\n", [T + 'c.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\n" }, 0],
+    ["assert.equal(a, 1);\nassert.match(b, /x/);\nassert.ok(e);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\n" }, 1],
+    ["assert.equal(a, 1);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\nassert.ok(e);\n" }, 1],
+    ["assert.equal(a, 1);\n", { [T + 'b.test.cjs']: "assert.match(b, /x/);\nassert.ok(e);\n", [T + 'c.test.cjs']: "if (!c) throw Error('c');\n" }, 1],
+    ["assert.equal(a, 2);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\n" }, 1],
+    ["assert.equal(a, 1);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('c');\nassert.ok(d);\nassert.ok(e);\n" }, 1],
+    ["assert.equal(a, 1);\nassert.match(b, /x/);\n", { [T + 'b.test.cjs']: "if (!c) throw Error('d');\nassert.ok(d);\n" }, 1]
+  ]) {
+    const { d, g } = repo(M, []); write(d, { [T + 'a.test.cjs']: stary }); g('add', '-A'); g('commit', '-qm', 'base2'); g('branch', '-f', 'main', 'HEAD');
+    write(d, { [T + 'a.test.cjs']: teraz, ...nowe }); g('add', '-A'); g('commit', '-qm', 'pr');
+    const r = ratchet(d); assert.equal(r.code, kod, r.out); if (kod) assert.match(r.out, /podział testów/); else assert.match(r.out, /przeniesione bez zmian/);
+  }
+});
+test('Ratchet: usunięcie pliku testu z quality/tests → FAIL', () => {
+  const { d, g } = repo(M, []); const Q2 = 'quality/tests/' + 'q.test.cjs'; write(d, { [Q2]: 'assert.ok(1);\n' }); g('add', '-A'); g('commit', '-qm', 'base2'); g('branch', '-f', 'main', 'HEAD'); g('rm', '-q', Q2); g('commit', '-qm', 'pr');
+  const r = ratchet(d); assert.equal(r.code, 1, r.out); assert.match(r.out, /Usunięto\/przeniesiono plik testu: quality\/tests\/q\.test\.cjs/);
+});
 test('Ratchet: licznik „maks” wpisu zasad może tylko maleć – obniżenie → PASS; podniesienie albo usunięcie licznika → FAIL', () => {
   for (const [nowy, kod] of [[1, 0], [3, 1], [undefined, 1]]) {
     const { d, g } = repo(M, []);

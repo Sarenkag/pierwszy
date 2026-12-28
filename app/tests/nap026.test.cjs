@@ -16,14 +16,16 @@ function telefon(){
 }
 async function karta(){const t=telefon();const UI=zaladuj(t.w);await UI.open('reactive/draft/d1');return {...t,UI};}
 
-test('brak modułu zdjęć: człowiek widzi błąd, a szkic zostaje bez zdjęcia',async()=>{
+test('brak modułu zdjęć: człowiek widzi błąd, a szkic zostaje bez zdjęcia',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});/* zegary karty (zwolnienie zdjęć po 20 s) nie trzymają procesu po teście */
   const {UI,zapisy,napisy}=await karta();
   await UI.przyjmijZdjecia([{lastModified:0}],'before');
   assert.match(napisy.join(' | '),/Moduł zdjęć jest niedostępny/);
   assert.equal(zapisy.length,0);
 });
 
-test('moduł zdjęć nie przyjmuje zdjęcia: zostaje zapasowa kopia i zapis szkicu, bez błędu',async()=>{
+test('moduł zdjęć nie przyjmuje zdjęcia: zostaje zapasowa kopia i zapis szkicu, bez błędu',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
   const {w,UI,zapisy,napisy}=await karta();
   w.OESTZdjecia={save:async()=>{throw Error('BRAK_MIEJSCA');},zmniejsz:async()=>({blob:{size:7}})};
   await UI.przyjmijZdjecia([{lastModified:0}],'before');

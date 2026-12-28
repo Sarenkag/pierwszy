@@ -4,8 +4,9 @@
 //   - z quality/required-tests.json zniknął obowiązkowy test, jego passMarker albo wydłużono timeoutSec,
 //   - dodano wyjątek do allowedSkips,
 //   - przybyło wpisów w quality/baselines/*.json albo wzrósł ich licznik „maks” (baseline może tylko maleć),
-//   - usunięto lub przeniesiono plik testu w app/tests/,
+//   - usunięto lub przeniesiono plik testu w app/tests/ i quality/tests/,
 //   - zmieniony test (app/tests/, quality/tests/) ma mniej sprawdzeń niż na gałęzi bazowej (R23, decyzja właściciela 19/11/2026),
+//   - przy podziale pliku testu (nowe pliki testów w tym PR) każda linia ze sprawdzeniem ze starego pliku musi być bez zmian w starym albo nowych plikach, a suma równa (decyzja właściciela 27/12/2026),
 //   - mapa wpływu (quality/wplyw.json) zawęża zakres testów albo zmienia tryb „tylko-raport”.
 // Zmiany w plikach testów, workflow, quality/ i dokumentach kontraktu są wypisywane jako ostrzeżenie do przeglądu właściciela
 // (skrypt nie umie ocenić, czy zmiana asercji osłabia test – to luka opisana w raporcie).
@@ -92,20 +93,28 @@ let changes = [];
 try { changes = git('diff', '--name-status', '-M', `${BASE}...HEAD`).trim().split('\n').filter(Boolean).map(l => l.split('\t')); } catch (e) { warnings.push('Nie udało się porównać zmian z bazą: ' + e.message.split('\n')[0]); }
 for (const [st, a, b] of changes) {
   if (/^app\/tests\//.test(a) && st === 'D' && redukcja && !(redukcja.zostaja || []).includes(a)) { warnings.push(`Usunięto plik testu (redukcja za zgodą ${redukcja.zgoda}): ${a}`); continue; }
-  if (/^app\/tests\//.test(a) && (st === 'D' || st.startsWith('R'))) errors.push(`Usunięto/przeniesiono plik testu: ${a}${b ? ' → ' + b : ''}`);
+  if (/^(app|quality)\/tests\//.test(a) && (st === 'D' || st.startsWith('R'))) errors.push(`Usunięto/przeniesiono plik testu: ${a}${b ? ' → ' + b : ''}`);
 }
 // R23: zmieniony test nie może mieć mniej sprawdzeń niż na gałęzi bazowej (apka i test mogą zmieniać się w jednym PR)
 const SPRAWDZENIE = /\b(?:assert(?:\.[a-zA-Z]+)?|expect|check|zasadaFail|fail|ok)\s*\(|\b(?:fails|errors|errs|bad|zle|bledy|problemy)\.push\(|\bthrow\s+(?:new\s+)?[A-Za-z]*Error\s*\(/g;
 // sam kod wykonywalny (bez komentarzy, treści napisów i RegExp) – jeden moduł: quality/kod.cjs
 const { kodWykonywalny: bezKomentarzy } = require('./kod.cjs');
 const sprawdzenia = t => (bezKomentarzy(t).match(SPRAWDZENIE) || []).length;
+const linieSprawdzen = t => t.split('\n').flatMap(l => Array((bezKomentarzy(l).match(SPRAWDZENIE) || []).length).fill(l.trim()));
+const dodane = changes.filter(c => c[0] === 'A' && /^(app|quality)\/tests\/.+\.c?js$/.test(c[1])).map(c => c[1]);
 for (const [st, a, b] of changes) {
   const now = b || a;
   if (!(st === 'M' || st.startsWith('R')) || !/^(app|quality)\/tests\/.+\.c?js$/.test(now)) continue;
   const was = atBase(a), path_ = path.join(ROOT, now);
   if (was === null || !fs.existsSync(path_)) continue;
   const n0 = sprawdzenia(was), n1 = sprawdzenia(fs.readFileSync(path_, 'utf8'));
-  if (n1 < n0) errors.push(`${now}: mniej sprawdzeń niż na ${BASE} (${n0} → ${n1}) – test osłabiony (R23)`);
+  if (n1 < n0 && st === 'M' && dodane.length > 0) {
+    const przed = linieSprawdzen(was), po = linieSprawdzen(fs.readFileSync(path_, 'utf8')).concat(...dodane.map(f => linieSprawdzen(fs.readFileSync(path.join(ROOT, f), 'utf8'))));
+    const licznik = new Map(); for (const l of po) licznik.set(l, (licznik.get(l) || 0) + 1);
+    const brak = []; for (const l of przed) { const n = licznik.get(l); if (n) licznik.set(l, n - 1); else brak.push(l); }
+    if (brak.length === 0 && po.length === przed.length) notes.push(`${now}: podział na ${dodane.join(', ')} – wszystkie ${n0} sprawdzeń przeniesione bez zmian (R23)`);
+    else errors.push(`${now}: podział testów –${brak.length ? ` brakuje ${brak.length} sprawdzeń ze starego pliku albo zmieniono je (np. „${brak[0].slice(0, 80)}”)` : ''}${po.length !== przed.length ? ` suma sprawdzeń ${przed.length} → ${po.length}, musi być równa` : ''} (R23)`);
+  } else if (n1 < n0) errors.push(`${now}: mniej sprawdzeń niż na ${BASE} (${n0} → ${n1}) – test osłabiony (R23)`);
   else if (n1 !== n0) notes.push(`${now}: sprawdzeń ${n0} → ${n1}`);
 }
 const protectedRe = /^(app\/tests\/|\.github\/workflows\/|quality\/|docs\/QUALITY\.md$|AGENTS\.md$|CLAUDE\.md$)/;
