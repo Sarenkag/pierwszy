@@ -250,6 +250,11 @@
       "file": "app/tests/formularz-ptaszek-ui-check.cjs",
       "passMarker": "FORMULARZ-PTASZEK PASS",
       "timeoutSec": 600
+    },
+    {
+      "file": "app/tests/pasek-telefonu-ui-check.cjs",
+      "passMarker": "pasek-telefonu-ui-check: ",
+      "timeoutSec": 300
     }
   ],
   "zdjeteZaZgoda": [],

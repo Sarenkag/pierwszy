@@ -12,8 +12,10 @@
     cfg.email = val("s-email"); cfg.folder = val("s-folder") || DEFAULTS.folder; cfg.pattern = val("s-pattern") || DEFAULTS.pattern;
     cfg.site = val("s-site"); cfg.insp = val("s-insp"); cfg.scope = $("s-scope").checked; cfg.drivePhotos = $("s-dphotos").checked;
     cfg.auto = $("s-auto").checked; cfg.wifiOnly = $("s-wifi").checked;
+    var blad = "";
+    if (window.OESTSettings) { try { OESTSettings.update(function (s) { s.profile.companyEmail = cfg.email; s.profile.workplace = cfg.site; s.profile.formSignature = cfg.insp; }); } catch (e) { blad = window.OESTT("Nie zapisano w Mój profil: ", "Not saved in My profile: ") + (window.OESTBledy ? OESTBledy.text(e) : e.message); } }
     save("cfg", cfg); renderHome();
-    $("setToast").textContent = window.OESTT("Zapisano w tej przeglądarce", "Saved in this browser");
+    $("setToast").textContent = blad || window.OESTT("Zapisano w tej przeglądarce", "Saved in this browser");
     clearTimeout(readSettings.t); readSettings.t = setTimeout(function () { $("setToast").textContent = ""; }, 1800);
   }
   ["s-email", "s-folder", "s-pattern", "s-site", "s-insp", "s-scope", "s-dphotos", "s-auto", "s-wifi"].forEach(function (id) { $(id).addEventListener("change", readSettings); });
