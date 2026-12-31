@@ -19,6 +19,19 @@
   // Widok Vue dostaje tylko gotowe wiersze. Reguły odpowiedzi, raportu i zapisu zostają w i-checklista.js.
   var widokChecks = null, checksSluchacze = [];
   // grupy = karty klocka GrupaPytan (pomieszczenie plant roomu); lista bez pomieszczeń = jedna grupa bez nazwy (bez karty)
+  // poprzednia odpowiedź pod każdym pytaniem, tylko do podglądu (zadanie pop02, Grzegorz 28/12/2026)
+  var poprzednie = {}, poprzednieKlucz = "";
+  function wczytajPoprzednie() {
+    var klucz = cur.type.id + "|" + (cur.code || "");
+    if (klucz === poprzednieKlucz) return;
+    poprzednieKlucz = klucz; poprzednie = {};
+    if (!window.OESTPoprzedni || !window.OESTRaporty) return;
+    Promise.resolve().then(function () { return OESTRaporty.list(); }).then(function (lista) {
+      if (poprzednieKlucz !== klucz) return;
+      poprzednie = OESTPoprzedni.ostatnie(lista, { kod: cur.code, typ: cur.type.id });
+      renderChecks();
+    }).catch(function () {}); // blad-ok: the preview line is optional, the checklist works without it
+  }
   function checksDane() {
     var pytania = !!cur.type.ask, cks = cur.type.checks;
     var idx = cks.map(function (c, i) { return i; });
@@ -43,6 +56,9 @@
         zdjecia: zdjeciaPytania(i), edycja: edycja,
         notatka: { tekst: qNotes[c.key] || "", podpowiedz: window.OESTT("Notatka (trafi do raportu)", "Note (goes to the report)") }
       };
+      // poprzednia odpowiedź i jej data, tylko do podglądu (zadanie pop02, Grzegorz 28/12/2026)
+      var p = (typeof poprzednie === "object" && poprzednie && c.key) ? poprzednie[c.key] : null;
+      if (p) { var pb = r.przyciski.filter(function (b) { return b.stan === p.stan; })[0]; r.ostatni = window.OESTT("Ostatnio: ", "Last: ") + (pb ? pb.etykieta || pb.tekst : p.stan) + " (" + p.data + ")"; } else r.ostatni = "";
       var id = !pytania && c.room ? c.room : "", g = grupy[grupy.length - 1];
       if (!g || g.id !== id) grupy.push(g = { id: id, nazwa: id ? c.roomName : "", miejsce: id ? c.roomLoc : "", wiersze: [], uwaga: null, rozwinieta: false, zdjecia: id ? zdjeciaPomieszczenia(id) : [], edycja: edycja });
         if (g.zdjecia.length) g.rozwinieta = true;

@@ -43,10 +43,12 @@ class MowaPlugin : Plugin() {
                 // pomiar czasu dyktowania (Grzegorz 17/12/2026)
                 val start = android.os.SystemClock.elapsedRealtime()
                 val t = open()
+                val openMs = android.os.SystemClock.elapsedRealtime() - start
                 val text = t.transcribe(samples, true).text.trim()
                 if (text.isEmpty()) { call.reject("SPEECH_EMPTY"); return@execute }
                 val ms = android.os.SystemClock.elapsedRealtime() - start
                 android.util.Log.i("OEST-czas", "mowa ms=$ms znaki=${text.length}")
+                android.util.Log.i("OEST-czas", "mowa open ms=$openMs") // pomiar czasu dyktowania, brakujące kroki (Grzegorz 28/12/2026)
                 val out = JSObject(); out.put("text", text); out.put("ms", ms); call.resolve(out)
             } catch (e: IllegalStateException) {
                 call.reject(e.message ?: "SPEECH_FAILED")

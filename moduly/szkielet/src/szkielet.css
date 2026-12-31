@@ -320,7 +320,8 @@ ion-button.oest-dzien[data-wybrany] { --border-color: #fff; --box-shadow: 0 0 14
 ion-header.oest-glowny ion-toolbar { --background: transparent; --padding-start: 16px; --padding-end: 16px; --padding-top: 6px; --padding-bottom: 6px; }
 ion-avatar.oest-logo { width: 46px; height: 46px; margin-right: 10px; --border-radius: 14px; }
 ion-avatar.oest-logo .oest-inicjaly { border-radius: 14px; font-size: .85rem; }
-ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 44px; margin-left: 6px; --padding-start: 4px; --padding-end: 4px; overflow: visible; }
+/* górny pasek: dzwonek i GS ten sam zaokrąglony kwadrat 44×44 co PL – bez tego Ionic dawał dzwonkowi koło (50%), a GS ostre rogi (2 px) (Grzegorz 31/12/2026) */
+ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 44px; height: var(--oest-ikona-przycisk-bok); --border-radius: var(--oest-ikona-przycisk-promien); margin-left: 6px; --padding-start: 4px; --padding-end: 4px; overflow: visible; }
 ion-button.oest-ikona ion-badge { position: absolute; top: -8px; right: -8px; border-radius: 10px; }
 .oest-lampki { display: flex; align-items: center; flex-wrap: nowrap; box-sizing: border-box; height: var(--oest-linia-stanu); overflow: hidden; padding: 4px 10px 14px; } /* stała wysokość, zawsze jedna linia (Grzegorz 30/11/2026); za długi napis kończy się „…” */
 .oest-lampki ion-chip, .oest-lampki ion-chip.ion-color { min-width: 0; flex: 0 1 auto; --background: transparent; background: transparent; margin: 0 4px; padding: 0 6px; border: 0; font-size: .85rem; }
@@ -595,7 +596,9 @@ ion-grid[data-ui~=photos]:empty, ion-grid[data-ui~=photo-head]:has(> ion-text:em
 /* rząd przycisków ekranu w treści (czesci/AkcjeEkranu.vue, Grzegorz 25.11.2026): bez własnego tła paska – tło ekranu prześwituje, jak na main */
 ion-content ion-toolbar { --background: transparent; --border-width: 0; --min-height: 40px; } /* rząd ⋮ nad treścią niższy (Grzegorz 25.11.2026) */
 /* kafelki zdjęć inspekcji (czesci/KafelZdjecia.vue, Grzegorz 25.11.2026): jak na main – jasny napis, zaokrąglone rogi, wąskie boki; kolor obwódki z koloru Ionic */
-ion-button[data-ui~=kafel-zdjecia] { --color: var(--ink); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; --ionicon-stroke-width: 1.8px; }
+/* wysokość z treści, nie stałe 48 px przycisków (ui18): ikona i cały napis mieszczą się w kafelku, rząd równy przez .oest-rowne (Grzegorz 31/12/2026) */
+/* grubość linii ikon: domyślna Ionicons (32 na 512) – stałe 1,8 px robiło ikony galerii, aparatu i formularza ledwo widoczne; ikona Notatki ma grubość we własnym SVG (Grzegorz 31/12/2026) */
+ion-button[data-ui~=kafel-zdjecia] { height: auto; --color: var(--ink); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; }
 /* napis zmniejsza się z szerokością kafelka, żeby najdłuższe słowo („Formularz”) weszło całe (Grzegorz 27/11/2026: „Formularz” ucięty) */
 ion-button[data-ui~=kafel-zdjecia] ion-label.ion-text-wrap { font-size: min(13px, 15cqi); font-weight: 600; }
 ion-button[data-ui~=kafel-zdjecia] ion-icon { font-size: var(--oest-ikona-przycisk); }
@@ -620,6 +623,8 @@ div[data-pytanie] ion-item:has(> ion-grid[data-ui~=pytanie-przyciski]) { --paddi
 ion-button[data-ui~=kwadrat][data-dodane] { --border-color: var(--ion-color-success); }
 ion-buttons[data-ui~=odpowiedzi] { background: rgba(0, 0, 0, .3); border-radius: 11px; padding: 2px; }
 ion-buttons[data-ui~=odpowiedzi] ion-button { --border-radius: 8px; min-width: 44px; height: 44px; margin: 0; }
+/* ✓ ✗ – zawsze ten sam zaokrąglony kwadrat, wybór zmienia tylko kolor: reguły Ionic dla przycisków w ion-buttons (koło 50% przy „clear”, 2 px przy „solid”) mają wyższą wagę, więc tu z klasami Ionic (Grzegorz 31/12/2026, wszystkie inspekcje) */
+ion-buttons[data-ui~=odpowiedzi] ion-button.in-buttons.button-has-icon-only.button-clear, ion-buttons[data-ui~=odpowiedzi] ion-button.in-buttons.button-has-icon-only.button-solid { --border-radius: 8px; }
 /* Duża czcionka w telefonie (Grzegorz 29/11/2026, zrzut Reactive): długi tytuł w górnym pasku kończy się „…” zamiast wchodzić pod PL|EN;
    4 zakładki Reactive bez szerokich odstępów Ionic, żeby „ZAMKNIĘCIE” mieściło się w swojej ćwiartce. */
 ion-header.oest-glowny ion-toolbar > ion-label { display: block; min-width: 0; overflow: hidden; }

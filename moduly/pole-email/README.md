@@ -8,3 +8,5 @@ Przy wpisywaniu adresu po prawej pojawia się zielone ✓ (rysowane), a przy bł
 Nic nie trzeba dopisywać w ekranach. Wystarczy `<input type="email">`, a moduł sam się podpina, także do pól dorysowanych później. Kilka adresów: `<input type="email" multiple>` (przecinek lub średnik).
 
 Strona: `<script src="moduly/pole-email/pole-email.js"></script>` (inspekcje: `../moduly/pole-email/pole-email.js`). CSS moduł dokłada sam. Sprawdzenie w kodzie: `OESTPoleEmail.valid("a@b.pl")`.
+
+Pola Ionic (`<ion-input type="email">`) moduł pomija: owinięcie ich wewnętrznego `<input>` ucinało adres w połowie pola i dokładało ✓ (Grzegorz 31/12/2026). Adres zajmuje całą szerokość pola.

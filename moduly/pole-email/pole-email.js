@@ -1,6 +1,7 @@
 // Moduł pola e-mail (moduly/pole-email) – jedno zachowanie wszędzie (Grzegorz 02/11/2026):
 // przy wpisywaniu adresu po prawej ✓ (poprawny) albo ✗ (błędny) i podpowiedź pod polem.
 // Sam podpina się do KAŻDEGO <input type="email"> na stronie (także dorysowanego później) – nic nie trzeba dopisywać w ekranach.
+// Wyjątek: pola Ionic (ion-input) zostają nietknięte – adres na całą szerokość, bez ✓/✗ (Grzegorz 31/12/2026).
 // Pole z wieloma adresami: <input type="email" multiple> (oddzielone przecinkiem lub średnikiem).
 (function (w) {
   "use strict";
@@ -29,7 +30,10 @@
     var s = document.createElement("style"); s.id = "oest-email-css"; s.textContent = CSS; document.head.appendChild(s);
   }
   function enhance(input) {
-    if (!input || input.dataset.oestEmail) return; input.dataset.oestEmail = "1"; css();
+    if (!input || input.dataset.oestEmail) return;
+    // pole Ionic (ion-input) ma własny układ: owinięcie jego wewnętrznego <input> ucinało adres w połowie pola i dokładało ✓ (Grzegorz 31/12/2026)
+    if (input.closest && input.closest("ion-input")) return;
+    input.dataset.oestEmail = "1"; css();
     var wrap = document.createElement("span"); wrap.className = "oest-email";
     input.parentNode.insertBefore(wrap, input); wrap.appendChild(input);
     var ic = document.createElement("span"); ic.className = "oest-em-ic"; ic.innerHTML = ICONS; wrap.appendChild(ic);
