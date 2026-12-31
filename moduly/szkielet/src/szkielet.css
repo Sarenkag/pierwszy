@@ -595,7 +595,9 @@ ion-grid[data-ui~=photos]:empty, ion-grid[data-ui~=photo-head]:has(> ion-text:em
 /* rząd przycisków ekranu w treści (czesci/AkcjeEkranu.vue, Grzegorz 25.11.2026): bez własnego tła paska – tło ekranu prześwituje, jak na main */
 ion-content ion-toolbar { --background: transparent; --border-width: 0; --min-height: 40px; } /* rząd ⋮ nad treścią niższy (Grzegorz 25.11.2026) */
 /* kafelki zdjęć inspekcji (czesci/KafelZdjecia.vue, Grzegorz 25.11.2026): jak na main – jasny napis, zaokrąglone rogi, wąskie boki; kolor obwódki z koloru Ionic */
-ion-button[data-ui~=kafel-zdjecia] { --color: var(--ink); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; --ionicon-stroke-width: 1.8px; }
+/* wysokość z treści, nie stałe 48 px przycisków (ui18): ikona i cały napis mieszczą się w kafelku, rząd równy przez .oest-rowne (Grzegorz 31/12/2026) */
+/* grubość linii ikon: domyślna Ionicons (32 na 512) – stałe 1,8 px robiło ikony galerii, aparatu i formularza ledwo widoczne; ikona Notatki ma grubość we własnym SVG (Grzegorz 31/12/2026) */
+ion-button[data-ui~=kafel-zdjecia] { height: auto; --color: var(--ink); --box-shadow: var(--oest-cien-kafla); --padding-start: 2px; --padding-end: 2px; --padding-top: 8px; --padding-bottom: 8px; }
 /* napis zmniejsza się z szerokością kafelka, żeby najdłuższe słowo („Formularz”) weszło całe (Grzegorz 27/11/2026: „Formularz” ucięty) */
 ion-button[data-ui~=kafel-zdjecia] ion-label.ion-text-wrap { font-size: min(13px, 15cqi); font-weight: 600; }
 ion-button[data-ui~=kafel-zdjecia] ion-icon { font-size: var(--oest-ikona-przycisk); }
