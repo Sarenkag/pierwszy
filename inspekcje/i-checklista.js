@@ -43,7 +43,6 @@
   var susN = {}; // numer sugestii modelu przy pytaniu (i → n)
   var rsel = {}; // wybrane powody pod pytaniem (i → [id])
   function renderChecks() {
-    if (cur.type) wczytajPoprzednie(); // poprzednia odpowiedź pod pytaniem: widoki.js (zadanie pop02)
     if (cur.type && cur.ppm) setTimeout(function () { ppmTrack(false); }, 0);
     if (!widokChecks) {
       widokChecks = OESTCzesci.montuj($("ck"), "inspekcja/checklista", { kontroler: {

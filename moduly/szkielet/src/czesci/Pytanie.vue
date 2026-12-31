@@ -8,7 +8,7 @@
      miniatury: PrzegladZdjec, domyślnie schowane – otwiera/zamyka je kwadracik „Podgląd zdjęć” (bez zdjęć: „Brak zdjęć”) albo „Przejrzyj dodane”
      w okienku aparatu (Grzegorz 04/12/2026); drugi wiersz (✓ ✗ –, aparat, notatka, podgląd) rozłożony równo na całą szerokość; co drugie pytanie ma jaśniejsze tło (data-pytanie), żeby pytania się nie zlewały; podgląd i notatka mają zieloną obwódkę (data-dodane), gdy są zdjęcia / notatka; zapis i podpis w raporcie robi strona inspekcji.
      Pytanie bez przycisków (pole liczbowe listy tygodnia Water Feature, 04/12/2026) – bez przełącznika, zostaje pole odczytu, aparat, notatka i podgląd.
-     p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, ostatni, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
+     p: { i, tekst, stan, etykieta, przyciski, sugestia, poprzednio, powody: [{ id, tekst, wybrany }], zdjecia: [{ i, url, alt }], edycja,
           notatka: { tekst, podpowiedz, zawsze, odczyt } }
      Zdarzenia: odpowiedz(stan), powod(id), notatka(tekst), zdjecie('usun'|'edytuj', nr zdjęcia); błąd zdjęcia – zdarzenie oest:blad-zdjec. -->
 <template>
@@ -17,7 +17,6 @@
       <ion-label class="ion-text-wrap" :color="klasa === 'ok' ? undefined : KOLOR_ODPOWIEDZI[klasa]">
         <ion-badge v-if="p.sugestia" color="danger">{{ p.sugestia }}</ion-badge> {{ p.tekst }}
         <p v-if="p.poprzednio"><ion-text color="danger">{{ p.poprzednio }}</ion-text></p>
-        <p v-if="p.ostatni"><ion-text color="medium">{{ p.ostatni }}</ion-text></p>
       </ion-label>
     </ion-item>
     <ion-item lines="full">
