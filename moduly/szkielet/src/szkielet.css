@@ -435,6 +435,8 @@ ion-card.oest-panel ion-button.oest-duzy { margin: 0; }
 .oest-sbar.ok .oest-sbar-i { background: #3fb27f; }
 .oest-sbar.wait .oest-sbar-i { background: #e3b341; }
 .oest-sbar.err .oest-sbar-i { background: #e5534b; }
+/* stan „err” kolorują tylko kropki: ogólna reguła .err { color: czerwony } ze strony głównej i inspekcji (index.html, insp.css) nie może barwić całego paska (Grzegorz 31/12/2026) */
+.oest-sbar.err { color: var(--ink, #eef1ff); font-size: 13px; margin: 0; }
 .oest-sbar-n { display: flex; align-items: center; gap: 5px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--line, rgba(255, 255, 255, .12)); opacity: .852; will-change: opacity; } /* .852 zamiast .85 z main: w osobnej warstwie Chromium zaokrągla .85 o 1 jednostkę niżej niż main – .851–.853 daje piksel w piksel */
 .oest-sbar-l { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #3ddc84); box-shadow: 0 0 6px var(--ok, #3ddc84); transition: background .3s, box-shadow .3s; }
 .oest-sbar-n.mid .oest-sbar-l { background: var(--warn, #ffd23f); box-shadow: 0 0 6px var(--warn, #ffd23f); }
