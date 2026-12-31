@@ -208,7 +208,7 @@ details[open] summary { margin-bottom: 14px; }
 code, .tags { font-family: var(--font-mono); font-size: 0.82rem; }
 .tags { background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 10px; line-height: 1.7; overflow-wrap: anywhere; }
 .toast { color: var(--ok); font-size: 0.9rem; min-height: 1.2em; margin: 0; }
-.err { color: var(--bad); }
+.err:not(.oest-sbar) { color: var(--bad); } /* pasek wysyłki ma stan „err”: czerwone tylko kropki (Grzegorz 31/12/2026) */
 
 /* Gotowe usterki */
 .faults { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
