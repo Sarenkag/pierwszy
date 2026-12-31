@@ -321,7 +321,7 @@ ion-header.oest-glowny ion-toolbar { --background: transparent; --padding-start:
 ion-avatar.oest-logo { width: 46px; height: 46px; margin-right: 10px; --border-radius: 14px; }
 ion-avatar.oest-logo .oest-inicjaly { border-radius: 14px; font-size: .85rem; }
 /* górny pasek: dzwonek i GS ten sam zaokrąglony kwadrat 44×44 co PL – bez tego Ionic dawał dzwonkowi koło (50%), a GS ostre rogi (2 px) (Grzegorz 31/12/2026) */
-ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 44px; height: var(--oest-ikona-przycisk-bok); --border-radius: var(--oest-ikona-przycisk-promien); margin-left: 6px; --padding-start: 4px; --padding-end: 4px; overflow: visible; }
+ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons, ion-toolbar ion-buttons ion-button.oest-ikona.in-buttons.button-has-icon-only { width: 44px; height: var(--oest-ikona-przycisk-bok); --border-radius: var(--oest-ikona-przycisk-promien); --overflow: visible; /* licznik dzwonka wystaje poza róg, nie ucięty (Grzegorz 31/12/2026) */ margin-left: 6px; --padding-start: 4px; --padding-end: 4px; overflow: visible; }
 ion-button.oest-ikona ion-badge { position: absolute; top: -8px; right: -8px; border-radius: 10px; }
 .oest-lampki { display: flex; align-items: center; flex-wrap: nowrap; box-sizing: border-box; height: var(--oest-linia-stanu); overflow: hidden; padding: 4px 10px 14px; } /* stała wysokość, zawsze jedna linia (Grzegorz 30/11/2026); za długi napis kończy się „…” */
 .oest-lampki ion-chip, .oest-lampki ion-chip.ion-color { min-width: 0; flex: 0 1 auto; --background: transparent; background: transparent; margin: 0 4px; padding: 0 6px; border: 0; font-size: .85rem; }
