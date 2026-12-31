@@ -8,7 +8,6 @@
     { "id": "ppm", "rodzic": "home", "pudelko": "v-ppm", "pl": "Inspekcje", "en": "Inspections" },
     { "id": "cal", "rodzic": "home", "pudelko": "v-cal", "pl": "Kalendarz", "en": "Calendar" },
     { "id": "soon/handover", "rodzic": "home", "pudelko": "v-soon", "pl": "Handover", "en": "Handover" },
-    { "id": "soon/keys", "rodzic": "home", "pudelko": "v-soon", "pl": "Klucze", "en": "Keys" },
     { "id": "soon/powertrace", "rodzic": "home", "pudelko": "v-soon", "pl": "Power trace", "en": "Power trace", "uwaga": "Dział z podkafelkami Plan Tower B i Power trace (Grzegorz 07/12/2026)." },
     { "id": "soon/powertrace/plan-tb", "rodzic": "soon/powertrace", "pudelko": "v-soon", "pl": "Plan Tower B", "en": "Tower B plan" },
     { "id": "soon/powertrace/trace", "rodzic": "soon/powertrace", "pudelko": "v-soon", "pl": "Power trace", "en": "Power trace", "uwaga": "W budowie." },
